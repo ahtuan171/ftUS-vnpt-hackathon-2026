@@ -12,6 +12,7 @@ from typing import BinaryIO
 
 from pypdf import PdfReader
 
+from .normalize import normalize_attribute, normalize_quantity
 from .ocr import OcrText, fill_scanned_pages
 from .provider import Provider, get_provider
 
@@ -44,9 +45,12 @@ def extract(pages: list[str], tender_id: str, document: str, provider: Provider)
     for n, draft in enumerate(provider.extract_requirements(pages), 1):
         row = {"id": f"{tender_id}-X{n:02}", "tender_id": tender_id, "document": document}
         row |= {f: draft.get(f) for f in FIELDS}
-        missing_value = row["operator"] != "exists" and row["value"] is None
+        row["attribute"] = normalize_attribute(row["attribute"])
+        row["value"], row["unit"] = normalize_quantity(row["value"], row["unit"])
+        # "exists" mà có giá trị thì AI có thể đã bỏ sót ngưỡng.
+        value_unclear = draft.get("value") is not None if row["operator"] == "exists" else row["value"] is None
         row["needs_review"] = (
-            missing_value
+            value_unclear
             or row["operator"] not in OPERATORS
             or not isinstance(row["mandatory"], bool)
             or not quote_in_page(row["quote"], row["page"], pages)

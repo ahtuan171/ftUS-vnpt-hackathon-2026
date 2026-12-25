@@ -1,0 +1,79 @@
+"""Từ giá trị thô của AI đến kết luận: ép kiểu, chuẩn hóa."""
+
+import pytest
+
+from engine.extract.normalize import normalize_attribute, normalize_quantity
+from engine.extract.pipeline import extract
+
+
+@pytest.mark.parametrize(
+    "value, unit, expected",
+    [
+        (16, "GB", (16, "GB")),
+        ("16", "GB", (16, "GB")),
+        (16.0, "gb", (16, "GB")),
+        ("16GB", None, (16, "GB")),
+        ("16 GB", "GB", (16, "GB")),
+        (1, "TB", (1024, "GB")),
+        (512, "MB", (0.5, "GB")),
+        ("3", "năm", (36, "tháng")),
+        ("1,5", "năm", (18, "tháng")),
+        ("20.000.000.000", "VNĐ", (20, "tỷ VND")),
+        ("20 000 000 000", "đồng", (20, "tỷ VND")),
+        ("20,000,000,000", "VND", (20, "tỷ VND")),
+        ("15.500", "triệu đồng", (15.5, "tỷ VND")),
+        ("6,5 tỷ đồng", None, (6.5, "tỷ VND")),
+        ("0.125", "GB", (0.125, "GB")),
+        ("24", " giờ ", (24, "giờ")),  # đơn vị lạ thì giữ nguyên
+        (2, None, (2, None)),
+        # Không chắc thì để trống
+        ("1,500", "GB", (None, "GB")),
+        ("16 GB", "tháng", (None, "tháng")),
+        ("20 tỷ", "VND", (None, "tỷ VND")),
+        ("16 hoặc 32", "GB", (None, "GB")),
+        ("mười sáu", "GB", (None, "GB")),
+        ("", "GB", (None, "GB")),
+        (True, "GB", (None, "GB")),
+        (float("nan"), "GB", (None, "GB")),
+        ([16], "GB", (None, "GB")),
+        (None, None, (None, None)),
+    ],
+)
+def test_normalize_quantity(value, unit, expected):
+    result = normalize_quantity(value, unit)
+    assert result == expected
+    assert type(result[0]) is type(expected[0])
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [("ram", "ram"), ("ISO 27001", "iso_27001"), ("Bảo hành", "bao_hanh"), ("Đĩa cứng", "dia_cung"), ("", None), (None, None)],
+)
+def test_normalize_attribute(name, expected):
+    assert normalize_attribute(name) == expected
+
+
+QUOTE = "RAM tối thiểu 16 GB"
+DRAFT = {"text": QUOTE, "type": "technical", "attribute": "RAM", "operator": "gte", "value": "16 GB", "unit": None,
+         "mandatory": True, "page": 1, "quote": QUOTE}
+
+
+class Fake:
+    def __init__(self, *drafts):
+        self.drafts = drafts
+
+    def extract_requirements(self, pages):
+        return list(self.drafts)
+
+
+@pytest.mark.parametrize(
+    "change, needs_review",
+    [
+        ({}, False),
+        ({"value": "1,500"}, True),
+        ({"operator": "exists", "value": None}, False),
+        ({"operator": "exists"}, True),  # có ngưỡng mà AI lại ghi "phải có"
+    ],
+)
+def test_unclear_value_needs_review(change, needs_review):
+    assert extract([QUOTE], "T1", "a.pdf", Fake(DRAFT | change))[0]["needs_review"] is needs_review
