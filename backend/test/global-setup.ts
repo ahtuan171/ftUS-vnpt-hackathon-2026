@@ -1,3 +1,4 @@
+import type { Pool } from 'pg';
 import { migrate } from '../src/db/migrate.ts';
 import { createPool } from '../src/db/pool.ts';
 import { TEST_DATABASE_URL } from './database.ts';
@@ -10,12 +11,9 @@ export default async function setup() {
 
   url.pathname = '/postgres';
   const admin = createPool(url.href);
-  try {
-    await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${name}`);
-  } finally {
-    await admin.end();
-  }
+  await dropApiDatabases(admin); // Còn sót nếu lần chạy trước bị ngắt giữa chừng
+  await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+  await admin.query(`CREATE DATABASE ${name}`);
 
   const pool = createPool(TEST_DATABASE_URL);
   try {
@@ -23,4 +21,17 @@ export default async function setup() {
   } finally {
     await pool.end();
   }
+
+  return async function teardown() {
+    await dropApiDatabases(admin);
+    await admin.end();
+  };
+}
+
+/** Database riêng của từng file test, tạo trong api.ts. */
+async function dropApiDatabases(admin: Pool): Promise<void> {
+  const { rows } = await admin.query<{ datname: string }>(
+    "SELECT datname FROM pg_database WHERE datname ~ '^api_[0-9a-f]{32}_test$'",
+  );
+  for (const { datname } of rows) await admin.query(`DROP DATABASE ${datname} WITH (FORCE)`);
 }
