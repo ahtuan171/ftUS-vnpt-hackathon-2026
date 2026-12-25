@@ -4,6 +4,8 @@ import request from 'supertest';
 import { expect } from 'vitest';
 import type { z } from 'zod';
 import { Assessment, BidCase } from '../src/contracts/bidexpand.ts';
+import { Cluster } from '../src/contracts/bidscale.ts';
+import { list } from '../src/contracts/common.ts';
 import { stableId } from '../src/lib/stable-id.ts';
 import { createApp } from '../src/app.ts';
 import { migrate } from '../src/db/migrate.ts';
@@ -84,4 +86,13 @@ export async function qualifyAll(api: Api): Promise<CaseIds> {
     });
   }
   return ids;
+}
+
+/** Phân tích và duyệt cả 5 việc dùng chung của bộ mẫu. */
+export async function approveSharing(api: Api, cases: CaseIds): Promise<void> {
+  const body = { bid_case_ids: Object.values(cases) };
+  const { items } = await api.ok(list(Cluster), 'post', '/consolidation/analyze', { body });
+  for (const { cluster_id } of items) {
+    await api.ok(Cluster, 'post', `/clusters/${cluster_id}/decision`, { body: { decision: 'APPROVED' } });
+  }
 }

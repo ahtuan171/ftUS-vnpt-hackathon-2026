@@ -982,6 +982,10 @@
           "version_no": {
             "type": "integer"
           },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "solver_status": {
             "type": "string",
             "enum": [
@@ -992,9 +996,6 @@
             ],
             "description": "FEASIBLE: hiện \"chưa chứng minh tối ưu\""
           },
-          "solve_ms": {
-            "type": "integer"
-          },
           "approval_status": {
             "type": "string",
             "enum": [
@@ -1003,6 +1004,10 @@
               "REJECTED"
             ]
           },
+          "is_active": {
+            "type": "boolean",
+            "description": "Danh mục đang áp dụng; mỗi lúc chỉ có một"
+          },
           "use_sharing": {
             "type": "boolean"
           },
@@ -1010,16 +1015,22 @@
             "type": "boolean",
             "description": "Chạy với giờ thử nghiệm, không duyệt được"
           },
-          "baseline_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 999999,
-            "description": "Giờ nếu làm riêng các gói được chọn"
+          "selected_count": {
+            "type": "integer"
           },
           "total_hours": {
             "type": "number",
             "minimum": 0,
             "maximum": 999999
+          },
+          "solve_ms": {
+            "type": "integer"
+          },
+          "baseline_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999,
+            "description": "Giờ nếu làm riêng các gói được chọn"
           },
           "selected": {
             "type": "array",
@@ -1131,13 +1142,16 @@
         "required": [
           "portfolio_version_id",
           "version_no",
+          "created_at",
           "solver_status",
-          "solve_ms",
           "approval_status",
+          "is_active",
           "use_sharing",
           "is_trial",
-          "baseline_hours",
+          "selected_count",
           "total_hours",
+          "solve_ms",
+          "baseline_hours",
           "selected",
           "excluded",
           "assignments",
@@ -1164,8 +1178,10 @@
               "PROPOSED",
               "ASSIGNED",
               "REJECTED",
+              "RELEASED",
               null
-            ]
+            ],
+            "description": "RELEASED: danh mục đã được thay bằng phiên bản khác"
           },
           "row_version": {
             "type": [
@@ -1228,6 +1244,71 @@
           "employee_id",
           "employee_code",
           "hours"
+        ]
+      },
+      "PortfolioSummary": {
+        "type": "object",
+        "properties": {
+          "portfolio_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "solver_status": {
+            "type": "string",
+            "enum": [
+              "OPTIMAL",
+              "FEASIBLE",
+              "INFEASIBLE",
+              "UNKNOWN"
+            ],
+            "description": "FEASIBLE: hiện \"chưa chứng minh tối ưu\""
+          },
+          "approval_status": {
+            "type": "string",
+            "enum": [
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Danh mục đang áp dụng; mỗi lúc chỉ có một"
+          },
+          "use_sharing": {
+            "type": "boolean"
+          },
+          "is_trial": {
+            "type": "boolean",
+            "description": "Chạy với giờ thử nghiệm, không duyệt được"
+          },
+          "selected_count": {
+            "type": "integer"
+          },
+          "total_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999
+          }
+        },
+        "required": [
+          "portfolio_version_id",
+          "version_no",
+          "created_at",
+          "solver_status",
+          "approval_status",
+          "is_active",
+          "use_sharing",
+          "is_trial",
+          "selected_count",
+          "total_hours"
         ]
       },
       "PackageVersion": {
@@ -4033,7 +4114,7 @@
           "BidScale"
         ],
         "summary": "Tối ưu và lưu phiên bản danh mục mới",
-        "description": "INFEASIBLE và UNKNOWN vẫn trả 201, với `selected` rỗng.",
+        "description": "INFEASIBLE và UNKNOWN vẫn trả 201, với `selected` rỗng. Nghiệm được kiểm tra lại; sai thì trả 503 `WORKER_INVALID_RESULT` và không lưu.",
         "security": [
           {
             "DemoUser": []
@@ -4110,6 +4191,9 @@
                       "solver_status": "OPTIMAL",
                       "solve_ms": 40,
                       "approval_status": "PROPOSED",
+                      "is_active": false,
+                      "created_at": "2027-01-04T09:00:00+07:00",
+                      "selected_count": 3,
                       "use_sharing": true,
                       "is_trial": false,
                       "baseline_hours": 90,
@@ -4225,6 +4309,9 @@
                       "solver_status": "OPTIMAL",
                       "solve_ms": 40,
                       "approval_status": "PROPOSED",
+                      "is_active": false,
+                      "created_at": "2027-01-04T09:00:00+07:00",
+                      "selected_count": 2,
                       "use_sharing": true,
                       "is_trial": true,
                       "baseline_hours": 60,
@@ -4363,6 +4450,21 @@
               }
             }
           },
+          "409": {
+            "description": "- `BID_NOT_DECIDED`: Có gói chưa được duyệt Bid hoặc Conditional Bid",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "BID_NOT_DECIDED",
+                  "message": "Có gói chưa được duyệt Bid hoặc Conditional Bid",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Sai đầu vào; `details` liệt kê từng trường",
             "content": {
@@ -4385,6 +4487,73 @@
                 "example": {
                   "code": "WORKER_UNAVAILABLE",
                   "message": "Worker AI chưa sẵn sàng",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio-versions": {
+      "get": {
+        "tags": [
+          "BidScale"
+        ],
+        "summary": "Các phiên bản danh mục, mới nhất trước",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "portfolio_version_id": "13e6ffc0-4b0b-812c-8b86-e1a3ff777fdf",
+                      "version_no": 1,
+                      "created_at": "2027-01-04T09:00:00+07:00",
+                      "solver_status": "OPTIMAL",
+                      "approval_status": "PROPOSED",
+                      "is_active": false,
+                      "use_sharing": true,
+                      "is_trial": false,
+                      "selected_count": 3,
+                      "total_hours": 66.5
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PortfolioSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
                   "details": null
                 },
                 "schema": {
@@ -4430,6 +4599,9 @@
                   "solver_status": "OPTIMAL",
                   "solve_ms": 40,
                   "approval_status": "PROPOSED",
+                  "is_active": false,
+                  "created_at": "2027-01-04T09:00:00+07:00",
+                  "selected_count": 3,
                   "use_sharing": true,
                   "is_trial": false,
                   "baseline_hours": 90,
@@ -4638,6 +4810,9 @@
                   "solver_status": "OPTIMAL",
                   "solve_ms": 40,
                   "approval_status": "APPROVED",
+                  "is_active": true,
+                  "created_at": "2027-01-04T09:00:00+07:00",
+                  "selected_count": 3,
                   "use_sharing": true,
                   "is_trial": false,
                   "baseline_hours": 90,
