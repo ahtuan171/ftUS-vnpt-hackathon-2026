@@ -99,7 +99,11 @@ async function dropOutdatedDecision(db: Db, bidCase: repo.BidCaseRow, recommenda
   if (outdated) await repo.setLifecycle(db, bidCase.bid_case_id, 'DRAFT');
 }
 
-export async function runAssessment(pool: Pool, worker: WorkerClient, tenantId: string, bidCaseId: string) {
+/** `onAssessed` xét lại những gì được tạo ra từ kết quả cũ, trong cùng transaction. */
+export async function runAssessment(
+  pool: Pool, worker: WorkerClient, tenantId: string, bidCaseId: string,
+  onAssessed: (db: Db, tenantId: string, bidCaseIds: string[]) => Promise<void>,
+) {
   const bidCase = await repo.findBidCase(pool, tenantId, bidCaseId);
   if (!bidCase) throw bidCaseMissing();
   const notice = (await findNotice(pool, tenantId, bidCase.tender_id))!;
@@ -113,6 +117,7 @@ export async function runAssessment(pool: Pool, worker: WorkerClient, tenantId: 
     const locked = (await repo.findBidCase(db, tenantId, bidCaseId, true))!;
     const { runId, recommendation } = await runRules(db, tenantId, locked, notice, pairs, 'MANUAL');
     await dropOutdatedDecision(db, locked, recommendation);
+    await onAssessed(db, tenantId, [bidCaseId]);
     return (await repo.findAssessment(db, tenantId, { runId }))!;
   });
 }

@@ -386,7 +386,7 @@ export const packageVersion: z.output<typeof win.PackageVersion> = {
       finding_id: stableId('finding:T2-R03'),
       severity: 'CRITICAL',
       requirement_id: iso27001.requirement_id,
-      description: 'ISO 27001 hết hạn ngày 30/11/2026, trước hạn nộp',
+      description: 'ISO 27001: Hết hạn ngày 30/11/2026',
       suggested_fix: 'Cập nhật ISO 27001 còn hiệu lực',
     },
     {

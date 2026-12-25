@@ -5176,7 +5176,7 @@
           "BidWin"
         ],
         "summary": "Tạo hoặc làm mới hồ sơ",
-        "description": "Tạo phiên bản mới ở DRAFT từ lượt đánh giá hiện hành. Phiên bản cũ chỉ còn để xem.",
+        "description": "Tạo phiên bản mới ở DRAFT từ lượt đánh giá hiện hành. Phiên bản cũ chỉ còn để xem. Khi đã có hồ sơ, dữ liệu đổi làm nội dung khác đi thì hệ thống tự tạo phiên bản mới.",
         "security": [
           {
             "DemoUser": []
@@ -5320,7 +5320,7 @@
                       "finding_id": "f44485b5-24db-8a84-81db-e79da43bdd80",
                       "severity": "CRITICAL",
                       "requirement_id": "861d6f14-6be8-86d3-8a91-554ea091d0f6",
-                      "description": "ISO 27001 hết hạn ngày 30/11/2026, trước hạn nộp",
+                      "description": "ISO 27001: Hết hạn ngày 30/11/2026",
                       "suggested_fix": "Cập nhật ISO 27001 còn hiệu lực"
                     },
                     {
@@ -5369,12 +5369,228 @@
             }
           },
           "409": {
-            "description": "- `ASSESSMENT_REQUIRED`: Gói chưa chạy đánh giá",
+            "description": "- `BID_NOT_DECIDED`: Có gói chưa được duyệt Bid hoặc Conditional Bid",
             "content": {
               "application/json": {
                 "example": {
-                  "code": "ASSESSMENT_REQUIRED",
-                  "message": "Gói chưa chạy đánh giá",
+                  "code": "BID_NOT_DECIDED",
+                  "message": "Có gói chưa được duyệt Bid hoặc Conditional Bid",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai đầu vào; `details` liệt kê từng trường",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Dữ liệu đầu vào không hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bid-cases/{id}/packages/current": {
+      "get": {
+        "tags": [
+          "BidWin"
+        ],
+        "summary": "Phiên bản hồ sơ mới nhất",
+        "description": "404 nếu gói chưa có hồ sơ.",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "package_version_id": "8c7bd68d-345b-8604-8366-8e969c13b5e6",
+                  "bid_case_id": "c3b44909-3656-8198-8351-fb226b1e0719",
+                  "version_no": 1,
+                  "review_status": "DRAFT",
+                  "is_latest": true,
+                  "created_at": "2027-01-04T09:00:00+07:00",
+                  "critical_count": 1,
+                  "warning_count": 1,
+                  "decision": null,
+                  "rows": [
+                    {
+                      "row_id": "e66cfd3d-04b5-8736-8192-b5c1b2035be1",
+                      "requirement": {
+                        "requirement_id": "861d6f14-6be8-86d3-8a91-554ea091d0f6",
+                        "mandatory_status": "MANDATORY",
+                        "requirement_text": "Có chứng chỉ ISO 27001 còn hiệu lực đến thời điểm đóng thầu",
+                        "verification_status": "VERIFIED",
+                        "confirmed": true,
+                        "review_note": null,
+                        "sources": [
+                          {
+                            "evidence_id": "882d9192-9c1d-857f-861a-73717bf21c95",
+                            "document_title": "HSMT_T2_gia-lap.pdf",
+                            "page_no": 14,
+                            "source_quote": "Có chứng chỉ ISO 27001 còn hiệu lực đến thời điểm đóng thầu"
+                          }
+                        ],
+                        "category": "CERTIFICATE",
+                        "constraint": {
+                          "attribute": "iso_27001",
+                          "operator": "EXISTS",
+                          "value": null,
+                          "unit": null
+                        }
+                      },
+                      "proposed_value": "ISO 27001",
+                      "compliance_status": "NOT_MET",
+                      "evidence": [
+                        {
+                          "evidence_id": "f043c75b-d304-8158-835a-c909b18495a0",
+                          "document_title": "iso27001.pdf",
+                          "page_no": 1,
+                          "source_quote": null,
+                          "document_version_no": 1,
+                          "valid_until": "2026-11-30"
+                        }
+                      ]
+                    },
+                    {
+                      "row_id": "5e2607a1-0198-895e-85af-55ed488f1ca2",
+                      "requirement": {
+                        "requirement_id": "eeafc50a-1c39-846e-81af-63d6e7c91bec",
+                        "mandatory_status": "MANDATORY",
+                        "requirement_text": "RAM tối thiểu 32 GB",
+                        "verification_status": "VERIFIED",
+                        "confirmed": true,
+                        "review_note": null,
+                        "sources": [
+                          {
+                            "evidence_id": "41709836-a84c-824d-8742-89588fa3eaf7",
+                            "document_title": "HSMT_T2_gia-lap.pdf",
+                            "page_no": 24,
+                            "source_quote": "RAM tối thiểu 32 GB"
+                          }
+                        ],
+                        "category": "TECHNICAL",
+                        "constraint": {
+                          "attribute": "ram",
+                          "operator": "GTE",
+                          "value": 32,
+                          "unit": "GB"
+                        }
+                      },
+                      "proposed_value": "32 GB",
+                      "compliance_status": "VERIFIED_MET",
+                      "evidence": [
+                        {
+                          "evidence_id": "7ec89ef7-5fb1-8923-84e4-a693f2d3fa7c",
+                          "document_title": "cau-hinh-laptop.pdf",
+                          "page_no": 1,
+                          "source_quote": null,
+                          "document_version_no": 1,
+                          "valid_until": null
+                        }
+                      ]
+                    },
+                    {
+                      "row_id": "4100ea40-b2cb-8668-8c7f-1912c9a76109",
+                      "requirement": {
+                        "requirement_id": "a558f912-a76e-8b69-8c9c-673adc0331d9",
+                        "mandatory_status": "SCORED",
+                        "requirement_text": "Ưu tiên thiết bị có chứng nhận tiết kiệm năng lượng",
+                        "verification_status": "VERIFIED",
+                        "confirmed": true,
+                        "review_note": null,
+                        "sources": [
+                          {
+                            "evidence_id": "b8260246-89b8-8f6c-8ff6-5e807bd5f8f1",
+                            "document_title": "HSMT_T2_gia-lap.pdf",
+                            "page_no": 25,
+                            "source_quote": "Ưu tiên thiết bị có chứng nhận tiết kiệm năng lượng"
+                          }
+                        ],
+                        "category": "TECHNICAL",
+                        "constraint": {
+                          "attribute": "energy_label",
+                          "operator": "EXISTS",
+                          "value": null,
+                          "unit": null
+                        }
+                      },
+                      "proposed_value": null,
+                      "compliance_status": "UNVERIFIED",
+                      "evidence": []
+                    }
+                  ],
+                  "findings": [
+                    {
+                      "finding_id": "f44485b5-24db-8a84-81db-e79da43bdd80",
+                      "severity": "CRITICAL",
+                      "requirement_id": "861d6f14-6be8-86d3-8a91-554ea091d0f6",
+                      "description": "ISO 27001: Hết hạn ngày 30/11/2026",
+                      "suggested_fix": "Cập nhật ISO 27001 còn hiệu lực"
+                    },
+                    {
+                      "finding_id": "c146f429-98ad-8241-8304-878dd42339d1",
+                      "severity": "WARNING",
+                      "requirement_id": "a558f912-a76e-8b69-8c9c-673adc0331d9",
+                      "description": "Chưa có minh chứng tiết kiệm năng lượng",
+                      "suggested_fix": "Bổ sung minh chứng"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PackageVersion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Không tìm thấy",
                   "details": null
                 },
                 "schema": {
@@ -5552,7 +5768,7 @@
                           "finding_id": "f44485b5-24db-8a84-81db-e79da43bdd80",
                           "severity": "CRITICAL",
                           "requirement_id": "861d6f14-6be8-86d3-8a91-554ea091d0f6",
-                          "description": "ISO 27001 hết hạn ngày 30/11/2026, trước hạn nộp",
+                          "description": "ISO 27001: Hết hạn ngày 30/11/2026",
                           "suggested_fix": "Cập nhật ISO 27001 còn hiệu lực"
                         },
                         {
@@ -5979,7 +6195,7 @@
             }
           },
           "409": {
-            "description": "- `CRITICAL_FINDINGS`: Còn lỗi nghiêm trọng; `details.critical_count` là số lỗi\n- `NOT_LATEST`: Đã có phiên bản mới hơn\n- `ALREADY_DECIDED`: Phiên bản đã được quyết định",
+            "description": "- `CRITICAL_FINDINGS`: Còn lỗi nghiêm trọng; `details.critical_count` là số lỗi\n- `NOT_LATEST`: Đã có phiên bản mới hơn\n- `ALREADY_DECIDED`: Phiên bản đã được quyết định\n- `BID_NOT_DECIDED`: Có gói chưa được duyệt Bid hoặc Conditional Bid",
             "content": {
               "application/json": {
                 "example": {
@@ -6207,7 +6423,7 @@
             }
           },
           "409": {
-            "description": "- `NOT_APPROVED`: Hồ sơ chưa được duyệt\n- `CRITICAL_FINDINGS`: Còn lỗi nghiêm trọng\n- `NOT_LATEST`: Đã có phiên bản mới hơn",
+            "description": "- `NOT_APPROVED`: Hồ sơ chưa được duyệt\n- `CRITICAL_FINDINGS`: Còn lỗi nghiêm trọng\n- `NOT_LATEST`: Đã có phiên bản mới hơn\n- `BID_NOT_DECIDED`: Có gói chưa được duyệt Bid hoặc Conditional Bid",
             "content": {
               "application/json": {
                 "example": {

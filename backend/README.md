@@ -18,7 +18,7 @@ Test cần Postgres đang chạy; mỗi lần test tạo lại database `bidscal
 
 **Migration:** thêm file `db/migrations/NNN_ten.sql`, không sửa file đã merge. `npm run db:reset` xóa hết dữ liệu trên máy rồi dựng lại và nạp dữ liệu mẫu.
 
-**Dữ liệu mẫu:** `npm run db:seed` đọc `demo/data/*.json`. Bản ghi đã có thì giữ nguyên, nên sửa file mẫu xong phải chạy `db:reset`. Năng lực công ty, cặp đối chiếu và công việc sẽ nạp cùng migration `002`, `003`.
+**Dữ liệu mẫu:** `npm run db:seed` đọc `demo/data/*.json`. Bản ghi đã có thì giữ nguyên, nên sửa file mẫu xong phải chạy `db:reset`.
 
 **Người dùng minh họa** (cần `DEMO_AUTH=true`): lấy `user_id` từ `GET /api/v1/demo-users`, gửi trong header `X-Demo-User`. Đây không phải bảo mật, chỉ dùng với dữ liệu giả lập hoặc công khai.
 
