@@ -125,3 +125,21 @@ describe('sửa yêu cầu AI trích sai', () => {
     expect(rows).toEqual([{ task_type: 'PRODUCT_SURVEY' }]);
   });
 });
+
+it('đổi hạn nộp trong lúc chờ AI: đánh giá theo hạn mới', async () => {
+  const { job } = await uploadPdf(api, 'đổi hạn giữa chừng', { submission_deadline_at: DEADLINE });
+  await runJob(api, job.job_id, true);
+  const caseId = await pursue(job.tender_id);
+  await api.call('post', `/capabilities/${stableId('capability:E06')}/evidence`, {
+    body: { replaces_evidence_id: stableId('evidence:E06'), document_title: 'iso.pdf', valid_until: '2027-02-01' },
+  });
+  const real = api.worker.matchCapabilities;
+  vi.spyOn(api.worker, 'matchCapabilities').mockImplementationOnce(async (req) => {
+    const res = await real(req);
+    await api.ok(Tender, 'patch', `/tenders/${job.tender_id}`, { body: { submission_deadline_at: '2027-03-15T17:00:00+07:00' } });
+    return res;
+  });
+  const run = await assess(caseId);
+  expect(run.recommendation).toBe('CONDITIONAL_BID');
+  expect(run.rows.find((r) => r.requirement.constraint.attribute === 'iso_9001')).toMatchObject({ status: 'NOT_MET', reason: 'Hết hạn ngày 01/02/2027' });
+});
