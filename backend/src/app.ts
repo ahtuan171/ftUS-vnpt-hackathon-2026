@@ -4,6 +4,8 @@ import type { Logger } from 'pino';
 import { AppError, errorHandler, notFoundHandler } from './lib/errors.ts';
 import { authenticate } from './modules/auth/middleware.ts';
 import { demoUserRoutes, meRoutes } from './modules/auth/routes.ts';
+import { capabilityRoutes } from './modules/capability/routes.ts';
+import { tenderRoutes } from './modules/tender/routes.ts';
 
 export interface AppDeps {
   log: Logger;
@@ -38,6 +40,8 @@ export function createApp({ log, pool, demoAuth }: AppDeps): Express {
   if (demoAuth) api.use(demoUserRoutes(pool));
   api.use(authenticate(pool, demoAuth)); // Mọi route bên dưới đều cần người dùng
   api.use(meRoutes());
+  api.use(tenderRoutes(pool));
+  api.use(capabilityRoutes(pool));
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

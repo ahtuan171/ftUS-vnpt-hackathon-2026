@@ -101,6 +101,9 @@ export const NewEvidenceBody = z.object({
   valid_until: date.optional(),
   page_no: z.number().int().positive().optional(),
   source_quote: z.string().trim().min(1).optional(),
+}).refine((b) => !b.valid_from || !b.valid_until || b.valid_from <= b.valid_until, {
+  path: ['valid_until'],
+  message: 'Ngày hết hạn phải sau ngày bắt đầu',
 });
 
 export const NewBidCaseBody = z.object({

@@ -116,6 +116,15 @@ CREATE TABLE capability_evidence (
   FOREIGN KEY (capability_id, tenant_id) REFERENCES capability (capability_id, tenant_id)
 );
 
+-- Minh chứng ở dạng trả về trong API (CapabilityEvidence).
+CREATE FUNCTION evidence_json(id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT jsonb_build_object('evidence_id', e.evidence_id, 'document_title', coalesce(v.file_name, d.title),
+           'page_no', e.page_no, 'source_quote', e.source_quote,
+           'document_version_no', v.version_no, 'valid_until', v.valid_until)
+    FROM evidence e JOIN document_version v USING (version_id) JOIN document d USING (document_id)
+   WHERE e.evidence_id = id
+$$;
+
 CREATE TRIGGER b_check_tenant BEFORE INSERT OR UPDATE ON capability_evidence FOR EACH ROW
   EXECUTE FUNCTION check_other_parent_tenant('evidence', 'evidence_id', 'evidence_id');
 
