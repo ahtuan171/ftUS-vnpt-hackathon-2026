@@ -37,7 +37,26 @@ export const tenders: z.output<typeof expand.Tender>[] = CODES.map((code) => ({
   mandatory_count: TENDERS[code].mandatory,
   needs_review_count: 0,
   bid_case: code === 'T2' ? bidCase : null,
+  extraction: null,
 }));
+
+export const extractionJob: z.output<typeof expand.ExtractionJob> = {
+  job_id: stableId('job:upload'),
+  tender_id: stableId('tender:upload'),
+  status: 'QUEUED',
+  error: null,
+  created_at: NOW,
+  started_at: null,
+  finished_at: null,
+};
+export const failedJob: typeof extractionJob = {
+  ...extractionJob,
+  status: 'FAILED',
+  error: { code: 'WORKER_UNAVAILABLE', message: 'Worker AI chưa sẵn sàng' },
+  started_at: NOW,
+  finished_at: NOW,
+};
+export const succeededJob: typeof extractionJob = { ...failedJob, status: 'SUCCEEDED', error: null };
 
 const requirement = (
   code: string,

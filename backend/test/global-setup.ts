@@ -1,7 +1,9 @@
+import { rm } from 'node:fs/promises';
 import type { Pool } from 'pg';
 import { migrate } from '../src/db/migrate.ts';
 import { createPool } from '../src/db/pool.ts';
 import { TEST_DATABASE_URL } from './database.ts';
+import { TEMP_DIR } from './stubs.ts';
 
 /** Tạo lại database test từ rỗng, nên migration luôn được thử từ đầu. */
 export default async function setup() {
@@ -23,6 +25,7 @@ export default async function setup() {
   }
 
   return async function teardown() {
+    await rm(TEMP_DIR, { recursive: true, force: true });
     await dropApiDatabases(admin);
     await admin.end();
   };

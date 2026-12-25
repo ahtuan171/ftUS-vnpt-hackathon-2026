@@ -9,6 +9,9 @@ import { errorHandler } from '../src/lib/errors.ts';
 import { authenticate, requireRole } from '../src/modules/auth/middleware.ts';
 import { createWorkerClient } from '../src/worker/client.ts';
 import { TEST_DATABASE_URL } from './database.ts';
+import { manualQueue, tempStorage } from './stubs.ts';
+
+const storage = await tempStorage();
 
 const log = pino({ level: 'silent' });
 const worker = createWorkerClient('127.0.0.1:1');
@@ -17,7 +20,7 @@ beforeAll(() => seed(pool));
 afterAll(() => pool.end());
 
 describe('người dùng minh họa', () => {
-  const app = createApp({ log, pool, worker, demoAuth: true });
+  const app = createApp({ log, pool, worker, demoAuth: true, storage, queue: manualQueue() });
   const me = (user: string) => request(app).get('/api/v1/me').set('X-Demo-User', user);
 
   it('GET /demo-users trả 2 người, không kèm email hay mật khẩu', async () => {
@@ -43,7 +46,7 @@ describe('người dùng minh họa', () => {
   });
 
   it('không bật DEMO_AUTH thì header không có tác dụng', async () => {
-    const off = createApp({ log, pool, worker, demoAuth: false });
+    const off = createApp({ log, pool, worker, demoAuth: false, storage, queue: manualQueue() });
     expect((await request(off).get('/api/v1/demo-users')).status).toBe(401);
     const res = await request(off).get('/api/v1/me').set('X-Demo-User', DEMO_USER_IDS.approver);
     expect(res.status).toBe(401);

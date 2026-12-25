@@ -5,6 +5,7 @@ node_modules/
 __pycache__/
 .venv/
 dist/
+backend/storage/
 .DS_Store
 ~$*
 .pytest_cache/

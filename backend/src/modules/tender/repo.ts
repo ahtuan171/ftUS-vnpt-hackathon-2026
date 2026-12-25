@@ -11,7 +11,9 @@ export async function listTenders(db: Db, tenantId: string): Promise<z.output<ty
             t.normalized_status AS status, r.requirement_count, r.mandatory_count, r.needs_review_count,
             CASE WHEN b.bid_case_id IS NOT NULL THEN jsonb_build_object(
               'bid_case_id', b.bid_case_id, 'tender_id', b.tender_id, 'is_mandatory', b.is_mandatory,
-              'priority', b.priority, 'lifecycle_status', b.lifecycle_status) END AS bid_case
+              'priority', b.priority, 'lifecycle_status', b.lifecycle_status) END AS bid_case,
+            (SELECT extraction_job_json(job_id) FROM ai_processing_job
+              WHERE target_ref = n.notice_version_id::text AND tenant_id = $1 LIMIT 1) AS extraction
        FROM tender t
        JOIN LATERAL (SELECT * FROM notice_version WHERE tender_id = t.tender_id
                       ORDER BY version_no DESC LIMIT 1) n ON true

@@ -17,7 +17,8 @@ interface Endpoint {
   summary: string;
   description?: string;
   role?: RoleCode;
-  body?: { schema: z.ZodType; example: unknown };
+  /** `form`: gửi multipart/form-data thay vì JSON. */
+  body?: { schema: z.ZodType; example: unknown; form?: boolean };
   /** Không có: trả file XLSX. */
   response?: { schema: z.ZodType; example?: unknown; examples?: Record<string, unknown> };
   status?: 200 | 201;
@@ -37,6 +38,36 @@ export const endpoints: Endpoint[] = [
     tag: 'BidExpand',
     summary: 'Danh sách gói thầu',
     response: { schema: list(expand.Tender), example: { items: ex.tenders } },
+  },
+  {
+    method: 'post',
+    path: '/tenders/upload',
+    tag: 'BidExpand',
+    summary: 'Tải HSMT để trích xuất yêu cầu',
+    description:
+      'Trả về ngay, việc trích xuất chạy nền; hỏi lại `GET /jobs/{id}` mỗi vài giây. Lỗi riêng: 413 `FILE_TOO_LARGE`, 422 `NOT_A_PDF`, 422 `INVALID_UPLOAD`.',
+    body: { form: true, schema: expand.UploadBody, example: { file: 'hsmt.pdf', title: 'Mua sắm máy tính xách tay' } },
+    status: 201,
+    response: { schema: expand.UploadResult, example: { duplicate: false, job: ex.extractionJob } },
+  },
+  {
+    method: 'get',
+    path: '/jobs/{id}',
+    tag: 'BidExpand',
+    summary: 'Trạng thái trích xuất',
+    response: {
+      schema: expand.ExtractionJob,
+      examples: { dang_cho: ex.extractionJob, xong: ex.succeededJob, loi: ex.failedJob },
+    },
+  },
+  {
+    method: 'post',
+    path: '/jobs/{id}/retry',
+    tag: 'BidExpand',
+    summary: 'Thử lại job lỗi',
+    description: 'Không tạo yêu cầu trùng.',
+    response: { schema: expand.ExtractionJob, example: ex.extractionJob },
+    conflicts: { JOB_NOT_FAILED: 'Job đang chạy hoặc đã xong' },
   },
   {
     method: 'get',
@@ -108,7 +139,10 @@ export const endpoints: Endpoint[] = [
     description: 'Mỗi lần chạy tạo một lượt mới, lượt cũ vẫn được giữ. Nếu kết quả kém hơn điều đã duyệt thì hồ sơ về DRAFT và phải duyệt lại.',
     status: 201,
     response: { schema: expand.Assessment, example: ex.assessment },
-    conflicts: { DEADLINE_MISSING: 'Gói chưa có hạn nộp nên không xét được hiệu lực' },
+    conflicts: {
+      DEADLINE_MISSING: 'Gói chưa có hạn nộp nên không xét được hiệu lực',
+      NO_REQUIREMENTS: 'Gói chưa có yêu cầu nào',
+    },
     worker: true,
   },
   {
@@ -402,7 +436,7 @@ export function buildOpenApi() {
       request: {
         ...(e.path.includes('{id}') && { params: idParams }),
         ...(e.body && {
-          body: { required: true, content: { 'application/json': { schema: e.body.schema, example: e.body.example } } },
+          body: { required: true, content: { [e.body.form ? 'multipart/form-data' : 'application/json']: { schema: e.body.schema, example: e.body.example } } },
         }),
       },
       responses: responsesOf(e),
@@ -414,7 +448,7 @@ export function buildOpenApi() {
       title: 'BidScale AI API',
       version: '0.1.0',
       description:
-        'Hợp đồng API giai đoạn 1–3. Giờ công là số thập phân tính bằng giờ. Lỗi luôn có dạng `{ code, message, details }`. Ngoài các API dưới đây còn có `GET /demo-users` và `GET /me`, xem backend/README.md.',
+        'Hợp đồng API giai đoạn 1–4. Giờ công là số thập phân tính bằng giờ. Lỗi luôn có dạng `{ code, message, details }`. Ngoài các API dưới đây còn có `GET /demo-users` và `GET /me`, xem backend/README.md.',
     },
     servers: [{ url: 'http://localhost:3000/api/v1' }],
   });
