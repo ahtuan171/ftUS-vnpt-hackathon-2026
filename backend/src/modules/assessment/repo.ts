@@ -165,7 +165,7 @@ export async function insertDecision(
     membershipId: string;
     decision: string;
     reason?: string | undefined;
-    target: { assessment_run_id: string } | { portfolio_version_id: string };
+    target: { assessment_run_id: string } | { portfolio_version_id: string } | { package_version_id: string };
   },
 ): Promise<void> {
   const [[column, targetId]] = Object.entries(d.target) as [[string, string]];

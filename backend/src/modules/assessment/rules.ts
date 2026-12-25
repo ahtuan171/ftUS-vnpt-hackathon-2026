@@ -44,7 +44,7 @@ const COMPARE = {
 };
 
 const dmy = (date: string) => date.split('-').reverse().join('/');
-const quantity = (a: Pick<z.output<typeof CapabilityAttribute>, 'value' | 'unit'>) =>
+export const quantity = (a: Pick<z.output<typeof CapabilityAttribute>, 'value' | 'unit'>) =>
   `${a.value!.toLocaleString('vi-VN', { maximumFractionDigits: 4 })} ${a.unit ?? ''}`.trim();
 
 /** Ngày theo giờ Việt Nam, dạng yyyy-mm-dd để so thẳng với ngày hết hạn. */

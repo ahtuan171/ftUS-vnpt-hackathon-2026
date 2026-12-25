@@ -284,10 +284,19 @@ export const endpoints: Endpoint[] = [
     path: '/bid-cases/{id}/packages',
     tag: 'BidWin',
     summary: 'Tạo hoặc làm mới hồ sơ',
-    description: 'Tạo phiên bản mới ở DRAFT từ lượt đánh giá hiện hành. Phiên bản cũ chỉ còn để xem.',
+    description:
+      'Tạo phiên bản mới ở DRAFT từ lượt đánh giá hiện hành. Phiên bản cũ chỉ còn để xem. Khi đã có hồ sơ, dữ liệu đổi làm nội dung khác đi thì hệ thống tự tạo phiên bản mới.',
     status: 201,
     response: { schema: win.PackageVersion, example: ex.packageVersion },
-    conflicts: { ASSESSMENT_REQUIRED: 'Gói chưa chạy đánh giá' },
+    conflicts: BID_NOT_DECIDED,
+  },
+  {
+    method: 'get',
+    path: '/bid-cases/{id}/packages/current',
+    tag: 'BidWin',
+    summary: 'Phiên bản hồ sơ mới nhất',
+    description: '404 nếu gói chưa có hồ sơ.',
+    response: { schema: win.PackageVersion, example: ex.packageVersion },
   },
   {
     method: 'get',
@@ -311,6 +320,7 @@ export const endpoints: Endpoint[] = [
       CRITICAL_FINDINGS: 'Còn lỗi nghiêm trọng; `details.critical_count` là số lỗi',
       NOT_LATEST: 'Đã có phiên bản mới hơn',
       ALREADY_DECIDED: 'Phiên bản đã được quyết định',
+      ...BID_NOT_DECIDED,
     },
   },
   {
@@ -323,6 +333,7 @@ export const endpoints: Endpoint[] = [
       NOT_APPROVED: 'Hồ sơ chưa được duyệt',
       CRITICAL_FINDINGS: 'Còn lỗi nghiêm trọng',
       NOT_LATEST: 'Đã có phiên bản mới hơn',
+      ...BID_NOT_DECIDED,
     },
   },
   {

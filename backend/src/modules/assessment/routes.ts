@@ -4,6 +4,7 @@ import { AssessmentDecisionBody, NewBidCaseBody } from '../../contracts/bidexpan
 import { pathId, readBody } from '../../lib/http.ts';
 import type { WorkerClient } from '../../worker/client.ts';
 import { currentUser, requireRole } from '../auth/middleware.ts';
+import { onAssessed } from '../change/service.ts';
 import * as service from './service.ts';
 
 export function assessmentRoutes(pool: Pool, worker: WorkerClient): Router {
@@ -16,7 +17,7 @@ export function assessmentRoutes(pool: Pool, worker: WorkerClient): Router {
 
   router.post('/bid-cases/:id/assessments', async (req, res) => {
     const { tenant_id } = currentUser(req);
-    res.status(201).json(await service.runAssessment(pool, worker, tenant_id, pathId(req)));
+    res.status(201).json(await service.runAssessment(pool, worker, tenant_id, pathId(req), onAssessed));
   });
 
   router.get('/bid-cases/:id/assessments/current', async (req, res) => {
