@@ -13,7 +13,7 @@ const log = pino({ level: 'silent' });
 
 describe('app', () => {
   const pool = createPool(TEST_DATABASE_URL);
-  const app = createApp({ log, pool });
+  const app = createApp({ log, pool, demoAuth: false });
   afterAll(() => pool.end());
 
   it('GET /health trả ok', async () => {
@@ -24,14 +24,14 @@ describe('app', () => {
 
   it('GET /health trả 503 khi mất database', async () => {
     const deadPool = createPool('postgres://x:x@127.0.0.1:1/x');
-    const res = await request(createApp({ log, pool: deadPool })).get('/health');
+    const res = await request(createApp({ log, pool: deadPool, demoAuth: false })).get('/health');
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('DATABASE_UNAVAILABLE');
     await deadPool.end();
   });
 
   it('đường dẫn lạ trả 404 đúng định dạng', async () => {
-    const res = await request(app).get('/api/v1/khong-co');
+    const res = await request(app).get('/khong-co');
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ code: 'NOT_FOUND', details: null });
   });
@@ -86,7 +86,12 @@ describe('cấu hình', () => {
   const DATABASE_URL = 'postgres://u:p@localhost:5432/bidscale';
 
   it('có giá trị mặc định', () => {
-    expect(loadConfig({ DATABASE_URL })).toEqual({ DATABASE_URL, PORT: 3000, LOG_LEVEL: 'info' });
+    expect(loadConfig({ DATABASE_URL })).toEqual({
+      DATABASE_URL,
+      PORT: 3000,
+      DEMO_AUTH: false,
+      LOG_LEVEL: 'info',
+    });
   });
 
   it('báo tên biến sai', () => {

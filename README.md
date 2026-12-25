@@ -8,7 +8,8 @@
 |---|---|
 | [demo/](demo/) | **App demo cho bài nộp 26/12**, chạy bằng `make setup` rồi `make dev` |
 | [slides/](slides/) | Nội dung slide, ảnh và phụ đề video |
-| `backend/`, `ai-worker/`, `frontend/`, `proto/`, `infra/` | Khung cho Round 2, chưa có code |
+| [backend/](backend/), `infra/` | Backend Round 2, chạy bằng `npm run demo:up` rồi `npm run dev` |
+| `ai-worker/`, `frontend/`, `proto/` | Khung cho Round 2, chưa có code |
 
 ## Tài liệu
 
