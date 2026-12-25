@@ -4,6 +4,7 @@ import { RequirementReviewBody } from '../../contracts/bidexpand.ts';
 import { withTransaction } from '../../db/pool.ts';
 import { notFound } from '../../lib/errors.ts';
 import { pathId, readBody } from '../../lib/http.ts';
+import { reassessAffected } from '../assessment/service.ts';
 import { currentUser } from '../auth/middleware.ts';
 import { findNotice, findRequirements, listTenders, saveReview } from './repo.ts';
 
@@ -30,6 +31,7 @@ export function tenderRoutes(pool: Pool): Router {
       const find = () => findRequirements(db, tenant_id, { requirementIds: [requirementId] });
       if (!(await find()).length) throw notFound('Không tìm thấy yêu cầu');
       await saveReview(db, { tenantId: tenant_id, membershipId: membership_id, requirementId, ...body });
+      await reassessAffected(db, tenant_id, { requirementId });
       return (await find())[0];
     });
     res.json(requirement);

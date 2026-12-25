@@ -1611,7 +1611,7 @@
           "BidExpand"
         ],
         "summary": "Xác nhận yêu cầu, sửa mức bắt buộc",
-        "description": "Gọi thành công là đã xác nhận. Đánh giá đã chạy không tự đổi, cần chạy lại.",
+        "description": "Gọi thành công là đã xác nhận. Hồ sơ đang dùng yêu cầu này được chạy lại luật ngay, thành một lượt đánh giá mới.",
         "security": [
           {
             "DemoUser": []
@@ -1849,7 +1849,7 @@
           "BidExpand"
         ],
         "summary": "Sửa tên, giá trị của năng lực",
-        "description": "`attributes` thay toàn bộ danh sách cũ.",
+        "description": "`attributes` thay toàn bộ danh sách cũ. Hồ sơ đang dùng năng lực này được chạy lại luật ngay.",
         "security": [
           {
             "DemoUser": []
@@ -2269,7 +2269,7 @@
           "BidExpand"
         ],
         "summary": "Chạy đánh giá",
-        "description": "Mỗi lần chạy tạo một lượt mới, lượt cũ vẫn được giữ.",
+        "description": "Mỗi lần chạy tạo một lượt mới, lượt cũ vẫn được giữ. Nếu kết quả kém hơn điều đã duyệt thì hồ sơ về DRAFT và phải duyệt lại.",
         "security": [
           {
             "DemoUser": []

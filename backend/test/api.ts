@@ -7,6 +7,8 @@ import { createApp } from '../src/app.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPool } from '../src/db/pool.ts';
 import { DEMO_USER_IDS, seed } from '../src/db/seed.ts';
+import { createWorkerClient } from '../src/worker/client.ts';
+import { startFakeWorker } from '../src/worker/fake.ts';
 import { TEST_DATABASE_URL } from './database.ts';
 
 type User = keyof typeof DEMO_USER_IDS;
@@ -24,7 +26,9 @@ export async function startApi() {
   const pool = createPool(url.href);
   await migrate(pool);
   await seed(pool);
-  const app = createApp({ log: pino({ level: 'silent' }), pool, demoAuth: true });
+  const fake = await startFakeWorker();
+  const worker = createWorkerClient(fake.address);
+  const app = createApp({ log: pino({ level: 'silent' }), pool, worker, demoAuth: true });
 
   async function call(
     method: 'get' | 'post' | 'patch',
@@ -50,12 +54,14 @@ export async function startApi() {
   }
 
   async function stop() {
+    worker.close();
+    fake.stop();
     await pool.end();
     await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
     await admin.end();
   }
 
-  return { pool, app, call, ok, stop };
+  return { pool, app, worker, call, ok, stop };
 }
 
 export type Api = Awaited<ReturnType<typeof startApi>>;

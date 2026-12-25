@@ -7,13 +7,15 @@ import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { createPool } from '../src/db/pool.ts';
 import { conflict, errorHandler } from '../src/lib/errors.ts';
+import { createWorkerClient } from '../src/worker/client.ts';
 import { TEST_DATABASE_URL } from './database.ts';
 
 const log = pino({ level: 'silent' });
+const worker = createWorkerClient('127.0.0.1:1');
 
 describe('app', () => {
   const pool = createPool(TEST_DATABASE_URL);
-  const app = createApp({ log, pool, demoAuth: false });
+  const app = createApp({ log, pool, worker, demoAuth: false });
   afterAll(() => pool.end());
 
   it('GET /health trả ok', async () => {
@@ -24,7 +26,7 @@ describe('app', () => {
 
   it('GET /health trả 503 khi mất database', async () => {
     const deadPool = createPool('postgres://x:x@127.0.0.1:1/x');
-    const res = await request(createApp({ log, pool: deadPool, demoAuth: false })).get('/health');
+    const res = await request(createApp({ log, pool: deadPool, worker, demoAuth: false })).get('/health');
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('DATABASE_UNAVAILABLE');
     await deadPool.end();
@@ -88,6 +90,7 @@ describe('cấu hình', () => {
   it('có giá trị mặc định', () => {
     expect(loadConfig({ DATABASE_URL })).toEqual({
       DATABASE_URL,
+      WORKER_ADDRESS: '127.0.0.1:50051',
       PORT: 3000,
       DEMO_AUTH: false,
       LOG_LEVEL: 'info',
