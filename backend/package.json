@@ -12,7 +12,9 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=../.env src/db/cli.ts migrate",
-    "db:reset": "node --env-file-if-exists=../.env src/db/cli.ts reset"
+    "db:reset": "node --env-file-if-exists=../.env src/db/cli.ts reset",
+    "db:seed": "node --env-file-if-exists=../.env src/db/cli.ts seed",
+    "demo:up": "docker compose --env-file ../.env -f ../infra/docker-compose.yml up -d --wait postgres && npm run db:seed"
   },
   "dependencies": {
     "express": "^5.3.0",

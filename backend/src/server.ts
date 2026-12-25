@@ -6,12 +6,14 @@ import { createPool } from './db/pool.ts';
 const config = loadConfig();
 const log = pino({ level: config.LOG_LEVEL });
 
+if (config.DEMO_AUTH) log.warn('DEMO_AUTH đang bật: ai cũng chọn được người dùng');
+
 const pool = createPool(config.DATABASE_URL);
 // Kết nối rảnh bị ngắt (Postgres khởi động lại) không được làm sập server.
 pool.on('error', (err) => log.error({ err }, 'Mất kết nối database'));
 
 // Chỉ nghe trên máy cục bộ: bản demo chưa có đăng nhập thật.
-const server = createApp({ log, pool }).listen(config.PORT, '127.0.0.1', (err) => {
+const server = createApp({ log, pool, demoAuth: config.DEMO_AUTH }).listen(config.PORT, '127.0.0.1', (err) => {
   if (err) {
     log.fatal({ err }, 'Không mở được cổng');
     process.exit(1);

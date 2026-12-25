@@ -2,13 +2,16 @@ import express, { type Express } from 'express';
 import type { Pool } from 'pg';
 import type { Logger } from 'pino';
 import { AppError, errorHandler, notFoundHandler } from './lib/errors.ts';
+import { authenticate } from './modules/auth/middleware.ts';
+import { demoUserRoutes, meRoutes } from './modules/auth/routes.ts';
 
 export interface AppDeps {
   log: Logger;
   pool: Pool;
+  demoAuth: boolean;
 }
 
-export function createApp({ log, pool }: AppDeps): Express {
+export function createApp({ log, pool, demoAuth }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -32,6 +35,9 @@ export function createApp({ log, pool }: AppDeps): Express {
   });
 
   const api = express.Router();
+  if (demoAuth) api.use(demoUserRoutes(pool));
+  api.use(authenticate(pool, demoAuth)); // Mọi route bên dưới đều cần người dùng
+  api.use(meRoutes());
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
