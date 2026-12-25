@@ -5,7 +5,7 @@ import pg from 'pg';
 // Giờ công và số tiền trong hệ thống đều nằm trong khoảng số chính xác của JavaScript.
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number);
 pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
-const parseTimestamp = pg.types.getTypeParser<Date>(pg.types.builtins.TIMESTAMPTZ);
+const parseTimestamp = pg.types.getTypeParser(pg.types.builtins.TIMESTAMPTZ) as (value: string) => Date;
 pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (value) => parseTimestamp(value).toISOString());
 
 /** Pool hoặc client đang trong transaction; `repo` nhận kiểu này để dùng được cả hai. */
