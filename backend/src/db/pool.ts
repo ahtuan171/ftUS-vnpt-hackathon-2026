@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { actor } from '../lib/actor.ts';
 
 // Mặc định `pg` trả NUMERIC dạng chuỗi, DATE và TIMESTAMPTZ dạng Date.
 // Ở đây trả thẳng dạng dùng trong API: số, `yyyy-mm-dd` và ISO 8601.
@@ -23,6 +24,9 @@ export async function withTransaction<T>(
   let broken: Error | undefined;
   try {
     await client.query('BEGIN');
+    const membershipId = actor.getStore();
+    // `true`: chỉ có hiệu lực trong transaction này, không dính sang người dùng khác qua pool.
+    if (membershipId) await client.query(`SELECT set_config('app.membership_id', $1, true)`, [membershipId]);
     const result = await fn(client);
     await client.query('COMMIT');
     return result;

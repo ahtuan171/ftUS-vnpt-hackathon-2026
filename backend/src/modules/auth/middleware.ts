@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
+import { actor } from '../../lib/actor.ts';
 import { AppError } from '../../lib/errors.ts';
 import { type DemoUser, findDemoUsers } from './repo.ts';
 
@@ -18,7 +19,7 @@ export function authenticate(pool: Pool, demoAuth: boolean): RequestHandler {
     const [user] = demoAuth && userId.success ? await findDemoUsers(pool, userId.data) : [];
     if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Chưa chọn người dùng hợp lệ');
     current.set(req, user);
-    next();
+    actor.run(user.membership_id, next);
   };
 }
 

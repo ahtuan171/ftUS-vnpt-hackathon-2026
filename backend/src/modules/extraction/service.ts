@@ -52,7 +52,7 @@ export async function getJob(pool: Pool, tenantId: string, jobId: string) {
 
 export async function retry(deps: ExtractionDeps, tenantId: string, jobId: string) {
   await getJob(deps.pool, tenantId, jobId);
-  if (!(await repo.requeueFailed(deps.pool, tenantId, jobId))) {
+  if (!(await withTransaction(deps.pool, (db) => repo.requeueFailed(db, tenantId, jobId)))) {
     throw conflict('JOB_NOT_FAILED', 'Chỉ thử lại được job đã lỗi');
   }
   await enqueue(deps, jobId);

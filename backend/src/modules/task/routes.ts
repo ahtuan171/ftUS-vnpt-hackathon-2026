@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { Pool } from 'pg';
 import { TaskPatch } from '../../contracts/bidexpand.ts';
+import { withTransaction } from '../../db/pool.ts';
 import { notFound } from '../../lib/errors.ts';
 import { pathId, readBody } from '../../lib/http.ts';
 import { findBidCase } from '../assessment/repo.ts';
@@ -20,8 +21,11 @@ export function taskRoutes(pool: Pool): Router {
   router.patch('/tasks/:id', async (req, res) => {
     const { tenant_id } = currentUser(req);
     const taskId = pathId(req);
-    await updateTask(pool, tenant_id, taskId, readBody(req, TaskPatch));
-    const [task] = await findTasks(pool, tenant_id, { taskId });
+    const body = readBody(req, TaskPatch);
+    const [task] = await withTransaction(pool, async (db) => {
+      await updateTask(db, tenant_id, taskId, body);
+      return findTasks(db, tenant_id, { taskId });
+    });
     if (!task) throw notFound('Không tìm thấy công việc');
     res.json(task);
   });

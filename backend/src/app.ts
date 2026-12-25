@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { AppError, errorHandler, notFoundHandler } from './lib/errors.ts';
 import type { Storage } from './lib/storage.ts';
 import { assessmentRoutes } from './modules/assessment/routes.ts';
+import { auditRoutes } from './modules/audit/routes.ts';
 import { authenticate } from './modules/auth/middleware.ts';
 import { demoUserRoutes, meRoutes } from './modules/auth/routes.ts';
 import { capabilityRoutes } from './modules/capability/routes.ts';
@@ -62,6 +63,7 @@ export function createApp({ log, pool, worker, demoAuth, storage, queue }: AppDe
   api.use(consolidationRoutes(pool, worker));
   api.use(portfolioRoutes(pool, worker));
   api.use(packageRoutes(pool));
+  api.use(auditRoutes(pool));
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

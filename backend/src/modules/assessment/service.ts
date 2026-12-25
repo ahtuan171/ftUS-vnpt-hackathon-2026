@@ -20,7 +20,7 @@ const runMissing = () => notFound('Không tìm thấy lượt đánh giá');
 
 export async function createBidCase(pool: Pool, tenantId: string, body: z.output<typeof NewBidCaseBody>) {
   if (!(await findNotice(pool, tenantId, body.tender_id))) throw notFound('Không tìm thấy gói thầu');
-  const created = await repo.insertBidCase(pool, tenantId, body);
+  const created = await withTransaction(pool, (db) => repo.insertBidCase(db, tenantId, body));
   if (!created) throw conflict('BID_CASE_EXISTS', 'Công ty đã theo đuổi gói này');
   return created;
 }

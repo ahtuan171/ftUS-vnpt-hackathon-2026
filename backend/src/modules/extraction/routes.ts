@@ -1,3 +1,4 @@
+import { AsyncResource } from 'node:async_hooks';
 import { type RequestHandler, Router } from 'express';
 import multer from 'multer';
 import { UploadFields } from '../../contracts/bidexpand.ts';
@@ -14,7 +15,9 @@ const parseForm = multer({
   defParamCharset: 'utf8', // Mặc định là latin1, làm hỏng tên file tiếng Việt
 }).single('file');
 
-const readForm: RequestHandler = (req, res, next) =>
+const readForm: RequestHandler = (req, res, done) => {
+  // multer gọi lại từ sự kiện của luồng dữ liệu nên làm mất người thao tác (`actor`).
+  const next = AsyncResource.bind(done);
   parseForm(req, res, (err: unknown) => {
     if (!err) return next();
     next(
@@ -23,6 +26,7 @@ const readForm: RequestHandler = (req, res, next) =>
         : new AppError(422, 'INVALID_UPLOAD', 'Không đọc được form tải file; gửi 1 file ở trường `file`'),
     );
   });
+};
 
 export function extractionRoutes(deps: service.ExtractionDeps): Router {
   const router = Router();
