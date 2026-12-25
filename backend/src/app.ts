@@ -1,12 +1,14 @@
 import express, { type Express } from 'express';
+import type { Pool } from 'pg';
 import type { Logger } from 'pino';
-import { errorHandler, notFoundHandler } from './lib/errors.ts';
+import { AppError, errorHandler, notFoundHandler } from './lib/errors.ts';
 
 export interface AppDeps {
   log: Logger;
+  pool: Pool;
 }
 
-export function createApp({ log }: AppDeps): Express {
+export function createApp({ log, pool }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -19,7 +21,13 @@ export function createApp({ log }: AppDeps): Express {
   });
   app.use(express.json());
 
-  app.get('/health', (_req, res) => {
+  app.get('/health', async (_req, res) => {
+    try {
+      await pool.query('SELECT 1');
+    } catch (err) {
+      log.error({ err }, 'Không kết nối được database');
+      throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Không kết nối được database');
+    }
     res.json({ status: 'ok' });
   });
 
