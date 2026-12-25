@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { z } from 'zod';
-import type { AssignmentDecisionBody, OptimizeBody } from '../../contracts/bidscale.ts';
+import type { AssignmentDecisionBody, OptimizeBody, ReassignBody } from '../../contracts/bidscale.ts';
 import type { ReviewDecision } from '../../contracts/common.ts';
 import { type Db, withTransaction } from '../../db/pool.ts';
 import { AppError, conflict, notFound } from '../../lib/errors.ts';
-import { toHours, toMinutes } from '../../lib/hours.ts';
+import { sum, toHours, toMinutes } from '../../lib/hours.ts';
 import { sha256 } from '../../lib/stable-id.ts';
 import type { WorkerClient } from '../../worker/client.ts';
 import type { ExcludedBidCase__Output } from '../../worker/generated/bidscale/aiworker/v1/ExcludedBidCase.ts';
@@ -161,19 +161,64 @@ export function decideVersion(pool: Pool, user: DemoUser, id: string, body: z.ou
   });
 }
 
+async function lockUnchanged(db: Db, tenantId: string, id: string, rowVersion: number) {
+  const current = await repo.lockAssignment(db, tenantId, id);
+  if (!current) throw notFound('Không tìm thấy phân công');
+  if (current.row_version !== rowVersion) {
+    throw conflict('VERSION_CONFLICT', 'Người khác vừa sửa phân công này, cần tải lại', { row_version: current.row_version });
+  }
+  return current;
+}
+
 export function decideAssignment(pool: Pool, user: DemoUser, id: string, body: z.output<typeof AssignmentDecisionBody>) {
   return withTransaction(pool, async (db) => {
-    const current = await repo.lockAssignment(db, user.tenant_id, id);
-    if (!current) throw notFound('Không tìm thấy phân công');
-    if (current.row_version !== body.row_version) {
-      throw conflict('VERSION_CONFLICT', 'Người khác vừa sửa phân công này, cần tải lại', { row_version: current.row_version });
-    }
+    const current = await lockUnchanged(db, user.tenant_id, id, body.row_version);
     if (current.assignment_status !== 'PROPOSED') throw conflict('ALREADY_DECIDED', 'Phân công đã được quyết định');
     await repo.decideAssignment(db, id, {
       status: body.decision === 'APPROVED' ? 'ASSIGNED' : 'REJECTED',
       membershipId: user.membership_id,
       reason: body.reason,
     });
-    return (await repo.findAssignments(db, { assignmentId: id }))[0]!;
+    return repo.findAssignment(db, id);
+  });
+}
+
+export function reassign(pool: Pool, user: DemoUser, id: string, body: z.output<typeof ReassignBody>) {
+  return withTransaction(pool, async (db) => {
+    // Khóa cả danh mục: hai lần đổi người cùng lúc phải thấy giờ của nhau.
+    await repo.lockPortfolio(db, user.tenant_id);
+    const current = await lockUnchanged(db, user.tenant_id, id, body.row_version);
+    const part = await repo.findOpenPart(db, id);
+    if (!part || current.assignment_status === 'RELEASED') {
+      throw conflict('ASSIGNMENT_RELEASED', 'Phân công đã thu hồi hoặc đã chuyển cho người khác');
+    }
+    const [employee] = await findEmployees(db, user.tenant_id, body.employee_id);
+    if (!employee?.active) throw notFound('Không tìm thấy nhân sự đang làm việc');
+    if (current.assignment_status !== 'REJECTED' && current.employee_id === body.employee_id) {
+      throw conflict('SAME_EMPLOYEE', 'Người này đang phụ trách rồi');
+    }
+
+    const need = current.assigned_minutes;
+    const others = (await repo.findParts(db, { versionId: part.portfolio_version_id }))
+      .filter((p) => p.employee_id === body.employee_id && p.assignment_id !== id && p.status !== 'REJECTED');
+    const used = sum(others.map((p) => p.minutes));
+    const capacity = await repo.findCapacity(db, part.portfolio_version_id, body.employee_id, part.deadline);
+    const missing = await repo.missingSkills(db, part.task_id, body.employee_id);
+    const h = (minutes: number) => toHours(minutes).toLocaleString('vi-VN');
+    const warnings = [
+      ...(used + need > capacity.total
+        ? [{ code: 'OVER_CAPACITY', message: `${employee.employee_code} sẽ làm ${h(used + need)} giờ, chỉ có ${h(capacity.total)}` }]
+        : need > capacity.before_deadline
+          ? [{ code: 'OVER_CAPACITY', message: `${employee.employee_code} chỉ có ${h(capacity.before_deadline)} giờ trước hạn, việc cần ${h(need)}` }]
+          : []),
+      ...(missing.length ? [{ code: 'MISSING_SKILL', message: `${employee.employee_code} thiếu kỹ năng ${missing.join(', ')}` }] : []),
+    ];
+    if (warnings.length && !body.accept_warnings) {
+      throw conflict('ASSIGNMENT_WARNINGS', warnings.map((w) => w.message).join('; '), { warnings });
+    }
+    const newId = await repo.replaceAssignment(db, id, {
+      employeeId: body.employee_id, membershipId: user.membership_id, reason: body.reason,
+    });
+    return repo.findAssignment(db, newId);
   });
 }

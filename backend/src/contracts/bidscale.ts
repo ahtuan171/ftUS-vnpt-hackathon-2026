@@ -92,6 +92,8 @@ export const PortfolioAssignment = z
     employee_id: id,
     employee_code: z.string(),
     hours,
+    is_manual: z.boolean().meta({ description: 'true: người dùng đã đổi người, khác với solver' }),
+    decision_reason: z.string().nullable().meta({ description: 'Lý do từ chối hoặc đổi người' }),
   })
   .meta({ id: 'PortfolioAssignment' });
 
@@ -130,5 +132,12 @@ export const PortfolioVersion = PortfolioSummary.extend({
     ),
   })
   .meta({ id: 'PortfolioVersion' });
+
+export const ReassignBody = z.object({
+  employee_id: id,
+  reason: z.string().trim().min(1),
+  row_version: z.number().int().positive(),
+  accept_warnings: z.boolean().default(false).meta({ description: 'true: vẫn giao dù quá giờ hoặc thiếu kỹ năng' }),
+});
 
 export const AssignmentDecisionBody = ReviewDecision.safeExtend({ row_version: z.number().int().positive() });

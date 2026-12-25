@@ -152,13 +152,14 @@ export async function findVersion(db: Db, tenantId: string, id: string): Promise
     [id],
   );
   const load = await db.query(
-    `SELECT e.employee_id, e.employee_code, sum(s.available_minutes)::int AS available,
-            coalesce(sum(a.used), 0)::int AS used
+    `SELECT e.employee_id, e.employee_code, coalesce(sum(s.available_minutes), 0)::int AS available
        FROM resource_snapshot s JOIN employee_resource e USING (employee_id)
-       LEFT JOIN LATERAL (SELECT sum(allocated_minutes) AS used FROM planned_allocation WHERE snapshot_id = s.snapshot_id) a ON true
       WHERE s.portfolio_version_id = $1 GROUP BY e.employee_id ORDER BY e.employee_code`,
     [id],
   );
+  const parts = await findParts(db, { versionId: id });
+  // Phần bị từ chối thì chưa có ai làm.
+  const taken = parts.filter((p) => p.status !== 'REJECTED');
   return {
     ...version,
     baseline_hours: toHours(baseline_minutes),
@@ -167,37 +168,52 @@ export async function findVersion(db: Db, tenantId: string, id: string): Promise
     excluded: cases.rows
       .filter((c) => !c.selected)
       .map(({ bid_case_id, tender_title, reason, detail }) => ({ bid_case_id, tender_title, reason, shortages: detail.shortages })),
-    assignments: await findAssignments(db, { versionId: id }),
-    staff_load: load.rows.map(({ available, used, ...e }) => ({
-      ...e, available_hours: toHours(available), used_hours: toHours(used),
+    assignments: parts.map(toAssignment),
+    staff_load: load.rows.map(({ available, ...e }) => ({
+      ...e,
+      available_hours: toHours(available),
+      used_hours: toHours(sum(taken.filter((p) => p.employee_id === e.employee_id).map((p) => p.minutes))),
     })),
   };
 }
 
-/** Phân công theo kế hoạch, kèm trạng thái duyệt nếu danh mục đã được duyệt. */
-export async function findAssignments(
+type Assignment = PortfolioRow['assignments'][number];
+type Part = Omit<Assignment, 'hours'> & { minutes: number };
+const toAssignment = ({ minutes, ...a }: Part): Assignment => ({ ...a, hours: toHours(minutes) });
+
+export async function findAssignment(db: Db, id: string): Promise<Assignment> {
+  return toAssignment((await findParts(db, { assignmentId: id }))[0]!);
+}
+
+/**
+ * Từng phần việc và người phụ trách hiện tại: theo kế hoạch của solver, hoặc người mới nhất
+ * nếu danh mục đã duyệt và có đổi người.
+ */
+export async function findParts(
   db: Db, filter: { versionId: string } | { assignmentId: string },
-): Promise<PortfolioRow['assignments']> {
+): Promise<Part[]> {
   const byVersion = 'versionId' in filter;
-  const { rows } = await db.query(
+  const { rows } = await db.query<Part>(
     `SELECT a.assignment_id, a.assignment_status AS status, a.row_version, t.task_id, t.task_name,
             CASE WHEN p.review_bid_case_id IS NOT NULL THEN 'REVIEW' ELSE t.task_kind END AS work_kind,
             CASE WHEN p.review_bid_case_id IS NOT NULL THEN ARRAY[p.review_bid_case_id] ELSE t.bid_case_ids END AS bid_case_ids,
-            t.skill_codes, p.employee_id, e.employee_code, p.minutes
+            t.skill_codes, e.employee_id, e.employee_code, p.minutes,
+            coalesce(a.assignment_mode = 'MANUAL', false) AS is_manual, a.decision_reason
        FROM (SELECT x.portfolio_task_id, x.review_bid_case_id, s.employee_id, sum(x.allocated_minutes)::int AS minutes
                FROM planned_allocation x JOIN resource_snapshot s USING (snapshot_id)
               GROUP BY x.portfolio_task_id, x.review_bid_case_id, s.employee_id) p
        JOIN portfolio_task t USING (portfolio_task_id)
        JOIN task k ON k.task_id = t.task_id
-       JOIN employee_resource e ON e.employee_id = p.employee_id
        LEFT JOIN task_execution x ON x.portfolio_task_id = p.portfolio_task_id
                                  AND x.review_bid_case_id IS NOT DISTINCT FROM p.review_bid_case_id
-       LEFT JOIN task_assignment a ON a.execution_id = x.execution_id
+       LEFT JOIN LATERAL (SELECT * FROM task_assignment WHERE execution_id = x.execution_id
+                           ORDER BY created_at DESC LIMIT 1) a ON true
+       JOIN employee_resource e ON e.employee_id = coalesce(a.employee_id, p.employee_id)
       WHERE ${byVersion ? 't.portfolio_version_id' : 'a.assignment_id'} = $1
       ORDER BY k.sort_order, t.task_id, p.review_bid_case_id NULLS FIRST`,
     [byVersion ? filter.versionId : filter.assignmentId],
   );
-  return rows.map(({ minutes, ...a }) => ({ ...a, hours: toHours(minutes) }));
+  return rows;
 }
 
 export interface VersionState {
@@ -256,11 +272,73 @@ export async function activateVersion(db: Db, tenantId: string, portfolioId: str
 }
 
 export async function lockAssignment(db: Db, tenantId: string, id: string) {
-  const { rows } = await db.query<{ assignment_status: string; row_version: number }>(
-    'SELECT assignment_status, row_version FROM task_assignment WHERE assignment_id = $2 AND tenant_id = $1 FOR UPDATE',
+  const { rows } = await db.query<{
+    assignment_status: NonNullable<Assignment['status']>; row_version: number;
+    execution_id: string; employee_id: string; assigned_minutes: number;
+  }>(
+    `SELECT assignment_status, row_version, execution_id, employee_id, assigned_minutes
+       FROM task_assignment WHERE assignment_id = $2 AND tenant_id = $1 FOR UPDATE`,
     [tenantId, id],
   );
   return rows[0] ?? null;
+}
+
+/** Phần việc của phân công trong danh mục đang áp dụng; null nếu đã có người khác nhận hoặc danh mục đã thay. */
+export async function findOpenPart(db: Db, assignmentId: string) {
+  const { rows } = await db.query<{ portfolio_version_id: string; task_id: string; deadline: string }>(
+    `SELECT t.portfolio_version_id, t.task_id,
+            (SELECT min(n.submission_deadline_at) FROM bid_case b
+               JOIN LATERAL (SELECT submission_deadline_at FROM notice_version WHERE tender_id = b.tender_id
+                              ORDER BY version_no DESC LIMIT 1) n ON true
+              WHERE b.bid_case_id = ANY(CASE WHEN x.review_bid_case_id IS NULL THEN t.bid_case_ids ELSE ARRAY[x.review_bid_case_id] END)) AS deadline
+       FROM task_assignment a JOIN task_execution x USING (execution_id)
+       JOIN portfolio_task t USING (portfolio_task_id) JOIN portfolio_version v USING (portfolio_version_id)
+      WHERE a.assignment_id = $1 AND v.is_active
+        AND NOT EXISTS (SELECT 1 FROM task_assignment n WHERE n.execution_id = a.execution_id AND n.created_at > a.created_at)`,
+    [assignmentId],
+  );
+  return rows[0] ?? null;
+}
+
+/** Kỹ năng việc này cần mà nhân sự chưa có hoặc chưa đủ mức. */
+export async function missingSkills(db: Db, taskId: string, employeeId: string): Promise<string[]> {
+  const { rows } = await db.query<{ skill_code: string }>(
+    `SELECT s.skill_code FROM task_skill t JOIN skill s USING (skill_id)
+       LEFT JOIN resource_skill r ON r.skill_id = t.skill_id AND r.employee_id = $2
+      WHERE t.task_id = $1 AND coalesce(r.proficiency_level, 0) < t.min_proficiency ORDER BY s.skill_code`,
+    [taskId, employeeId],
+  );
+  return rows.map((r) => r.skill_code);
+}
+
+/** Giờ trống của nhân sự lúc lập danh mục: cả kỳ và phần nằm trước hạn. */
+export async function findCapacity(db: Db, versionId: string, employeeId: string, deadline: string) {
+  const { rows } = await db.query<{ total: number; before_deadline: number }>(
+    `SELECT coalesce(sum(available_minutes), 0)::int AS total,
+            coalesce(sum(available_minutes) FILTER (WHERE bucket_end <= $3), 0)::int AS before_deadline
+       FROM resource_snapshot WHERE portfolio_version_id = $1 AND employee_id = $2`,
+    [versionId, employeeId, deadline],
+  );
+  return rows[0]!;
+}
+
+export async function replaceAssignment(
+  db: Db, id: string, d: { employeeId: string; membershipId: string; reason: string },
+): Promise<string> {
+  // Phân công đã bị từ chối thì giữ REJECTED để còn biết ai từ chối.
+  await db.query(
+    `UPDATE task_assignment SET assignment_status = 'RELEASED', released_at = now(), row_version = row_version + 1
+      WHERE assignment_id = $1 AND assignment_status <> 'REJECTED'`,
+    [id],
+  );
+  const { rows } = await db.query<{ assignment_id: string }>(
+    `INSERT INTO task_assignment (execution_id, employee_id, tenant_id, assigned_minutes, assignment_mode, assignment_status,
+                                  approved_by_membership_id, decision_reason, assigned_at, created_at)
+     SELECT execution_id, $2, tenant_id, assigned_minutes, 'MANUAL', 'ASSIGNED', $3, $4, now(), clock_timestamp()
+       FROM task_assignment WHERE assignment_id = $1 RETURNING assignment_id`,
+    [id, d.employeeId, d.membershipId, d.reason],
+  );
+  return rows[0]!.assignment_id;
 }
 
 export async function decideAssignment(
