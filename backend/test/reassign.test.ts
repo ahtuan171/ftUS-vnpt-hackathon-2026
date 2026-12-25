@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { AuditEntry } from '../src/contracts/audit.ts';
-import { PortfolioAssignment, PortfolioVersion } from '../src/contracts/bidscale.ts';
+import { Employee, PortfolioAssignment, PortfolioVersion } from '../src/contracts/bidscale.ts';
 import { list } from '../src/contracts/common.ts';
 import { stableId } from '../src/lib/stable-id.ts';
 import { type Api, qualifyAll, startApi } from './api.ts';
@@ -28,6 +28,14 @@ const reassign = (a: Part, employee: string, extra: object = {}, as: 'approver' 
     as, body: { employee_id: nv(employee), reason: 'Nghỉ phép', row_version: a.row_version, ...extra },
   });
 const codeOf = (res: { status: number; body: { code?: string } }) => [res.status, res.body.code];
+/** Sửa giờ phân bổ qua API; trả số cũ để đặt lại. */
+async function setHours(code: string, allocated_hours: number) {
+  const { items } = await api.ok(list(Employee), 'get', '/employees');
+  const [bucket] = items.find((e) => e.employee_code === code)!.availability;
+  const body = { availability_id: bucket!.availability_id, allocated_hours };
+  await api.ok(Employee, 'patch', `/employees/${nv(code)}/availability`, { body });
+  return { before: bucket!.allocated_hours };
+}
 /** Người soạn hồ sơ khác, có cùng kỹ năng `bid`. */
 const otherBidder = (a: Part) => (a.employee_code === 'NV2' ? 'NV3' : 'NV2');
 
@@ -57,7 +65,7 @@ it('phân công cũ không dùng lại được', async () => {
 
 it('sai kỹ năng, quá giờ thì cảnh báo; chấp nhận thì mới giao', async () => {
   const part = await partOf('Phương án kỹ thuật');
-  await api.pool.query('UPDATE resource_snapshot SET available_minutes = 60 WHERE employee_id = $1', [nv('NV5')]);
+  const hours = (await setHours('NV5', 1)).before;
   const res = await reassign(part, 'NV5');
   expect(codeOf(res)).toEqual([409, 'ASSIGNMENT_WARNINGS']);
   expect(res.body.details.warnings.map((w: { code: string }) => w.code)).toEqual(['OVER_CAPACITY', 'MISSING_SKILL']);
@@ -65,6 +73,17 @@ it('sai kỹ năng, quá giờ thì cảnh báo; chấp nhận thì mới giao',
   expect((await partOf('Phương án kỹ thuật')).employee_code).toBe('NV4');
   expect((await reassign(part, 'NV5', { accept_warnings: true })).status).toBe(201);
   expect((await partOf('Phương án kỹ thuật')).employee_code).toBe('NV5');
+  await setHours('NV5', hours);
+});
+
+it('người mới bị cắt giờ sau khi duyệt danh mục thì vẫn cảnh báo', async () => {
+  const part = await partOf('Hồ sơ pháp lý, ISO 9001');
+  const to = otherBidder(part);
+  const { before } = await setHours(to, 0);
+  const res = await reassign(part, to);
+  expect(codeOf(res)).toEqual([409, 'ASSIGNMENT_WARNINGS']);
+  expect(res.body.details.warnings.map((w: { code: string }) => w.code)).toEqual(['OVER_CAPACITY']);
+  await setHours(to, before);
 });
 
 it('phân công bị từ chối thì giao cho người khác được', async () => {

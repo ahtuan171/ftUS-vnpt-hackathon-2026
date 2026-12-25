@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWindows, type PlanInput, verifySolution } from '../src/modules/portfolio/rules.ts';
+import { buildWindows, findOverload, type PlanInput, verifySolution } from '../src/modules/portfolio/rules.ts';
 import type { OptimizePortfolioResponse__Output } from '../src/worker/generated/bidscale/aiworker/v1/OptimizePortfolioResponse.ts';
 
 const [START, MID, END] = ['2027-01-01T00:00:00.000Z', '2027-01-11T00:00:00.000Z', '2027-01-21T00:00:00.000Z'];
@@ -96,5 +96,26 @@ describe('buildWindows', () => {
     expect(minutes('e', bucket(0), [MID], 60)).toEqual([30, 30]);
     expect(minutes('e', bucket(0), [MID])).toEqual([0, 0]);
     expect(minutes('e', bucket(100), [MID], 0)).toEqual([0, 0]);
+  });
+});
+
+describe('findOverload', () => {
+  const windows = [window('1', START, MID, 60), window('2', MID, END, 60)];
+  const work = (minutes: number, deadline: string) => ({ minutes, deadline });
+
+  it('đủ giờ tại mọi hạn thì không báo', () => {
+    expect(findOverload(windows, [work(60, MID), work(60, END)], MID)).toBeNull();
+  });
+
+  it('tổng cả kỳ còn đủ nhưng việc khác đã dùng hết giờ trước hạn', () => {
+    expect(findOverload(windows, [work(60, MID), work(30, MID)], MID)).toEqual({ need: 90, have: 60 });
+  });
+
+  it('việc hạn sớm đẩy việc hạn muộn thành quá giờ', () => {
+    expect(findOverload(windows, [work(100, END), work(30, MID)], MID)).toEqual({ need: 130, have: 120 });
+  });
+
+  it('không báo phần thiếu có sẵn ở hạn sớm hơn', () => {
+    expect(findOverload(windows, [work(70, MID), work(10, END)], END)).toBeNull();
   });
 });

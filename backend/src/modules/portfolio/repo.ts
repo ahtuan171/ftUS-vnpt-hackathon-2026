@@ -285,12 +285,8 @@ export async function lockAssignment(db: Db, tenantId: string, id: string) {
 
 /** Phần việc của phân công trong danh mục đang áp dụng; null nếu đã có người khác nhận hoặc danh mục đã thay. */
 export async function findOpenPart(db: Db, assignmentId: string) {
-  const { rows } = await db.query<{ portfolio_version_id: string; task_id: string; deadline: string }>(
-    `SELECT t.portfolio_version_id, t.task_id,
-            (SELECT min(n.submission_deadline_at) FROM bid_case b
-               JOIN LATERAL (SELECT submission_deadline_at FROM notice_version WHERE tender_id = b.tender_id
-                              ORDER BY version_no DESC LIMIT 1) n ON true
-              WHERE b.bid_case_id = ANY(CASE WHEN x.review_bid_case_id IS NULL THEN t.bid_case_ids ELSE ARRAY[x.review_bid_case_id] END)) AS deadline
+  const { rows } = await db.query<{ portfolio_version_id: string; task_id: string }>(
+    `SELECT t.portfolio_version_id, t.task_id
        FROM task_assignment a JOIN task_execution x USING (execution_id)
        JOIN portfolio_task t USING (portfolio_task_id) JOIN portfolio_version v USING (portfolio_version_id)
       WHERE a.assignment_id = $1 AND v.is_active
@@ -311,15 +307,17 @@ export async function missingSkills(db: Db, taskId: string, employeeId: string):
   return rows.map((r) => r.skill_code);
 }
 
-/** Giờ trống của nhân sự lúc lập danh mục: cả kỳ và phần nằm trước hạn. */
-export async function findCapacity(db: Db, versionId: string, employeeId: string, deadline: string) {
-  const { rows } = await db.query<{ total: number; before_deadline: number }>(
-    `SELECT coalesce(sum(available_minutes), 0)::int AS total,
-            coalesce(sum(available_minutes) FILTER (WHERE bucket_end <= $3), 0)::int AS before_deadline
-       FROM resource_snapshot WHERE portfolio_version_id = $1 AND employee_id = $2`,
-    [versionId, employeeId, deadline],
+/** Hạn nộp của mọi gói được xét trong danh mục, kể cả gói bị loại. Khóa là bid_case_id. */
+export async function findDeadlines(db: Db, versionId: string): Promise<Map<string, string>> {
+  const { rows } = await db.query<{ bid_case_id: string; deadline: string }>(
+    `SELECT p.bid_case_id, n.submission_deadline_at AS deadline
+       FROM portfolio_tender p JOIN bid_case b USING (bid_case_id)
+       JOIN LATERAL (SELECT submission_deadline_at FROM notice_version WHERE tender_id = b.tender_id
+                      ORDER BY version_no DESC LIMIT 1) n ON true
+      WHERE p.portfolio_version_id = $1`,
+    [versionId],
   );
-  return rows[0]!;
+  return new Map(rows.map((r) => [r.bid_case_id, r.deadline]));
 }
 
 export async function replaceAssignment(

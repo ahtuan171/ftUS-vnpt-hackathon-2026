@@ -5,23 +5,32 @@ import type { AssignmentDecisionBody, OptimizeBody, ReassignBody } from '../../c
 import type { ReviewDecision } from '../../contracts/common.ts';
 import { type Db, withTransaction } from '../../db/pool.ts';
 import { AppError, conflict, notFound } from '../../lib/errors.ts';
-import { sum, toHours, toMinutes } from '../../lib/hours.ts';
+import { toHours, toMinutes } from '../../lib/hours.ts';
 import { sha256 } from '../../lib/stable-id.ts';
 import type { WorkerClient } from '../../worker/client.ts';
 import type { ExcludedBidCase__Output } from '../../worker/generated/bidscale/aiworker/v1/ExcludedBidCase.ts';
 import { insertDecision } from '../assessment/repo.ts';
 import { requireDecided } from '../assessment/service.ts';
 import type { DemoUser } from '../auth/repo.ts';
-import { findEmployees } from '../employee/repo.ts';
+import { type EmployeeRow, findEmployees } from '../employee/repo.ts';
 import { findNotice } from '../tender/repo.ts';
 import * as repo from './repo.ts';
-import { buildWindows, type PlanInput, verifySolution } from './rules.ts';
+import { buildWindows, findOverload, type PlanInput, verifySolution } from './rules.ts';
 
 const SOLVER_SECONDS = 8;
 
 const versionMissing = () => notFound('Không tìm thấy phiên bản danh mục');
 
 type Options = Pick<z.output<typeof OptimizeBody>, 'bid_case_ids' | 'use_sharing' | 'hour_overrides'>;
+
+/** Giờ trống hiện tại của nhân sự, cắt tại các hạn nộp. */
+const windowsOf = (e: EmployeeRow, deadlines: string[], total?: number) =>
+  buildWindows(
+    e.employee_id,
+    e.availability.map((a) => ({ start: a.bucket_start, end: a.bucket_end, free_minutes: toMinutes(a.free_hours) })),
+    deadlines,
+    total,
+  );
 
 /** Đọc mọi dữ liệu solver cần. Cùng dữ liệu luôn ra cùng `hash`, dùng để biết danh mục đã cũ chưa. */
 async function buildInput(db: Db, tenantId: string, options: Options) {
@@ -51,12 +60,7 @@ async function buildInput(db: Db, tenantId: string, options: Options) {
   const employees = staff.map((e) => ({
     employee_id: e.employee_id,
     skills: e.skills.map((s) => ({ skill_code: s.skill_code, proficiency: s.proficiency_level })),
-    windows: buildWindows(
-      e.employee_id,
-      e.availability.map((a) => ({ start: a.bucket_start, end: a.bucket_end, free_minutes: toMinutes(a.free_hours) })),
-      deadlines,
-      overrides.get(e.employee_id),
-    ),
+    windows: windowsOf(e, deadlines, overrides.get(e.employee_id)),
   }));
 
   const tasks = await repo.findSourceTasks(db, tenantId, ids, options.use_sharing);
@@ -198,19 +202,21 @@ export function reassign(pool: Pool, user: DemoUser, id: string, body: z.output<
       throw conflict('SAME_EMPLOYEE', 'Người này đang phụ trách rồi');
     }
 
-    const need = current.assigned_minutes;
-    const others = (await repo.findParts(db, { versionId: part.portfolio_version_id }))
-      .filter((p) => p.employee_id === body.employee_id && p.assignment_id !== id && p.status !== 'REJECTED');
-    const used = sum(others.map((p) => p.minutes));
-    const capacity = await repo.findCapacity(db, part.portfolio_version_id, body.employee_id, part.deadline);
+    // Xét theo giờ trống hiện tại: người này có thể đã bận thêm sau khi lập danh mục.
+    const deadlines = await repo.findDeadlines(db, part.portfolio_version_id);
+    const workOf = (p: { minutes: number; bid_case_ids: string[] }) => ({
+      minutes: p.minutes, deadline: p.bid_case_ids.map((c) => deadlines.get(c)!).sort()[0]!,
+    });
+    const parts = await repo.findParts(db, { versionId: part.portfolio_version_id });
+    const added = workOf(parts.find((p) => p.assignment_id === id)!);
+    const others = parts.filter((p) => p.employee_id === body.employee_id && p.assignment_id !== id && p.status !== 'REJECTED');
+    const overload = findOverload(windowsOf(employee, [...deadlines.values()]), [...others.map(workOf), added], added.deadline);
     const missing = await repo.missingSkills(db, part.task_id, body.employee_id);
     const h = (minutes: number) => toHours(minutes).toLocaleString('vi-VN');
     const warnings = [
-      ...(used + need > capacity.total
-        ? [{ code: 'OVER_CAPACITY', message: `${employee.employee_code} sẽ làm ${h(used + need)} giờ, chỉ có ${h(capacity.total)}` }]
-        : need > capacity.before_deadline
-          ? [{ code: 'OVER_CAPACITY', message: `${employee.employee_code} chỉ có ${h(capacity.before_deadline)} giờ trước hạn, việc cần ${h(need)}` }]
-          : []),
+      ...(overload
+        ? [{ code: 'OVER_CAPACITY', message: `${employee.employee_code} phải làm ${h(overload.need)} giờ trước hạn nộp, chỉ có ${h(overload.have)}` }]
+        : []),
       ...(missing.length ? [{ code: 'MISSING_SKILL', message: `${employee.employee_code} thiếu kỹ năng ${missing.join(', ')}` }] : []),
     ];
     if (warnings.length && !body.accept_warnings) {
