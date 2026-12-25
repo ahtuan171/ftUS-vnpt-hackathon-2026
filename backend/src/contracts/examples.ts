@@ -212,6 +212,7 @@ export const employee: z.output<typeof scale.Employee> = {
 
 export const cluster: z.output<typeof scale.Cluster> = {
   cluster_id: stableId('cluster:S4'),
+  shared_task_id: stableId('shared-task:S4'),
   label: 'Khảo sát cấu hình laptop',
   review_status: 'PROPOSED',
   reuse_level: 'PARTIAL',

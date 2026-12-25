@@ -27,6 +27,8 @@ interface Endpoint {
   worker?: boolean;
 }
 
+const BID_NOT_DECIDED = { BID_NOT_DECIDED: 'Có gói chưa được duyệt Bid hoặc Conditional Bid' };
+
 export const endpoints: Endpoint[] = [
   // ------------------------------------------------------------ BidExpand
   {
@@ -180,8 +182,16 @@ export const endpoints: Endpoint[] = [
     description: 'Giữ nguyên các nhóm đã duyệt, chỉ thay các nhóm đang chờ.',
     body: { schema: scale.AnalyzeBody, example: { bid_case_ids: ex.portfolio.selected.map((s) => s.bid_case_id) } },
     response: { schema: list(scale.Cluster), example: { items: [ex.cluster] } },
-    conflicts: { ASSESSMENT_REQUIRED: 'Có gói chưa chạy đánh giá' },
+    conflicts: BID_NOT_DECIDED,
     worker: true,
+  },
+  {
+    method: 'get',
+    path: '/clusters',
+    tag: 'BidScale',
+    summary: 'Các nhóm chờ duyệt và đã duyệt',
+    description: 'Nhóm đã duyệt mà dữ liệu đổi khiến không còn dùng chung được thì quay về PROPOSED.',
+    response: { schema: list(scale.Cluster), example: { items: [ex.cluster] } },
   },
   {
     method: 'post',

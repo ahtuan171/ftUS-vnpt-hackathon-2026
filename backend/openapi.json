@@ -796,6 +796,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "shared_task_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sửa giờ làm chung bằng `PATCH /tasks/{id}`"
+          },
           "label": {
             "type": "string"
           },
@@ -901,6 +906,7 @@
         },
         "required": [
           "cluster_id",
+          "shared_task_id",
           "label",
           "review_status",
           "reuse_level",
@@ -3580,6 +3586,7 @@
                   "items": [
                     {
                       "cluster_id": "cea574ce-3e61-860c-8040-5f47c294c163",
+                      "shared_task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                       "label": "Khảo sát cấu hình laptop",
                       "review_status": "PROPOSED",
                       "reuse_level": "PARTIAL",
@@ -3656,12 +3663,12 @@
             }
           },
           "409": {
-            "description": "- `ASSESSMENT_REQUIRED`: Có gói chưa chạy đánh giá",
+            "description": "- `BID_NOT_DECIDED`: Có gói chưa được duyệt Bid hoặc Conditional Bid",
             "content": {
               "application/json": {
                 "example": {
-                  "code": "ASSESSMENT_REQUIRED",
-                  "message": "Có gói chưa chạy đánh giá",
+                  "code": "BID_NOT_DECIDED",
+                  "message": "Có gói chưa được duyệt Bid hoặc Conditional Bid",
                   "details": null
                 },
                 "schema": {
@@ -3692,6 +3699,106 @@
                 "example": {
                   "code": "WORKER_UNAVAILABLE",
                   "message": "Worker AI chưa sẵn sàng",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clusters": {
+      "get": {
+        "tags": [
+          "BidScale"
+        ],
+        "summary": "Các nhóm chờ duyệt và đã duyệt",
+        "description": "Nhóm đã duyệt mà dữ liệu đổi khiến không còn dùng chung được thì quay về PROPOSED.",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "cluster_id": "cea574ce-3e61-860c-8040-5f47c294c163",
+                      "shared_task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
+                      "label": "Khảo sát cấu hình laptop",
+                      "review_status": "PROPOSED",
+                      "reuse_level": "PARTIAL",
+                      "reason": "Cùng thuộc tính và đơn vị, khác ngưỡng RAM",
+                      "prep_hours": 4,
+                      "baseline_hours": 12,
+                      "shared_hours": 6,
+                      "saved_hours": 6,
+                      "members": [
+                        {
+                          "bid_case_id": "5211d5cd-e951-8e19-8e1a-2bd38b537f2c",
+                          "tender_title": "Mua sắm máy tính xách tay cho khối văn phòng",
+                          "task_id": "36a4375b-05d3-887a-8657-3ba1043aeaf1",
+                          "requirement_text": "RAM tối thiểu 16 GB",
+                          "reuse_level": "PARTIAL",
+                          "reason": "Dùng chung khảo sát, kiểm tra ngưỡng riêng",
+                          "adaptation_hours": 0,
+                          "review_hours": 0.67
+                        },
+                        {
+                          "bid_case_id": "c3b44909-3656-8198-8351-fb226b1e0719",
+                          "tender_title": "Trang bị máy trạm di động và phần mềm bảo mật",
+                          "task_id": "2ef2591f-4ec3-85f7-89d7-dadbf4e3793e",
+                          "requirement_text": "RAM tối thiểu 32 GB",
+                          "reuse_level": "PARTIAL",
+                          "reason": "Dùng chung khảo sát, kiểm tra ngưỡng riêng",
+                          "adaptation_hours": 0,
+                          "review_hours": 0.67
+                        },
+                        {
+                          "bid_case_id": "3cf5190c-8fef-8b54-893f-1255e56bd00a",
+                          "tender_title": "Mua sắm thiết bị CNTT cho cơ sở đào tạo",
+                          "task_id": "135d1529-6a68-8ec6-8b75-b1de00f565b8",
+                          "requirement_text": "RAM tối thiểu 16 GB",
+                          "reuse_level": "PARTIAL",
+                          "reason": "Dùng chung khảo sát, kiểm tra ngưỡng riêng",
+                          "adaptation_hours": 0,
+                          "review_hours": 0.67
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Cluster"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
                   "details": null
                 },
                 "schema": {
@@ -3746,6 +3853,7 @@
               "application/json": {
                 "example": {
                   "cluster_id": "cea574ce-3e61-860c-8040-5f47c294c163",
+                  "shared_task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                   "label": "Khảo sát cấu hình laptop",
                   "review_status": "APPROVED",
                   "reuse_level": "PARTIAL",
