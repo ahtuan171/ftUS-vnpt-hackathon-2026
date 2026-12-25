@@ -23,6 +23,7 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 | `engine/rules.py` | B | Luật Đạt / Chưa đạt / Chưa xác minh, danh sách lỗi |
 | `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
 | `engine/extract/` | B | Đọc PDF (trang scan qua PaddleOCR-VL), gọi AI, kiểm tra trích dẫn |
+| `engine/match.py` | B | Ghép yêu cầu với minh chứng cùng thuộc tính |
 | `data/` | B | Dữ liệu demo |
 
 ## Còn phải làm
@@ -32,5 +33,7 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
 
 Yêu cầu lấy từ trang scan luôn có nhãn "Cần xem lại": OCR có thể đọc sai số hoặc dấu, phải soát với ảnh gốc trong PDF.
+
+Sửa `requirements.json` hoặc `company.json` thì chạy `uv run python -m engine.match` để ghép lại `matches.json`. Hai file này phải dùng chung tên `attribute` và đơn vị (`GB`, `tháng`, `tỷ VND`).
 
 Sửa file trong `data/` xong thì bấm "Đặt lại" trên giao diện để nạp lại.

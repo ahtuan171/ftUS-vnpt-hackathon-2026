@@ -1,9 +1,12 @@
-"""Từ giá trị thô của AI đến kết luận: ép kiểu, chuẩn hóa."""
+"""Từ giá trị thô của AI đến kết luận: ép kiểu, chuẩn hóa, ghép minh chứng."""
+
+import json
 
 import pytest
 
 from engine.extract.normalize import normalize_attribute, normalize_quantity
 from engine.extract.pipeline import extract
+from engine.match import DATA_DIR, match
 
 
 @pytest.mark.parametrize(
@@ -51,6 +54,25 @@ def test_normalize_quantity(value, unit, expected):
 )
 def test_normalize_attribute(name, expected):
     assert normalize_attribute(name) == expected
+
+
+def load(name):
+    return json.loads((DATA_DIR / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def test_demo_data_is_normalized_and_matches_are_current():
+    requirements, evidence = load("requirements"), load("company")["evidence"]
+    for row in requirements + evidence:
+        assert normalize_quantity(row["value"], row["unit"]) == (row["value"], row["unit"]), row["id"]
+        assert normalize_attribute(row["attribute"]) == row["attribute"]
+    assert match(requirements, evidence) == load("matches")
+
+
+def test_match_needs_same_known_attribute():
+    evidence = [{"id": "E1", "attribute": "ram"}, {"id": "E2", "attribute": "ram"}, {"id": "E3", "attribute": None}]
+    requirements = [{"id": "R1", "attribute": "ram"}, {"id": "R2", "attribute": "ssd"}, {"id": "R3", "attribute": None}]
+    pairs = [(m["requirement_id"], m["evidence_id"]) for m in match(requirements, evidence)]
+    assert pairs == [("R1", "E1"), ("R1", "E2")]
 
 
 QUOTE = "RAM tối thiểu 16 GB"
