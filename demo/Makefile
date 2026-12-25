@@ -1,4 +1,4 @@
-.PHONY: setup dev start test
+.PHONY: setup dev start test ai-check
 
 setup:
 	uv sync
@@ -15,6 +15,10 @@ dev:
 start:
 	cd app/web && npm run build
 	uv run uvicorn app.server.main:app --port 8000
+
+# Gọi AI thật với 3 HSMT giả lập, so kết quả và lưu lại để phát khi mất mạng
+ai-check:
+	uv run python -m engine.check_ai
 
 test:
 	uv run pytest -q

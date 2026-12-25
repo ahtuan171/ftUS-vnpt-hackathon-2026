@@ -3,6 +3,7 @@
 from datetime import date
 
 MET, NOT_MET, UNVERIFIED = "MET", "NOT_MET", "UNVERIFIED"
+REJECTED = "Bạn đã bác kết luận này"
 
 _COMPARE = {
     "gte": (lambda have, need: have >= need, "<"),
@@ -34,7 +35,9 @@ def _evaluate(req: dict, ev: dict, deadline: str) -> tuple[str, str, bool]:
     return NOT_MET, f"{have} {ev['unit']} {sign} {need} {req['unit']}", req["type"] == "technical"
 
 
-def assess(tender: dict, requirements: list, evidence: list, matches: list) -> dict:
+def assess(tender: dict, requirements: list, evidence: list, matches: list, hold: dict | None = None) -> dict:
+    """hold: requirement_id -> lý do. Dòng chờ người kiểm tra không được kết luận, dù luật cho là đạt."""
+    hold = hold or {}
     by_id = {e["id"]: e for e in evidence}
     rows = []
     for req in (r for r in requirements if r["tender_id"] == tender["id"]):
@@ -50,6 +53,8 @@ def assess(tender: dict, requirements: list, evidence: list, matches: list) -> d
             (r for r in results if r[1] == MET),
             results[0] if results else (None, UNVERIFIED, "Chưa có minh chứng", True),
         )
+        if req["id"] in hold:
+            status, reason, fixable = UNVERIFIED, hold[req["id"]], True
         rows.append(
             {"requirement": req, "evidence": ev, "status": status, "reason": reason, "fixable": fixable}
         )
@@ -77,7 +82,9 @@ def compliance_issues(assessment: dict) -> list[dict]:
             continue
         req, ev = row["requirement"], row["evidence"]
         expired = row["reason"].startswith("Hết hạn")
-        if ev is None:
+        if req["needs_review"] or row["reason"] == REJECTED:
+            fix = "Kiểm tra câu gốc và minh chứng, rồi xác nhận"
+        elif ev is None:
             fix = "Bổ sung minh chứng"
         elif expired:
             fix = f"Cập nhật {ev['name']} còn hiệu lực"
