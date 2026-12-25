@@ -254,3 +254,10 @@ CREATE TABLE decision_approval (
 );
 
 CREATE INDEX ix_decision_assessment ON decision_approval (assessment_run_id);
+
+-- Quyết định ở dạng trả về trong API (Decision).
+CREATE FUNCTION decision_json(id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT jsonb_build_object('decision', d.decision, 'reason', d.reason, 'decided_by', u.full_name, 'decided_at', d.decided_at)
+    FROM decision_approval d JOIN membership m USING (membership_id) JOIN app_user u USING (user_id)
+   WHERE d.approval_id = id
+$$;

@@ -4,6 +4,7 @@ import type { CapabilityPatch, NewEvidenceBody } from '../../contracts/bidexpand
 import { withTransaction } from '../../db/pool.ts';
 import { AppError, conflict, notFound } from '../../lib/errors.ts';
 import { sha256 } from '../../lib/stable-id.ts';
+import { reassessAffected } from '../assessment/service.ts';
 import * as repo from './repo.ts';
 
 const missing = () => notFound('Không tìm thấy năng lực');
@@ -30,6 +31,7 @@ export function updateCapability(pool: Pool, tenantId: string, id: string, patch
     const [current] = await repo.findCapabilities(db, tenantId, [id]);
     if (patch.attributes) checkAttributes(current!, patch.attributes);
     await repo.updateCapability(db, id, type, patch);
+    await reassessAffected(db, tenantId, { capabilityId: id });
     return (await repo.findCapabilities(db, tenantId, [id]))[0]!;
   });
 }
@@ -48,6 +50,7 @@ export function addEvidence(pool: Pool, tenantId: string, capabilityId: string, 
     }
     // Chưa tải file thật lên (giai đoạn 4) nên băm phần mô tả.
     await repo.addEvidence(db, { ...body, tenantId, capabilityId, documentId, sha256: sha256(JSON.stringify(body)) });
+    await reassessAffected(db, tenantId, { capabilityId });
     return (await repo.findCapabilities(db, tenantId, [capabilityId]))[0]!;
   });
 }

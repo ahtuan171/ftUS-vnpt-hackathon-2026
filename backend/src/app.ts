@@ -2,18 +2,21 @@ import express, { type Express } from 'express';
 import type { Pool } from 'pg';
 import type { Logger } from 'pino';
 import { AppError, errorHandler, notFoundHandler } from './lib/errors.ts';
+import { assessmentRoutes } from './modules/assessment/routes.ts';
 import { authenticate } from './modules/auth/middleware.ts';
 import { demoUserRoutes, meRoutes } from './modules/auth/routes.ts';
 import { capabilityRoutes } from './modules/capability/routes.ts';
 import { tenderRoutes } from './modules/tender/routes.ts';
+import type { WorkerClient } from './worker/client.ts';
 
 export interface AppDeps {
   log: Logger;
   pool: Pool;
+  worker: WorkerClient;
   demoAuth: boolean;
 }
 
-export function createApp({ log, pool, demoAuth }: AppDeps): Express {
+export function createApp({ log, pool, worker, demoAuth }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -42,6 +45,7 @@ export function createApp({ log, pool, demoAuth }: AppDeps): Express {
   api.use(meRoutes());
   api.use(tenderRoutes(pool));
   api.use(capabilityRoutes(pool));
+  api.use(assessmentRoutes(pool, worker));
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

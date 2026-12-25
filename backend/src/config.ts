@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  /** Địa chỉ gRPC của worker AI. */
+  WORKER_ADDRESS: z.string().min(1).default('127.0.0.1:50051'),
   PORT: z.coerce.number().int().positive().default(3000),
   /** Bật người dùng minh họa; không dùng với dữ liệu thật của doanh nghiệp. */
   DEMO_AUTH: z.stringbool().default(false),
