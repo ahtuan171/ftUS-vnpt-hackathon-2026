@@ -8,6 +8,7 @@ import type { WorkerClient } from '../../worker/client.ts';
 import { toWorkerRequirement } from '../../worker/mapping.ts';
 import type { DemoUser } from '../auth/repo.ts';
 import { findCapabilities } from '../capability/repo.ts';
+import { createTasks } from '../task/repo.ts';
 import { findNotice, findRequirements, type Notice } from '../tender/repo.ts';
 import * as repo from './repo.ts';
 import { assessRequirement, isMandatory, recommend } from './rules.ts';
@@ -148,7 +149,7 @@ export function decide(pool: Pool, user: DemoUser, runId: string, body: z.output
     const found = await repo.findAssessment(db, user.tenant_id, { runId });
     if (!found) throw runMissing();
     // Khóa rồi đọc lại: lượt mới có thể vừa được tạo.
-    await repo.findBidCase(db, user.tenant_id, found.bid_case_id, true);
+    const bidCase = (await repo.findBidCase(db, user.tenant_id, found.bid_case_id, true))!;
     const run = (await repo.findAssessment(db, user.tenant_id, { runId }))!;
     if (!run.is_current) throw conflict('ASSESSMENT_NOT_CURRENT', 'Đã có lượt đánh giá mới hơn');
 
@@ -162,6 +163,15 @@ export function decide(pool: Pool, user: DemoUser, runId: string, body: z.output
       tenantId: user.tenant_id, membershipId: user.membership_id, assessmentRunId: runId, ...body,
     });
     await repo.setLifecycle(db, run.bid_case_id, LIFECYCLE[body.decision]);
+    if (body.decision !== 'NO_BID') {
+      const notice = (await findNotice(db, user.tenant_id, bidCase.tender_id))!;
+      await createTasks(db, {
+        tenantId: user.tenant_id,
+        bidCaseId: run.bid_case_id,
+        noticeVersionId: notice.notice_version_id,
+        dueAt: notice.submission_deadline_at,
+      });
+    }
     return (await repo.findAssessment(db, user.tenant_id, { runId }))!;
   });
 }
