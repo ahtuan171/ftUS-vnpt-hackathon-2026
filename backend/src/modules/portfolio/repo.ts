@@ -199,3 +199,77 @@ export async function findAssignments(
   );
   return rows.map(({ minutes, ...a }) => ({ ...a, hours: toHours(minutes) }));
 }
+
+export interface VersionState {
+  approval_status: PortfolioRow['approval_status'];
+  solver_status: PortfolioRow['solver_status'];
+  is_trial: boolean;
+  use_sharing: boolean;
+  input_snapshot_hash: string;
+  bid_case_ids: string[];
+}
+
+export async function findVersionState(db: Db, tenantId: string, id: string): Promise<VersionState | null> {
+  const { rows } = await db.query<VersionState>(
+    `SELECT approval_status, solver_status, is_trial, use_sharing, input_snapshot_hash,
+            ARRAY(SELECT bid_case_id FROM portfolio_tender WHERE portfolio_version_id = v.portfolio_version_id) AS bid_case_ids
+       FROM portfolio_version v WHERE tenant_id = $1 AND portfolio_version_id = $2`,
+    [tenantId, id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function rejectVersion(db: Db, id: string): Promise<void> {
+  await db.query(`UPDATE portfolio_version SET approval_status = 'REJECTED' WHERE portfolio_version_id = $1`, [id]);
+}
+
+/** Áp dụng phiên bản: thu hồi phân công của phiên bản trước rồi tạo phân công ở PROPOSED. */
+export async function activateVersion(db: Db, tenantId: string, portfolioId: string, id: string): Promise<void> {
+  await db.query(
+    `WITH old AS (
+       SELECT x.execution_id FROM portfolio_version v JOIN portfolio_task t USING (portfolio_version_id)
+         JOIN task_execution x USING (portfolio_task_id) WHERE v.portfolio_id = $1 AND v.is_active)
+     , released AS (
+       UPDATE task_assignment SET assignment_status = 'RELEASED', released_at = now(), row_version = row_version + 1
+        WHERE execution_id IN (SELECT execution_id FROM old) AND assignment_status IN ('PROPOSED', 'ASSIGNED'))
+     UPDATE task_execution SET exec_status = 'CANCELLED' WHERE execution_id IN (SELECT execution_id FROM old)`,
+    [portfolioId],
+  );
+  await db.query('UPDATE portfolio_version SET is_active = false WHERE portfolio_id = $1 AND is_active', [portfolioId]);
+  await db.query(
+    `UPDATE portfolio_version SET is_active = true, approval_status = 'APPROVED' WHERE portfolio_version_id = $1`, [id],
+  );
+  await db.query(
+    `WITH part AS (
+       SELECT a.portfolio_task_id, a.review_bid_case_id, s.employee_id, sum(a.allocated_minutes)::int AS minutes
+         FROM planned_allocation a JOIN resource_snapshot s USING (snapshot_id)
+        WHERE s.portfolio_version_id = $1 GROUP BY 1, 2, 3)
+     , execution AS (
+       INSERT INTO task_execution (portfolio_task_id, review_bid_case_id, tenant_id)
+       SELECT portfolio_task_id, review_bid_case_id, $2 FROM part RETURNING execution_id, portfolio_task_id, review_bid_case_id)
+     INSERT INTO task_assignment (execution_id, employee_id, tenant_id, assigned_minutes)
+     SELECT x.execution_id, p.employee_id, $2, p.minutes
+       FROM part p JOIN execution x ON x.portfolio_task_id = p.portfolio_task_id
+                                   AND x.review_bid_case_id IS NOT DISTINCT FROM p.review_bid_case_id`,
+    [id, tenantId],
+  );
+}
+
+export async function lockAssignment(db: Db, tenantId: string, id: string) {
+  const { rows } = await db.query<{ assignment_status: string; row_version: number }>(
+    'SELECT assignment_status, row_version FROM task_assignment WHERE assignment_id = $2 AND tenant_id = $1 FOR UPDATE',
+    [tenantId, id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function decideAssignment(
+  db: Db, id: string, d: { status: 'ASSIGNED' | 'REJECTED'; membershipId: string; reason?: string | undefined },
+): Promise<void> {
+  await db.query(
+    `UPDATE task_assignment SET assignment_status = $2, approved_by_membership_id = $3, decision_reason = $4,
+            row_version = row_version + 1, assigned_at = CASE WHEN $2 = 'ASSIGNED' THEN now() END
+      WHERE assignment_id = $1`,
+    [id, d.status, d.membershipId, d.reason ?? null],
+  );
+}

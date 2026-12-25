@@ -144,14 +144,16 @@ export async function currentAssessment(pool: Pool, tenantId: string, bidCaseId:
 
 /** Chỉ gói đã duyệt Bid hoặc Conditional Bid mới có công việc để gộp và xếp người. */
 export async function requireDecided(db: Db, tenantId: string, bidCaseIds: string[]): Promise<repo.BidCaseRow[]> {
-  const cases = await Promise.all(bidCaseIds.map((id) => repo.findBidCase(db, tenantId, id)));
-  return cases.map((c) => {
+  const cases: repo.BidCaseRow[] = [];
+  for (const id of bidCaseIds) {
+    const c = await repo.findBidCase(db, tenantId, id);
     if (!c) throw bidCaseMissing();
     if (c.lifecycle_status !== 'QUALIFIED' && c.lifecycle_status !== 'CONDITIONAL') {
       throw conflict('BID_NOT_DECIDED', 'Có gói chưa được duyệt Bid hoặc Conditional Bid', { bid_case_id: c.bid_case_id });
     }
-    return c;
-  });
+    cases.push(c);
+  }
+  return cases;
 }
 
 const LIFECYCLE = { BID: 'QUALIFIED', CONDITIONAL_BID: 'CONDITIONAL', NO_BID: 'DECLINED' } as const;
@@ -172,7 +174,7 @@ export function decide(pool: Pool, user: DemoUser, runId: string, body: z.output
       });
     }
     await repo.insertDecision(db, {
-      tenantId: user.tenant_id, membershipId: user.membership_id, assessmentRunId: runId, ...body,
+      tenantId: user.tenant_id, membershipId: user.membership_id, target: { assessment_run_id: runId }, ...body,
     });
     await repo.setLifecycle(db, run.bid_case_id, LIFECYCLE[body.decision]);
     if (body.decision !== 'NO_BID') {
