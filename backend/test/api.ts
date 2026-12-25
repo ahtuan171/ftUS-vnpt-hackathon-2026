@@ -44,7 +44,7 @@ export async function startApi() {
     path: string,
     { as = 'bidManager', body }: { as?: User; body?: object } = {},
   ) {
-    const req = request(app)[method](`/api/v1${path}`).set('X-Demo-User', DEMO_USER_IDS[as]);
+    const req = request(api.app)[method](`/api/v1${path}`).set('X-Demo-User', DEMO_USER_IDS[as]);
     return body ? req.send(body) : req;
   }
 
@@ -66,10 +66,11 @@ export async function startApi() {
     worker.close();
     fake.stop();
     // Database tạm được xóa ở global-setup, khi mọi kết nối đã đóng hẳn.
-    await pool.end();
+    await api.pool.end();
   }
 
-  return { url: url.href, log, pool, app, worker, storage, queue, call, ok, stop };
+  const api = { url: url.href, log, pool, app, worker, storage, queue, call, ok, stop };
+  return api;
 }
 
 export type Api = Awaited<ReturnType<typeof startApi>>;
@@ -108,6 +109,13 @@ export const postFile = (api: Api, file: Buffer, name = 'HSMT máy tính.pdf', f
     .set('X-Demo-User', DEMO_USER_IDS.bidManager)
     .field(fields)
     .attach('file', file, name);
+
+/** Một tiến trình backend khác trên cùng database, như khi tắt rồi bật lại. */
+export function restartApp(api: Api) {
+  const pool = createPool(api.url);
+  const { log, worker, storage, queue } = api;
+  return { pool, app: createApp({ log, pool, worker, demoAuth: true, storage, queue }) };
+}
 
 /** Tải một PDF có nội dung cho trước; nội dung giống nhau thì là file trùng. */
 export async function uploadPdf(api: Api, content: string, fields?: Record<string, string>) {
