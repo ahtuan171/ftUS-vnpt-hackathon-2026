@@ -344,6 +344,25 @@ export const endpoints: Endpoint[] = [
     },
   },
 
+  {
+    method: 'post',
+    path: '/assignments/{id}/reassign',
+    tag: 'BidScale',
+    summary: 'Đổi người phụ trách',
+    description:
+      'Phân công cũ thành `RELEASED`, trả về phân công mới ở `ASSIGNED`. Dùng được cả khi phân công đã bị từ chối. Gặp `ASSIGNMENT_WARNINGS` thì hiện `details.warnings` cho người dùng; họ vẫn muốn giao thì gửi lại với `accept_warnings: true`.',
+    role: 'BID_MANAGER',
+    body: { schema: scale.ReassignBody, example: { employee_id: ex.assignment.employee_id, reason: 'NV4 nghỉ phép', row_version: 1 } },
+    status: 201,
+    response: { schema: scale.PortfolioAssignment, example: { ...ex.assignment, status: 'ASSIGNED', is_manual: true, decision_reason: 'NV4 nghỉ phép' } },
+    conflicts: {
+      ASSIGNMENT_WARNINGS: 'Người mới quá giờ (`OVER_CAPACITY`) hoặc thiếu kỹ năng (`MISSING_SKILL`)',
+      VERSION_CONFLICT: 'Người khác vừa sửa phân công này, cần tải lại',
+      SAME_EMPLOYEE: 'Người này đang phụ trách rồi',
+      ASSIGNMENT_RELEASED: 'Phân công đã thu hồi hoặc đã chuyển cho người khác',
+    },
+  },
+
   // ------------------------------------------------------------ BidWin
   {
     method: 'post',

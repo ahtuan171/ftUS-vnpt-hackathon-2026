@@ -1372,6 +1372,17 @@
             "type": "number",
             "minimum": 0,
             "maximum": 999999
+          },
+          "is_manual": {
+            "type": "boolean",
+            "description": "true: người dùng đã đổi người, khác với solver"
+          },
+          "decision_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lý do từ chối hoặc đổi người"
           }
         },
         "required": [
@@ -1385,7 +1396,9 @@
           "skill_codes",
           "employee_id",
           "employee_code",
-          "hours"
+          "hours",
+          "is_manual",
+          "decision_reason"
         ]
       },
       "PortfolioSummary": {
@@ -5176,6 +5189,8 @@
                           "assignment_id": null,
                           "status": null,
                           "row_version": null,
+                          "is_manual": false,
+                          "decision_reason": null,
                           "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                           "task_name": "Khảo sát cấu hình laptop",
                           "work_kind": "SHARED",
@@ -5195,6 +5210,8 @@
                           "assignment_id": null,
                           "status": null,
                           "row_version": null,
+                          "is_manual": false,
+                          "decision_reason": null,
                           "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                           "task_name": "Khảo sát cấu hình laptop",
                           "work_kind": "REVIEW",
@@ -5212,6 +5229,8 @@
                           "assignment_id": null,
                           "status": null,
                           "row_version": null,
+                          "is_manual": false,
+                          "decision_reason": null,
                           "task_id": "dc90856f-0723-8d81-8337-e01352fb598b",
                           "task_name": "Bảng giá",
                           "work_kind": "UNIQUE",
@@ -5303,6 +5322,8 @@
                           "assignment_id": null,
                           "status": null,
                           "row_version": null,
+                          "is_manual": false,
+                          "decision_reason": null,
                           "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                           "task_name": "Khảo sát cấu hình laptop",
                           "work_kind": "SHARED",
@@ -5321,6 +5342,8 @@
                           "assignment_id": null,
                           "status": null,
                           "row_version": null,
+                          "is_manual": false,
+                          "decision_reason": null,
                           "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                           "task_name": "Khảo sát cấu hình laptop",
                           "work_kind": "REVIEW",
@@ -5338,6 +5361,8 @@
                           "assignment_id": null,
                           "status": null,
                           "row_version": null,
+                          "is_manual": false,
+                          "decision_reason": null,
                           "task_id": "dc90856f-0723-8d81-8337-e01352fb598b",
                           "task_name": "Bảng giá",
                           "work_kind": "UNIQUE",
@@ -5584,6 +5609,8 @@
                       "assignment_id": null,
                       "status": null,
                       "row_version": null,
+                      "is_manual": false,
+                      "decision_reason": null,
                       "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                       "task_name": "Khảo sát cấu hình laptop",
                       "work_kind": "SHARED",
@@ -5603,6 +5630,8 @@
                       "assignment_id": null,
                       "status": null,
                       "row_version": null,
+                      "is_manual": false,
+                      "decision_reason": null,
                       "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                       "task_name": "Khảo sát cấu hình laptop",
                       "work_kind": "REVIEW",
@@ -5620,6 +5649,8 @@
                       "assignment_id": null,
                       "status": null,
                       "row_version": null,
+                      "is_manual": false,
+                      "decision_reason": null,
                       "task_id": "dc90856f-0723-8d81-8337-e01352fb598b",
                       "task_name": "Bảng giá",
                       "work_kind": "UNIQUE",
@@ -5795,6 +5826,8 @@
                       "assignment_id": "ca9d8c81-d147-8e97-8031-e3ebad61495c",
                       "status": "PROPOSED",
                       "row_version": 1,
+                      "is_manual": false,
+                      "decision_reason": null,
                       "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                       "task_name": "Khảo sát cấu hình laptop",
                       "work_kind": "SHARED",
@@ -5814,6 +5847,8 @@
                       "assignment_id": "a5d2f29a-0232-8594-8d10-fa5ebd7f67bc",
                       "status": "PROPOSED",
                       "row_version": 1,
+                      "is_manual": false,
+                      "decision_reason": null,
                       "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                       "task_name": "Khảo sát cấu hình laptop",
                       "work_kind": "REVIEW",
@@ -5831,6 +5866,8 @@
                       "assignment_id": "951497ce-16fb-8dbd-8639-67957440789a",
                       "status": "PROPOSED",
                       "row_version": 1,
+                      "is_manual": false,
+                      "decision_reason": null,
                       "task_id": "dc90856f-0723-8d81-8337-e01352fb598b",
                       "task_name": "Bảng giá",
                       "work_kind": "UNIQUE",
@@ -6029,6 +6066,8 @@
                   "assignment_id": "ca9d8c81-d147-8e97-8031-e3ebad61495c",
                   "status": "ASSIGNED",
                   "row_version": 2,
+                  "is_manual": false,
+                  "decision_reason": null,
                   "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
                   "task_name": "Khảo sát cấu hình laptop",
                   "work_kind": "SHARED",
@@ -6102,6 +6141,178 @@
                 "example": {
                   "code": "VERSION_CONFLICT",
                   "message": "Người khác vừa sửa phân công này, cần tải lại",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai đầu vào; `details` liệt kê từng trường",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Dữ liệu đầu vào không hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assignments/{id}/reassign": {
+      "post": {
+        "tags": [
+          "BidScale"
+        ],
+        "summary": "Đổi người phụ trách",
+        "description": "Phân công cũ thành `RELEASED`, trả về phân công mới ở `ASSIGNED`. Dùng được cả khi phân công đã bị từ chối. Gặp `ASSIGNMENT_WARNINGS` thì hiện `details.warnings` cho người dùng; họ vẫn muốn giao thì gửi lại với `accept_warnings: true`.\n\nVai trò: **BID_MANAGER**.",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "employee_id": "81a9a8e0-2e16-8624-8e8b-08c89508dfe9",
+                "reason": "NV4 nghỉ phép",
+                "row_version": 1
+              },
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "employee_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "row_version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "accept_warnings": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "true: vẫn giao dù quá giờ hoặc thiếu kỹ năng"
+                  }
+                },
+                "required": [
+                  "employee_id",
+                  "reason",
+                  "row_version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "assignment_id": "ca9d8c81-d147-8e97-8031-e3ebad61495c",
+                  "status": "ASSIGNED",
+                  "row_version": 2,
+                  "is_manual": true,
+                  "decision_reason": "NV4 nghỉ phép",
+                  "task_id": "514d53f1-83f9-8f2b-8f87-cf4b81bc607a",
+                  "task_name": "Khảo sát cấu hình laptop",
+                  "work_kind": "SHARED",
+                  "bid_case_ids": [
+                    "5211d5cd-e951-8e19-8e1a-2bd38b537f2c",
+                    "c3b44909-3656-8198-8351-fb226b1e0719",
+                    "3cf5190c-8fef-8b54-893f-1255e56bd00a"
+                  ],
+                  "skill_codes": [
+                    "tech"
+                  ],
+                  "employee_id": "81a9a8e0-2e16-8624-8e8b-08c89508dfe9",
+                  "employee_code": "NV4",
+                  "hours": 4
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioAssignment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cần vai trò BID_MANAGER",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "FORBIDDEN",
+                  "message": "Người dùng không có quyền thực hiện việc này",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Không tìm thấy",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `ASSIGNMENT_WARNINGS`: Người mới quá giờ (`OVER_CAPACITY`) hoặc thiếu kỹ năng (`MISSING_SKILL`)\n- `VERSION_CONFLICT`: Người khác vừa sửa phân công này, cần tải lại\n- `SAME_EMPLOYEE`: Người này đang phụ trách rồi\n- `ASSIGNMENT_RELEASED`: Phân công đã thu hồi hoặc đã chuyển cho người khác",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "ASSIGNMENT_WARNINGS",
+                  "message": "Người mới quá giờ (`OVER_CAPACITY`) hoặc thiếu kỹ năng (`MISSING_SKILL`)",
                   "details": null
                 },
                 "schema": {

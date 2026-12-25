@@ -70,6 +70,20 @@ export function buildWindows(employeeId: string, buckets: Bucket[], deadlines: s
   });
 }
 
+/**
+ * Người này có làm kịp không, xét tại từng hạn từ `from` trở đi: việc phải xong trước hạn đó
+ * so với giờ trống trước hạn đó. Trả hạn đầu tiên bị thiếu giờ, null nếu đủ.
+ */
+export function findOverload(windows: PlanWindow[], work: { minutes: number; deadline: string }[], from: string) {
+  const due = [...new Set(work.map((w) => Date.parse(w.deadline)))].filter((d) => d >= Date.parse(from)).sort((a, b) => a - b);
+  for (const deadline of due) {
+    const need = sum(work.filter((w) => Date.parse(w.deadline) <= deadline).map((w) => w.minutes));
+    const have = sum(windows.filter((w) => Date.parse(w.end) <= deadline).map((w) => w.available_minutes));
+    if (need > have) return { need, have };
+  }
+  return null;
+}
+
 interface Part {
   task: PlanTask;
   review_bid_case_id: string;
