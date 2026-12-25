@@ -29,12 +29,32 @@ curl -H "X-Demo-User: <user_id>" localhost:3000/api/v1/me
 
 Node 24 chạy thẳng file `.ts` nên không có bước build. Import phải ghi đủ đuôi `.ts`, không dùng `enum` hay `constructor(private x)`.
 
+## Hợp đồng
+
+| Hợp đồng | File | Cập nhật |
+|---|---|---|
+| API cho frontend | [openapi.json](openapi.json), sinh từ `src/contracts/` | `npm run openapi` |
+| Worker AI | [proto/ai_worker.proto](../proto/ai_worker.proto) | `npm run proto:gen` |
+
+Frontend chạy API giả từ hợp đồng, không cần backend hay database:
+
+```bash
+npx @stoplight/prism-cli mock backend/openapi.json --port 4010   # ở gốc repo
+curl -H "X-Demo-User: demo" localhost:4010/tenders
+```
+
+API giả không có tiền tố `/api/v1`. Muốn xem trường hợp lỗi thì thêm header `Prefer: code=409`; muốn xem ví dụ khác thì `Prefer: example=thu_NV4_con_23_gio`.
+
+`npm run worker:fake` chạy worker AI giả ở cổng 50051.
+
 ## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
 | `src/lib/` | Phần dùng chung: lỗi |
 | `src/db/` | Kết nối, transaction, chạy migration |
+| `src/contracts/` | Schema Zod của API và ví dụ, dùng chung cho kiểm tra đầu vào và OpenAPI |
+| `src/worker/` | gRPC client, worker giả, code sinh từ `.proto` (không sửa tay) |
 | `src/modules/<tên>/` | `routes` (HTTP), `service` (nghiệp vụ, transaction), `repo` (SQL), `rules` (hàm thuần) |
 | `db/migrations/`, `db/seed/` | Schema SQL và dữ liệu mẫu |
 

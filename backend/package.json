@@ -16,7 +16,8 @@
     "db:seed": "node --env-file-if-exists=../.env src/db/cli.ts seed",
     "demo:up": "docker compose --env-file ../.env -f ../infra/docker-compose.yml up -d --wait postgres && npm run db:seed",
     "proto:gen": "proto-loader-gen-types --keepCase --enums=String --longs=Number --defaults --oneofs --grpcLib=@grpc/grpc-js --importFileExtension=.ts --outDir=src/worker/generated ../proto/ai_worker.proto",
-    "worker:fake": "node src/worker/fake-main.ts"
+    "worker:fake": "node src/worker/fake-main.ts",
+    "openapi": "node src/contracts/write.ts"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
