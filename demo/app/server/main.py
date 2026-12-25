@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from pypdf.errors import PyPdfError
 
 from engine import rules, solver
+from engine.match import match
 from engine.extract.pipeline import extract, read_pages
 from engine.extract.provider import ProviderNotReady, get_provider
 
@@ -206,8 +207,10 @@ def post_extract(tender_id: str, file: UploadFile):
     except (PyPdfError, ValueError) as e:
         raise HTTPException(422, f"Không đọc được PDF: {e}")
     # Tải lại thì thay kết quả lần trước của gói này.
-    new_ids = {r["id"] for r in rows}
-    state.requirements = [r for r in state.requirements if r["id"] not in new_ids] + rows
+    is_old = lambda requirement_id: requirement_id.startswith(f"{tender_id}-X")
+    state.requirements = [r for r in state.requirements if not is_old(r["id"])] + rows
+    state.matches = [m for m in state.matches if not is_old(m["requirement_id"])]
+    state.matches += match(rows, state.company["evidence"])
     state.package.pop(tender_id, None)
     return rows
 

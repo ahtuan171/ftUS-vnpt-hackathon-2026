@@ -1,9 +1,12 @@
 """Từ giá trị thô của AI đến kết luận: ép kiểu, chuẩn hóa, ghép minh chứng."""
 
 import json
+from io import BytesIO
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app.server import main
 from engine import rules
 from engine.extract.normalize import normalize_attribute, normalize_quantity
 from engine.extract.pipeline import extract
@@ -108,3 +111,30 @@ class Fake:
 )
 def test_unclear_value_needs_review(change, needs_review):
     assert extract([QUOTE], "T1", "a.pdf", Fake(DRAFT | change))[0]["needs_review"] is needs_review
+
+
+@pytest.fixture
+def upload(monkeypatch):
+    client = TestClient(main.app)
+    client.post("/api/reset")
+    monkeypatch.setattr(main, "read_pages", lambda file: [QUOTE])
+
+    def run(*drafts):
+        monkeypatch.setattr(main, "get_provider", lambda: Fake(*drafts))
+        assert client.post("/api/tenders/T1/extract", files={"file": ("a.pdf", BytesIO(b"x"))}).status_code == 200
+        return client.get("/api/assessment", params={"tender_id": "T1"}).json()
+
+    yield run
+    client.post("/api/reset")
+
+
+def test_uploaded_requirements_are_matched_and_assessed(upload):
+    result = upload(DRAFT, DRAFT | {"attribute": "warranty", "value": "3", "unit": "năm"})
+    added = [r for r in result["rows"] if r["requirement"]["id"].startswith("T1-X")]
+    assert [(r["status"], r["evidence"]["id"]) for r in added] == [("MET", "E03"), ("MET", "E05")]
+    assert result["recommendation"] == "Bid"
+
+    result = upload(DRAFT | {"value": "64", "unit": "GB"})  # tải lại thì thay cả hai dòng cũ
+    added = [r for r in result["rows"] if r["requirement"]["id"].startswith("T1-X")]
+    assert [(r["status"], r["reason"]) for r in added] == [("NOT_MET", "32 GB < 64 GB")]
+    assert result["recommendation"] == "Conditional Bid"
