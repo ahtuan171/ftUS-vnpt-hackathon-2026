@@ -8,6 +8,7 @@ Cần `uv`, Node.js và `make`.
 
 ```bash
 make setup   # lần đầu
+make setup-ocr   # chỉ khi HSMT có trang scan: thêm PaddleOCR-VL, tải vài GB
 make dev     # phát triển: http://localhost:5173
 make start   # quay video: http://localhost:8000
 make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
@@ -21,7 +22,7 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 | `app/web/` | A | Giao diện React, 4 tab |
 | `engine/rules.py` | B | Luật Đạt / Chưa đạt / Chưa xác minh, danh sách lỗi |
 | `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
-| `engine/extract/` | B | Đọc PDF, gọi AI, kiểm tra trích dẫn |
+| `engine/extract/` | B | Đọc PDF (trang scan qua PaddleOCR-VL), gọi AI, kiểm tra trích dẫn |
 | `data/` | B | Dữ liệu demo |
 
 ## Còn phải làm
@@ -29,5 +30,7 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 - **B:** viết provider trích xuất trong `engine/extract/provider.py`. Hiện nút "Tải HSMT" báo chưa có quyền API.
 - **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
+
+Yêu cầu lấy từ trang scan luôn có nhãn "Cần xem lại": OCR có thể đọc sai số hoặc dấu, phải soát với ảnh gốc trong PDF.
 
 Sửa file trong `data/` xong thì bấm "Đặt lại" trên giao diện để nạp lại.
