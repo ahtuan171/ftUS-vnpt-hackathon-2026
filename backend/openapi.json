@@ -2201,6 +2201,374 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "BidExpand"
+        ],
+        "summary": "Nhập tay yêu cầu",
+        "description": "Dùng khi AI lỗi hoặc bỏ sót. Yêu cầu nhập tay được coi là đã xác nhận. Gói đã đánh giá thì được chạy lại luật ngay; yêu cầu mới ở `UNVERIFIED` cho tới khi bấm chạy đánh giá để tìm năng lực phù hợp.",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "category": "TECHNICAL",
+                "mandatory_status": "MANDATORY",
+                "requirement_text": "RAM tối thiểu 32 GB",
+                "constraint": {
+                  "attribute": "ram",
+                  "operator": "GTE",
+                  "value": 32,
+                  "unit": "GB"
+                },
+                "page_no": 24,
+                "source_quote": "RAM tối thiểu 32 GB"
+              },
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "LEGAL",
+                      "CERTIFICATE",
+                      "FINANCIAL",
+                      "EXPERIENCE",
+                      "PERSONNEL",
+                      "TECHNICAL",
+                      "OTHER"
+                    ]
+                  },
+                  "mandatory_status": {
+                    "type": "string",
+                    "enum": [
+                      "MANDATORY",
+                      "SCORED",
+                      "INFORMATIONAL"
+                    ]
+                  },
+                  "requirement_text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "constraint": {
+                    "type": "object",
+                    "properties": {
+                      "attribute": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Mã thuộc tính, xem proto/README.md"
+                      },
+                      "operator": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "EXISTS",
+                          "GTE",
+                          "LTE",
+                          "EQ",
+                          null
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "unit": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "attribute",
+                      "operator",
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "page_no": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "Trang trong HSMT"
+                  },
+                  "source_quote": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Câu gốc trong HSMT"
+                  }
+                },
+                "required": [
+                  "category",
+                  "mandatory_status",
+                  "requirement_text",
+                  "constraint"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "requirement_id": "eeafc50a-1c39-846e-81af-63d6e7c91bec",
+                  "mandatory_status": "MANDATORY",
+                  "requirement_text": "RAM tối thiểu 32 GB",
+                  "verification_status": "VERIFIED",
+                  "confirmed": true,
+                  "review_note": null,
+                  "sources": [
+                    {
+                      "evidence_id": "41709836-a84c-824d-8742-89588fa3eaf7",
+                      "document_title": "HSMT_T2_gia-lap.pdf",
+                      "page_no": 24,
+                      "source_quote": "RAM tối thiểu 32 GB"
+                    }
+                  ],
+                  "category": "TECHNICAL",
+                  "constraint": {
+                    "attribute": "ram",
+                    "operator": "GTE",
+                    "value": 32,
+                    "unit": "GB"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Không tìm thấy",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `TENDER_READ_ONLY`: Gói công khai, không sửa được\n- `REQUIREMENT_EXISTS`: Gói đã có yêu cầu này",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "TENDER_READ_ONLY",
+                  "message": "Gói công khai, không sửa được",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai đầu vào; `details` liệt kê từng trường",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Dữ liệu đầu vào không hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenders/{id}": {
+      "patch": {
+        "tags": [
+          "BidExpand"
+        ],
+        "summary": "Sửa tên, mã, hạn nộp của gói tự tải lên",
+        "description": "Dùng khi AI không đọc được hạn nộp.",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "submission_deadline_at": "2027-01-15T17:00:00+07:00"
+              },
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "submission_deadline_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "tender_id": "b8d257bc-c000-8679-8856-9f6d30a0e7ae",
+                  "code": "T2",
+                  "title": "Trang bị máy trạm di động và phần mềm bảo mật",
+                  "submission_deadline_at": "2027-01-15T17:00:00+07:00",
+                  "status": "OPEN",
+                  "requirement_count": 10,
+                  "mandatory_count": 9,
+                  "needs_review_count": 0,
+                  "bid_case": {
+                    "bid_case_id": "c3b44909-3656-8198-8351-fb226b1e0719",
+                    "tender_id": "b8d257bc-c000-8679-8856-9f6d30a0e7ae",
+                    "is_mandatory": false,
+                    "priority": 2,
+                    "lifecycle_status": "DRAFT"
+                  },
+                  "extraction": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Tender"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Không tìm thấy",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `TENDER_READ_ONLY`: Gói công khai, không sửa được\n- `BID_ALREADY_DECIDED`: Gói đã duyệt Bid nên không đổi hạn nộp được",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "TENDER_READ_ONLY",
+                  "message": "Gói công khai, không sửa được",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai đầu vào; `details` liệt kê từng trường",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Dữ liệu đầu vào không hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/requirements/{id}/review": {
@@ -2208,8 +2576,8 @@
         "tags": [
           "BidExpand"
         ],
-        "summary": "Xác nhận yêu cầu, sửa mức bắt buộc",
-        "description": "Gọi thành công là đã xác nhận. Hồ sơ đang dùng yêu cầu này được chạy lại luật ngay, thành một lượt đánh giá mới.",
+        "summary": "Xác nhận hoặc sửa yêu cầu",
+        "description": "Gọi thành công là đã xác nhận. Bản AI trích xuất vẫn được giữ. AI trích thừa thì đặt `INFORMATIONAL` để không chặn hồ sơ. Hồ sơ đang dùng yêu cầu này được chạy lại luật ngay, thành một lượt đánh giá mới.",
         "security": [
           {
             "DemoUser": []
@@ -2245,6 +2613,55 @@
                       "INFORMATIONAL"
                     ],
                     "description": "Bỏ trống nếu giữ nguyên"
+                  },
+                  "requirement_text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Sửa câu chữ AI đọc sai"
+                  },
+                  "constraint": {
+                    "type": "object",
+                    "properties": {
+                      "attribute": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Mã thuộc tính, xem proto/README.md"
+                      },
+                      "operator": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "EXISTS",
+                          "GTE",
+                          "LTE",
+                          "EQ",
+                          null
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "unit": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "attribute",
+                      "operator",
+                      "value",
+                      "unit"
+                    ],
+                    "description": "Thay toàn bộ điều kiện cũ"
                   },
                   "note": {
                     "type": "string",

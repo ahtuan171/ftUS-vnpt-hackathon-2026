@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Assessment, BidCase, ExtractionJob, Requirement, Tender, UploadResult } from '../src/contracts/bidexpand.ts';
+import { Assessment, BidCase, ExtractionJob, Requirement, Tender } from '../src/contracts/bidexpand.ts';
 import { list } from '../src/contracts/common.ts';
-import { DEMO_USER_IDS } from '../src/db/seed.ts';
 import { AppError } from '../src/lib/errors.ts';
 import { createJobQueue, type JobQueue } from '../src/modules/extraction/queue.ts';
 import { requeueOpenJobs, runJob } from '../src/modules/extraction/service.ts';
-import { type Api, startApi } from './api.ts';
+import { type Api, pdf, postFile, startApi, uploadPdf } from './api.ts';
 import { TEST_REDIS_URL } from './database.ts';
 
 let api: Api;
@@ -17,14 +15,8 @@ beforeAll(async () => {
 afterAll(() => api.stop());
 beforeEach(() => vi.restoreAllMocks());
 
-const pdf = (content: string) => Buffer.from(`%PDF-1.7\n${content}`);
-const post = (file: Buffer, name = 'HSMT máy tính.pdf', fields: Record<string, string> = {}) =>
-  request(api.app).post('/api/v1/tenders/upload').set('X-Demo-User', DEMO_USER_IDS.bidManager).field(fields).attach('file', file, name);
-async function upload(content: string, fields?: Record<string, string>) {
-  const res = await post(pdf(content), undefined, fields);
-  expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return UploadResult.parse(res.body);
-}
+const post = (file: Buffer, name?: string, fields?: Record<string, string>) => postFile(api, file, name, fields);
+const upload = (content: string, fields?: Record<string, string>) => uploadPdf(api, content, fields);
 const run = (jobId: string, lastAttempt = true) => runJob(api, jobId, lastAttempt);
 const jobOf = (id: string) => api.ok(ExtractionJob, 'get', `/jobs/${id}`);
 const tenderOf = async (id: string) =>

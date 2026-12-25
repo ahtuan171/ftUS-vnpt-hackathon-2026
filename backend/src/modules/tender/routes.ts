@@ -1,12 +1,10 @@
 import { Router } from 'express';
 import type { Pool } from 'pg';
-import { RequirementReviewBody } from '../../contracts/bidexpand.ts';
-import { withTransaction } from '../../db/pool.ts';
-import { notFound } from '../../lib/errors.ts';
+import { NewRequirementBody, RequirementReviewBody, TenderPatch } from '../../contracts/bidexpand.ts';
 import { pathId, readBody } from '../../lib/http.ts';
 import { currentUser } from '../auth/middleware.ts';
-import { onDataChanged } from '../change/service.ts';
-import { findNotice, findRequirements, listTenders, saveReview } from './repo.ts';
+import { listTenders } from './repo.ts';
+import * as service from './service.ts';
 
 export function tenderRoutes(pool: Pool): Router {
   const router = Router();
@@ -15,26 +13,23 @@ export function tenderRoutes(pool: Pool): Router {
     res.json({ items: await listTenders(pool, currentUser(req).tenant_id) });
   });
 
+  router.patch('/tenders/:id', async (req, res) => {
+    const body = readBody(req, TenderPatch);
+    res.json(await service.updateTender(pool, currentUser(req).tenant_id, pathId(req), body));
+  });
+
   router.get('/tenders/:id/requirements', async (req, res) => {
-    const { tenant_id } = currentUser(req);
-    const notice = await findNotice(pool, tenant_id, pathId(req));
-    if (!notice) throw notFound('Không tìm thấy gói thầu');
-    const filter = { noticeVersionId: notice.notice_version_id };
-    res.json({ items: await findRequirements(pool, tenant_id, filter) });
+    res.json({ items: await service.requirementsOf(pool, currentUser(req).tenant_id, pathId(req)) });
+  });
+
+  router.post('/tenders/:id/requirements', async (req, res) => {
+    const body = readBody(req, NewRequirementBody);
+    res.status(201).json(await service.addRequirement(pool, currentUser(req).tenant_id, pathId(req), body));
   });
 
   router.patch('/requirements/:id/review', async (req, res) => {
-    const { tenant_id, membership_id } = currentUser(req);
-    const requirementId = pathId(req);
     const body = readBody(req, RequirementReviewBody);
-    const requirement = await withTransaction(pool, async (db) => {
-      const find = () => findRequirements(db, tenant_id, { requirementIds: [requirementId] });
-      if (!(await find()).length) throw notFound('Không tìm thấy yêu cầu');
-      await saveReview(db, { tenantId: tenant_id, membershipId: membership_id, requirementId, ...body });
-      await onDataChanged(db, tenant_id, { requirementId });
-      return (await find())[0];
-    });
-    res.json(requirement);
+    res.json(await service.reviewRequirement(pool, currentUser(req), pathId(req), body));
   });
 
   return router;

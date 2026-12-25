@@ -2,9 +2,11 @@ import type { Db } from '../../db/pool.ts';
 import { reassessAffected } from '../assessment/service.ts';
 import { revalidate } from '../consolidation/service.ts';
 import { refreshPackages } from '../package/service.ts';
+import { syncTasks } from '../task/repo.ts';
 
 /** Kết quả đánh giá vừa đổi: xét lại mọi thứ được tạo ra từ nó, trong cùng transaction. */
 export async function onAssessed(db: Db, tenantId: string, bidCaseIds: string[]): Promise<void> {
+  await syncTasks(db, tenantId, bidCaseIds);
   await revalidate(db, tenantId, bidCaseIds);
   await refreshPackages(db, tenantId, bidCaseIds);
 }

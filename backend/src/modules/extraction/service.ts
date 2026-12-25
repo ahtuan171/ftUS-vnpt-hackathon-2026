@@ -7,6 +7,7 @@ import { AppError, conflict, notFound } from '../../lib/errors.ts';
 import { sha256 } from '../../lib/stable-id.ts';
 import type { Storage } from '../../lib/storage.ts';
 import type { WorkerClient } from '../../worker/client.ts';
+import { onDataChanged } from '../change/service.ts';
 import { findRequirements } from '../tender/repo.ts';
 import type { JobQueue } from './queue.ts';
 import * as repo from './repo.ts';
@@ -88,12 +89,16 @@ export async function runJob(
     }
     await withTransaction(pool, async (db) => {
       if (!(await repo.lockRunning(db, jobId))) return;
+      // Cùng khóa với việc nhập tay, để không lưu hai lần một yêu cầu.
+      await db.query('SELECT 1 FROM tender WHERE tender_id = $1 FOR UPDATE', [job.tender_id]);
       const source = { noticeVersionId: job.notice_version_id, versionId: job.version_id, method: 'LLM' as const };
       const existing = await findRequirements(db, job.tenant_id, { noticeVersionId: job.notice_version_id });
       for (const r of requirements) {
         if (!existing.some((e) => isSame(e, r))) await repo.insertRequirement(db, r, source);
       }
       if (deadline) await repo.fillDeadline(db, job.notice_version_id, deadline);
+      // Người dùng có thể đã nhập tay và đánh giá trong lúc chờ.
+      await onDataChanged(db, job.tenant_id, { tenderId: job.tender_id });
       await repo.finishJob(db, job, {
         model: response.usage?.model_version || null, prompt: response.usage?.prompt_version || null,
       });

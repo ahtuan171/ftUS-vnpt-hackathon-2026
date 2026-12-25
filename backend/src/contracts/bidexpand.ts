@@ -93,10 +93,31 @@ export const Requirement = z
   })
   .meta({ id: 'Requirement' });
 
+/** Điều kiện do người nhập: phép so giá trị thì phải có số. */
+export const ConstraintInput = Constraint.refine(
+  (c) => c.operator === null || c.operator === 'EXISTS' || c.value !== null,
+  { path: ['value'], message: 'Phép so này cần có giá trị' },
+);
+
 export const RequirementReviewBody = z.object({
   mandatory_status: MandatoryStatus.exclude(['UNKNOWN']).optional().meta({ description: 'Bỏ trống nếu giữ nguyên' }),
+  requirement_text: z.string().trim().min(1).optional().meta({ description: 'Sửa câu chữ AI đọc sai' }),
+  constraint: ConstraintInput.optional().meta({ description: 'Thay toàn bộ điều kiện cũ' }),
   note: z.string().trim().min(1).optional(),
 });
+
+export const NewRequirementBody = z.object({
+  category: Requirement.shape.category,
+  mandatory_status: MandatoryStatus.exclude(['UNKNOWN']),
+  requirement_text: z.string().trim().min(1),
+  constraint: ConstraintInput,
+  page_no: z.number().int().positive().optional().meta({ description: 'Trang trong HSMT' }),
+  source_quote: z.string().trim().min(1).optional().meta({ description: 'Câu gốc trong HSMT' }),
+});
+
+export const TenderPatch = z
+  .object({ title: z.string().trim().min(1), code: z.string().trim().min(1), submission_deadline_at: timestamp })
+  .partial();
 
 export const CapabilityAttribute = z
   .object({ attribute: z.string(), value: z.number().nullable(), unit: z.string().nullable() })
