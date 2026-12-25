@@ -2,10 +2,10 @@ name: backend
 
 on:
   pull_request:
-    paths: ['backend/**', 'demo/data/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'demo/data/**', 'proto/**', '.github/workflows/backend.yml']
   push:
     branches: [main]
-    paths: ['backend/**', 'demo/data/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'demo/data/**', 'proto/**', '.github/workflows/backend.yml']
 
 permissions:
   contents: read
@@ -40,5 +40,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Code sinh từ .proto phải mới nhất
+        run: npm run proto:gen && git diff --exit-code src/worker/generated
       - run: npm run typecheck
       - run: npm test

@@ -1,0 +1,391 @@
+import { OpenApiGeneratorV31, OpenAPIRegistry, type ResponseConfig } from '@asteasolutions/zod-to-openapi';
+import type { z } from 'zod';
+import type { RoleCode } from '../modules/auth/middleware.ts';
+import * as expand from './bidexpand.ts';
+import * as scale from './bidscale.ts';
+import * as win from './bidwin.ts';
+import { ApiError, idParams, list, ReviewDecision } from './common.ts';
+import * as ex from './examples.ts';
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+interface Endpoint {
+  method: 'get' | 'post' | 'patch';
+  /** Tham số trong đường dẫn luôn là `{id}` kiểu UUID. */
+  path: string;
+  tag: 'BidExpand' | 'BidScale' | 'BidWin';
+  summary: string;
+  description?: string;
+  role?: RoleCode;
+  body?: { schema: z.ZodType; example: unknown };
+  /** Không có: trả file XLSX. */
+  response?: { schema: z.ZodType; example?: unknown; examples?: Record<string, unknown> };
+  status?: 200 | 201;
+  /** Mã lỗi 409 và ý nghĩa. */
+  conflicts?: Record<string, string>;
+  /** Có gọi worker, nên có thể trả 503. */
+  worker?: boolean;
+}
+
+export const endpoints: Endpoint[] = [
+  // ------------------------------------------------------------ BidExpand
+  {
+    method: 'get',
+    path: '/tenders',
+    tag: 'BidExpand',
+    summary: 'Danh sách gói thầu',
+    response: { schema: list(expand.Tender), example: { items: ex.tenders } },
+  },
+  {
+    method: 'get',
+    path: '/tenders/{id}/requirements',
+    tag: 'BidExpand',
+    summary: 'Yêu cầu của gói, kèm trang và câu gốc',
+    response: { schema: list(expand.Requirement), example: { items: ex.requirements } },
+  },
+  {
+    method: 'patch',
+    path: '/requirements/{id}/review',
+    tag: 'BidExpand',
+    summary: 'Xác nhận yêu cầu, sửa mức bắt buộc',
+    description: 'Gọi thành công là đã xác nhận. Đánh giá đã chạy không tự đổi, cần chạy lại.',
+    body: { schema: expand.RequirementReviewBody, example: { mandatory_status: 'MANDATORY', note: 'Đã đối chiếu HSMT' } },
+    response: { schema: expand.Requirement, example: { ...ex.requirements[1], review_note: 'Đã đối chiếu HSMT' } },
+  },
+  {
+    method: 'get',
+    path: '/capabilities',
+    tag: 'BidExpand',
+    summary: 'Kho năng lực công ty',
+    response: { schema: list(expand.Capability), example: { items: ex.capabilities } },
+  },
+  {
+    method: 'patch',
+    path: '/capabilities/{id}',
+    tag: 'BidExpand',
+    summary: 'Sửa tên, giá trị của năng lực',
+    description: '`attributes` thay toàn bộ danh sách cũ.',
+    body: { schema: expand.CapabilityPatch, example: { attributes: ex.capabilities[1]!.attributes } },
+    response: { schema: expand.Capability, example: ex.capabilities[1] },
+  },
+  {
+    method: 'post',
+    path: '/capabilities/{id}/evidence',
+    tag: 'BidExpand',
+    summary: 'Thêm hoặc thay minh chứng',
+    description:
+      'Thay minh chứng tạo phiên bản tài liệu mới, bản cũ vẫn giữ. Hồ sơ đã duyệt dùng minh chứng cũ sẽ có phiên bản mới ở DRAFT và phải duyệt lại.',
+    status: 201,
+    body: {
+      schema: expand.NewEvidenceBody,
+      example: {
+        replaces_evidence_id: ex.capability.evidence[0]!.evidence_id,
+        document_title: 'iso27001-2027.pdf',
+        valid_until: '2029-11-30',
+        page_no: 1,
+      },
+    },
+    response: { schema: expand.Capability, example: ex.renewedCapability },
+    conflicts: { EVIDENCE_NOT_CURRENT: 'Minh chứng cần thay không phải bản đang dùng' },
+  },
+  {
+    method: 'post',
+    path: '/bid-cases',
+    tag: 'BidExpand',
+    summary: 'Theo đuổi một gói',
+    status: 201,
+    body: { schema: expand.NewBidCaseBody, example: { tender_id: ex.bidCase.tender_id, priority: 2 } },
+    response: { schema: expand.BidCase, example: ex.bidCase },
+    conflicts: { BID_CASE_EXISTS: 'Công ty đã theo đuổi gói này' },
+  },
+  {
+    method: 'post',
+    path: '/bid-cases/{id}/assessments',
+    tag: 'BidExpand',
+    summary: 'Chạy đánh giá',
+    description: 'Mỗi lần chạy tạo một lượt mới, lượt cũ vẫn được giữ.',
+    status: 201,
+    response: { schema: expand.Assessment, example: ex.assessment },
+    conflicts: { DEADLINE_MISSING: 'Gói chưa có hạn nộp nên không xét được hiệu lực' },
+    worker: true,
+  },
+  {
+    method: 'get',
+    path: '/bid-cases/{id}/assessments/current',
+    tag: 'BidExpand',
+    summary: 'Lượt đánh giá hiện hành',
+    description: 'Ví dụ rút gọn còn 3 trong 10 yêu cầu của T2. Chưa chạy lần nào thì trả 404.',
+    response: { schema: expand.Assessment, example: ex.assessment },
+  },
+  {
+    method: 'post',
+    path: '/assessments/{id}/decision',
+    tag: 'BidExpand',
+    summary: 'Quyết định Bid, Conditional Bid hoặc No-bid',
+    description: 'BID hoặc CONDITIONAL_BID sẽ sinh 9 công việc cho gói nếu chưa có.',
+    role: 'APPROVER',
+    body: {
+      schema: expand.AssessmentDecisionBody,
+      example: { decision: 'CONDITIONAL_BID', reason: 'Đang gia hạn ISO 27001' },
+    },
+    response: { schema: expand.Assessment, example: ex.decidedAssessment },
+    conflicts: {
+      MANDATORY_NOT_MET: 'Không thể chọn BID khi còn yêu cầu bắt buộc chưa Đạt',
+      ASSESSMENT_NOT_CURRENT: 'Đã có lượt đánh giá mới hơn',
+    },
+  },
+  {
+    method: 'get',
+    path: '/bid-cases/{id}/tasks',
+    tag: 'BidExpand',
+    summary: 'Công việc của gói',
+    response: { schema: list(expand.Task), example: { items: [ex.task] } },
+  },
+  {
+    method: 'patch',
+    path: '/tasks/{id}',
+    tag: 'BidExpand',
+    summary: 'Sửa giờ ước tính',
+    body: { schema: expand.TaskPatch, example: { estimated_prep_hours: 4 } },
+    response: { schema: expand.Task, example: ex.task },
+  },
+
+  // ------------------------------------------------------------ BidScale
+  {
+    method: 'get',
+    path: '/employees',
+    tag: 'BidScale',
+    summary: 'Nhân sự, kỹ năng, giờ trống',
+    response: { schema: list(scale.Employee), example: { items: [ex.employee] } },
+  },
+  {
+    method: 'patch',
+    path: '/employees/{id}/availability',
+    tag: 'BidScale',
+    summary: 'Sửa giờ thật của nhân sự',
+    description: 'Muốn thử số giờ khác mà không lưu thì dùng `hour_overrides` khi tối ưu.',
+    role: 'BID_MANAGER',
+    body: {
+      schema: scale.AvailabilityPatch,
+      example: { availability_id: ex.employee.availability[0]!.availability_id, allocated_hours: 25 },
+    },
+    response: { schema: scale.Employee, example: ex.employee },
+    conflicts: { COMMITTED_EXCEEDS_ALLOCATED: 'Giờ đã cam kết vượt giờ phân bổ' },
+  },
+  {
+    method: 'post',
+    path: '/consolidation/analyze',
+    tag: 'BidScale',
+    summary: 'Tìm việc giống nhau giữa các gói',
+    description: 'Giữ nguyên các nhóm đã duyệt, chỉ thay các nhóm đang chờ.',
+    body: { schema: scale.AnalyzeBody, example: { bid_case_ids: ex.portfolio.selected.map((s) => s.bid_case_id) } },
+    response: { schema: list(scale.Cluster), example: { items: [ex.cluster] } },
+    conflicts: { ASSESSMENT_REQUIRED: 'Có gói chưa chạy đánh giá' },
+    worker: true,
+  },
+  {
+    method: 'post',
+    path: '/clusters/{id}/decision',
+    tag: 'BidScale',
+    summary: 'Duyệt hoặc từ chối dùng chung',
+    role: 'BID_MANAGER',
+    body: { schema: ReviewDecision, example: { decision: 'APPROVED' } },
+    response: { schema: scale.Cluster, example: { ...ex.cluster, review_status: 'APPROVED' } },
+    conflicts: {
+      NOT_REUSABLE: 'Nhóm ở mức UNIQUE, phải làm riêng',
+      ALREADY_DECIDED: 'Nhóm đã được quyết định',
+    },
+  },
+  {
+    method: 'get',
+    path: '/workload-summary',
+    tag: 'BidScale',
+    summary: 'Giờ trước, sau và tiết kiệm',
+    description: 'Tính trên mọi gói đang theo đuổi. Chỉ nhóm đã duyệt mới được tính là tiết kiệm.',
+    response: { schema: scale.WorkloadSummary, example: ex.workload },
+  },
+  {
+    method: 'post',
+    path: '/portfolios/optimize',
+    tag: 'BidScale',
+    summary: 'Tối ưu và lưu phiên bản danh mục mới',
+    description: 'INFEASIBLE và UNKNOWN vẫn trả 201, với `selected` rỗng.',
+    status: 201,
+    body: {
+      schema: scale.OptimizeBody,
+      example: { bid_case_ids: ex.portfolio.selected.map((s) => s.bid_case_id), use_sharing: true },
+    },
+    response: {
+      schema: scale.PortfolioVersion,
+      examples: { chon_ca_3_goi: ex.portfolio, thu_NV4_con_23_gio: ex.trialPortfolio },
+    },
+    worker: true,
+  },
+  {
+    method: 'get',
+    path: '/portfolio-versions/{id}',
+    tag: 'BidScale',
+    summary: 'Gói được chọn, bị loại và phân công',
+    description: 'Danh sách phân công trong ví dụ được rút gọn.',
+    response: { schema: scale.PortfolioVersion, example: ex.portfolio },
+  },
+  {
+    method: 'post',
+    path: '/portfolio-versions/{id}/decision',
+    tag: 'BidScale',
+    summary: 'Duyệt danh mục',
+    description: 'Duyệt xong thì mỗi phân công có `assignment_id` và ở trạng thái PROPOSED.',
+    role: 'APPROVER',
+    body: { schema: ReviewDecision, example: { decision: 'APPROVED' } },
+    response: { schema: scale.PortfolioVersion, example: ex.approvedPortfolio },
+    conflicts: {
+      TRIAL_PORTFOLIO: 'Danh mục chạy với giờ thử nghiệm, không duyệt được',
+      NO_SOLUTION: 'Danh mục không có nghiệm',
+      STALE_INPUT: 'Giờ, công việc hoặc nhân sự đã đổi sau khi tối ưu, cần chạy lại',
+      ALREADY_DECIDED: 'Danh mục đã được quyết định',
+    },
+  },
+  {
+    method: 'post',
+    path: '/assignments/{id}/decision',
+    tag: 'BidScale',
+    summary: 'Duyệt phân công',
+    role: 'BID_MANAGER',
+    body: { schema: scale.AssignmentDecisionBody, example: { decision: 'APPROVED', row_version: 1 } },
+    response: { schema: scale.PortfolioAssignment, example: ex.assignment },
+    conflicts: {
+      VERSION_CONFLICT: 'Người khác vừa sửa phân công này, cần tải lại',
+      ALREADY_DECIDED: 'Phân công đã được quyết định',
+    },
+  },
+
+  // ------------------------------------------------------------ BidWin
+  {
+    method: 'post',
+    path: '/bid-cases/{id}/packages',
+    tag: 'BidWin',
+    summary: 'Tạo hoặc làm mới hồ sơ',
+    description: 'Tạo phiên bản mới ở DRAFT từ lượt đánh giá hiện hành. Phiên bản cũ chỉ còn để xem.',
+    status: 201,
+    response: { schema: win.PackageVersion, example: ex.packageVersion },
+    conflicts: { ASSESSMENT_REQUIRED: 'Gói chưa chạy đánh giá' },
+  },
+  {
+    method: 'get',
+    path: '/package-versions/{id}',
+    tag: 'BidWin',
+    summary: 'Bảng đáp ứng và lỗi',
+    response: {
+      schema: win.PackageVersion,
+      examples: { con_loi_nghiem_trong: ex.packageVersion, da_duyet: ex.approvedPackage },
+    },
+  },
+  {
+    method: 'post',
+    path: '/package-versions/{id}/decision',
+    tag: 'BidWin',
+    summary: 'Duyệt hoặc từ chối hồ sơ',
+    role: 'APPROVER',
+    body: { schema: ReviewDecision, example: { decision: 'APPROVED' } },
+    response: { schema: win.PackageVersion, example: ex.approvedPackage },
+    conflicts: {
+      CRITICAL_FINDINGS: 'Còn lỗi nghiêm trọng; `details.critical_count` là số lỗi',
+      NOT_LATEST: 'Đã có phiên bản mới hơn',
+      ALREADY_DECIDED: 'Phiên bản đã được quyết định',
+    },
+  },
+  {
+    method: 'post',
+    path: '/package-versions/{id}/ready',
+    tag: 'BidWin',
+    summary: 'Đánh dấu sẵn sàng nộp',
+    response: { schema: win.PackageVersion, example: ex.readyPackage },
+    conflicts: {
+      NOT_APPROVED: 'Hồ sơ chưa được duyệt',
+      CRITICAL_FINDINGS: 'Còn lỗi nghiêm trọng',
+      NOT_LATEST: 'Đã có phiên bản mới hơn',
+    },
+  },
+  {
+    method: 'get',
+    path: '/package-versions/{id}/export.xlsx',
+    tag: 'BidWin',
+    summary: 'Xuất bảng đáp ứng',
+  },
+];
+
+function errorResponse(description: string, code: string, message: string): ResponseConfig {
+  return {
+    description,
+    content: { 'application/json': { schema: ApiError, example: { code, message, details: null } } },
+  };
+}
+
+function responsesOf(e: Endpoint): Record<string, ResponseConfig> {
+  const responses: Record<string, ResponseConfig> = {
+    [e.status ?? 200]: {
+      description: 'Thành công',
+      content: e.response
+        ? {
+            'application/json': {
+              schema: e.response.schema,
+              ...(e.response.examples
+                ? { examples: Object.fromEntries(Object.entries(e.response.examples).map(([k, value]) => [k, { value }])) }
+                : { example: e.response.example }),
+            },
+          }
+        : { [XLSX]: { schema: { type: 'string', contentMediaType: XLSX } } },
+    },
+    401: errorResponse('Chưa chọn người dùng', 'UNAUTHENTICATED', 'Chưa chọn người dùng hợp lệ'),
+  };
+  if (e.role) responses[403] = errorResponse(`Cần vai trò ${e.role}`, 'FORBIDDEN', 'Người dùng không có quyền thực hiện việc này');
+  if (e.path.includes('{id}')) responses[404] = errorResponse('Không tìm thấy', 'NOT_FOUND', 'Không tìm thấy');
+  if (e.conflicts) {
+    const all = Object.entries(e.conflicts);
+    const description = all.map(([code, meaning]) => `- \`${code}\`: ${meaning}`).join('\n');
+    responses[409] = errorResponse(description, ...all[0]!);
+  }
+  if (e.body || e.path.includes('{id}')) {
+    responses[422] = errorResponse('Sai đầu vào; `details` liệt kê từng trường', 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ');
+  }
+  if (e.worker) responses[503] = errorResponse('Worker AI không sẵn sàng hoặc quá hạn', 'WORKER_UNAVAILABLE', 'Worker AI chưa sẵn sàng');
+  return responses;
+}
+
+export function buildOpenApi() {
+  const registry = new OpenAPIRegistry();
+  const demoUser = registry.registerComponent('securitySchemes', 'DemoUser', {
+    type: 'apiKey',
+    in: 'header',
+    name: 'X-Demo-User',
+    description: '`user_id` lấy từ `GET /demo-users`. Chỉ để minh họa, không phải bảo mật.',
+  });
+  for (const e of endpoints) {
+    const notes = [e.description, e.role && `Vai trò: **${e.role}**.`].filter(Boolean).join('\n\n');
+    registry.registerPath({
+      method: e.method,
+      path: e.path,
+      tags: [e.tag],
+      summary: e.summary,
+      ...(notes && { description: notes }),
+      security: [{ [demoUser.name]: [] }],
+      request: {
+        ...(e.path.includes('{id}') && { params: idParams }),
+        ...(e.body && {
+          body: { required: true, content: { 'application/json': { schema: e.body.schema, example: e.body.example } } },
+        }),
+      },
+      responses: responsesOf(e),
+    });
+  }
+  return new OpenApiGeneratorV31(registry.definitions).generateDocument({
+    openapi: '3.1.0',
+    info: {
+      title: 'BidScale AI API',
+      version: '0.1.0',
+      description:
+        'Hợp đồng API giai đoạn 1–3. Giờ công là số thập phân tính bằng giờ. Lỗi luôn có dạng `{ code, message, details }`. Ngoài các API dưới đây còn có `GET /demo-users` và `GET /me`, xem backend/README.md.',
+    },
+    servers: [{ url: 'http://localhost:3000/api/v1' }],
+  });
+}

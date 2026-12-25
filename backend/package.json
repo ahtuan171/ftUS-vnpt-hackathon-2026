@@ -14,15 +14,21 @@
     "db:migrate": "node --env-file-if-exists=../.env src/db/cli.ts migrate",
     "db:reset": "node --env-file-if-exists=../.env src/db/cli.ts reset",
     "db:seed": "node --env-file-if-exists=../.env src/db/cli.ts seed",
-    "demo:up": "docker compose --env-file ../.env -f ../infra/docker-compose.yml up -d --wait postgres && npm run db:seed"
+    "demo:up": "docker compose --env-file ../.env -f ../infra/docker-compose.yml up -d --wait postgres && npm run db:seed",
+    "proto:gen": "proto-loader-gen-types --keepCase --enums=String --longs=Number --defaults --oneofs --grpcLib=@grpc/grpc-js --importFileExtension=.ts --outDir=src/worker/generated ../proto/ai_worker.proto",
+    "worker:fake": "node src/worker/fake-main.ts",
+    "openapi": "node src/contracts/write.ts"
   },
   "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
     "express": "^5.3.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",

@@ -1,0 +1,20 @@
+// Original file: ../proto/ai_worker.proto
+
+export const MandatoryStatus = {
+  MANDATORY_STATUS_UNSPECIFIED: 'MANDATORY_STATUS_UNSPECIFIED',
+  MANDATORY_STATUS_MANDATORY: 'MANDATORY_STATUS_MANDATORY',
+  MANDATORY_STATUS_SCORED: 'MANDATORY_STATUS_SCORED',
+  MANDATORY_STATUS_INFORMATIONAL: 'MANDATORY_STATUS_INFORMATIONAL',
+} as const;
+
+export type MandatoryStatus =
+  | 'MANDATORY_STATUS_UNSPECIFIED'
+  | 0
+  | 'MANDATORY_STATUS_MANDATORY'
+  | 1
+  | 'MANDATORY_STATUS_SCORED'
+  | 2
+  | 'MANDATORY_STATUS_INFORMATIONAL'
+  | 3
+
+export type MandatoryStatus__Output = typeof MandatoryStatus[keyof typeof MandatoryStatus]
