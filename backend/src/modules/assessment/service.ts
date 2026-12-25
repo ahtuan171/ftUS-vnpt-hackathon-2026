@@ -71,6 +71,8 @@ async function runRules(
   const deadline = notice.submission_deadline_at;
   if (!deadline) throw conflict('DEADLINE_MISSING', 'Gói chưa có hạn nộp nên không xét được hiệu lực');
   const requirements = await findRequirements(db, tenantId, { noticeVersionId: notice.notice_version_id });
+  // Không có gì để xét thì mọi điều kiện đều "đạt", nên phải chặn.
+  if (!requirements.length) throw conflict('NO_REQUIREMENTS', 'Gói chưa có yêu cầu nào');
   const capabilities = new Map((await findCapabilities(db, tenantId)).map((c) => [c.capability_id, c]));
 
   const rows = requirements.map((requirement) => {

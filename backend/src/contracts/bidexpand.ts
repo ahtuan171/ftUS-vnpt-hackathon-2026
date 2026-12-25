@@ -20,6 +20,32 @@ export const BidCase = z
   })
   .meta({ id: 'BidCase' });
 
+export const ExtractionJob = z
+  .object({
+    job_id: id,
+    tender_id: id,
+    status: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED']),
+    error: z.object({ code: z.string(), message: z.string() }).nullable().meta({ description: 'Chỉ có khi FAILED' }),
+    created_at: timestamp,
+    started_at: timestamp.nullable(),
+    finished_at: timestamp.nullable(),
+  })
+  .meta({ id: 'ExtractionJob', description: 'Trích xuất yêu cầu từ file HSMT' });
+
+/** Các trường đi kèm file; bỏ trống thì điền sau. */
+export const UploadFields = z.object({
+  title: z.string().trim().min(1).optional().meta({ description: 'Bỏ trống thì lấy tên file' }),
+  code: z.string().trim().min(1).optional().meta({ description: 'Mã thông báo mời thầu' }),
+  submission_deadline_at: timestamp.optional().meta({ description: 'Bỏ trống thì lấy hạn nộp AI đọc được' }),
+});
+export const UploadBody = UploadFields.extend({
+  file: z.string().meta({ format: 'binary', description: 'PDF, tối đa 50 MB' }),
+});
+export const UploadResult = z.object({
+  duplicate: z.boolean().meta({ description: 'true: file này đã tải trước đó, trả lại gói và job cũ' }),
+  job: ExtractionJob,
+});
+
 export const Tender = z
   .object({
     tender_id: id,
@@ -31,6 +57,7 @@ export const Tender = z
     mandatory_count: z.number().int(),
     needs_review_count: z.number().int(),
     bid_case: BidCase.nullable().meta({ description: 'null: công ty chưa theo đuổi gói này' }),
+    extraction: ExtractionJob.nullable().meta({ description: 'null: gói không tạo từ file tải lên' }),
   })
   .meta({ id: 'Tender' });
 

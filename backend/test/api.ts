@@ -14,6 +14,7 @@ import { DEMO_USER_IDS, seed } from '../src/db/seed.ts';
 import { createWorkerClient } from '../src/worker/client.ts';
 import { startFakeWorker } from '../src/worker/fake.ts';
 import { TEST_DATABASE_URL } from './database.ts';
+import { manualQueue, tempStorage } from './stubs.ts';
 
 type User = keyof typeof DEMO_USER_IDS;
 
@@ -33,7 +34,10 @@ export async function startApi() {
   await seed(pool);
   const fake = await startFakeWorker();
   const worker = createWorkerClient(fake.address);
-  const app = createApp({ log: pino({ level: 'silent' }), pool, worker, demoAuth: true });
+  const log = pino({ level: process.env.TEST_LOG ?? 'silent' });
+  const storage = await tempStorage();
+  const queue = manualQueue();
+  const app = createApp({ log, pool, worker, demoAuth: true, storage, queue });
 
   async function call(
     method: 'get' | 'post' | 'patch',
@@ -65,7 +69,7 @@ export async function startApi() {
     await pool.end();
   }
 
-  return { pool, app, worker, call, ok, stop };
+  return { url: url.href, log, pool, app, worker, storage, queue, call, ok, stop };
 }
 
 export type Api = Awaited<ReturnType<typeof startApi>>;

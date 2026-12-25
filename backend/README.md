@@ -8,13 +8,13 @@ Người giữ: A. Node.js 24 + TypeScript + Express 5, theo [SDD](../docs/requi
 cp .env.example .env          # ở gốc repo
 cd backend
 npm install
-npm run demo:up  # bật Postgres, chạy migration, nạp dữ liệu mẫu
+npm run demo:up  # bật Postgres và Redis, chạy migration, nạp dữ liệu mẫu
 npm run dev      # http://localhost:3000/health
 ```
 
 Trước khi mở PR: `npm run lint && npm run typecheck && npm test`.
 
-Test cần Postgres đang chạy; mỗi lần test tạo lại database `bidscale_test`, không đụng tới `bidscale`.
+Test cần Postgres và Redis đang chạy; mỗi lần test tạo lại database `bidscale_test`, không đụng tới `bidscale`.
 
 **Migration:** thêm file `db/migrations/NNN_ten.sql`, không sửa file đã merge. `npm run db:reset` xóa hết dữ liệu trên máy rồi dựng lại và nạp dữ liệu mẫu.
 
@@ -46,6 +46,12 @@ curl -H "X-Demo-User: demo" localhost:4010/tenders
 API giả không có tiền tố `/api/v1`. Muốn xem trường hợp lỗi thì thêm header `Prefer: code=409`; muốn xem ví dụ khác thì `Prefer: example=thu_NV4_con_23_gio`.
 
 `npm run worker:fake` chạy worker AI giả ở cổng 50051.
+
+## Nhận HSMT
+
+`POST /tenders/upload` lưu file vào `STORAGE_DIR` rồi xếp job vào hàng đợi BullMQ; chính tiến trình backend lấy job ra và gọi `ExtractRequirements`. Trạng thái thật nằm trong bảng `ai_processing_job`, Redis chỉ giữ thứ tự chạy, nên mất dữ liệu Redis hoặc tắt backend giữa chừng thì job tự được đưa lại.
+
+Worker chưa bật thì thử 3 lần rồi thành `FAILED`; người dùng bấm thử lại. Bật worker giả thì file nào cũng ra 8 yêu cầu của gói T1.
 
 ## Cấu trúc
 
