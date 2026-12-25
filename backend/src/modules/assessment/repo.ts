@@ -144,16 +144,19 @@ export async function findCurrentPairs(db: Db, bidCaseId: string) {
 
 /** Hồ sơ có lượt hiện hành đang dựa vào năng lực hoặc yêu cầu vừa đổi. */
 export async function findAffectedBidCases(
-  db: Db, tenantId: string, changed: { capabilityId: string } | { requirementId: string },
+  db: Db, tenantId: string, changed: { capabilityId: string } | { requirementId: string } | { tenderId: string },
 ): Promise<string[]> {
-  const byCapability = 'capabilityId' in changed;
+  const [column, id] =
+    'capabilityId' in changed ? ['m.capability_id', changed.capabilityId]
+    : 'requirementId' in changed ? ['i.requirement_id', changed.requirementId]
+    : ['a.tender_id', changed.tenderId];
   const { rows } = await db.query<{ bid_case_id: string }>(
     `SELECT DISTINCT a.bid_case_id
        FROM assessment_run a JOIN requirement_assessment i USING (assessment_run_id)
        LEFT JOIN capability_match m USING (assessment_item_id)
-      WHERE a.tenant_id = $1 AND a.is_current AND ${byCapability ? 'm.capability_id' : 'i.requirement_id'} = $2
+      WHERE a.tenant_id = $1 AND a.is_current AND ${column} = $2
       ORDER BY a.bid_case_id`,
-    [tenantId, byCapability ? changed.capabilityId : changed.requirementId],
+    [tenantId, id],
   );
   return rows.map((r) => r.bid_case_id);
 }

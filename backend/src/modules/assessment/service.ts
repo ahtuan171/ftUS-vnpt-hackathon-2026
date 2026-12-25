@@ -189,7 +189,6 @@ export function decide(pool: Pool, user: DemoUser, runId: string, body: z.output
       await createTasks(db, {
         tenantId: user.tenant_id,
         bidCaseId: run.bid_case_id,
-        noticeVersionId: notice.notice_version_id,
         dueAt: notice.submission_deadline_at,
       });
     }

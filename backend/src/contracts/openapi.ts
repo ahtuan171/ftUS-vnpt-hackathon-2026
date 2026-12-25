@@ -30,6 +30,8 @@ interface Endpoint {
 
 const BID_NOT_DECIDED = { BID_NOT_DECIDED: 'Có gói chưa được duyệt Bid hoặc Conditional Bid' };
 
+const TENDER_READ_ONLY = { TENDER_READ_ONLY: 'Gói công khai, không sửa được' };
+
 export const endpoints: Endpoint[] = [
   // ------------------------------------------------------------ BidExpand
   {
@@ -77,11 +79,39 @@ export const endpoints: Endpoint[] = [
     response: { schema: list(expand.Requirement), example: { items: ex.requirements } },
   },
   {
+    method: 'post',
+    path: '/tenders/{id}/requirements',
+    tag: 'BidExpand',
+    summary: 'Nhập tay yêu cầu',
+    description:
+      'Dùng khi AI lỗi hoặc bỏ sót. Yêu cầu nhập tay được coi là đã xác nhận. Gói đã đánh giá thì được chạy lại luật ngay; yêu cầu mới ở `UNVERIFIED` cho tới khi bấm chạy đánh giá để tìm năng lực phù hợp.',
+    status: 201,
+    body: {
+      schema: expand.NewRequirementBody,
+      example: {
+        category: 'TECHNICAL', mandatory_status: 'MANDATORY', requirement_text: 'RAM tối thiểu 32 GB',
+        constraint: { attribute: 'ram', operator: 'GTE', value: 32, unit: 'GB' }, page_no: 24, source_quote: 'RAM tối thiểu 32 GB',
+      },
+    },
+    response: { schema: expand.Requirement, example: ex.requirements[1] },
+    conflicts: { ...TENDER_READ_ONLY, REQUIREMENT_EXISTS: 'Gói đã có yêu cầu này' },
+  },
+  {
+    method: 'patch',
+    path: '/tenders/{id}',
+    tag: 'BidExpand',
+    summary: 'Sửa tên, mã, hạn nộp của gói tự tải lên',
+    description: 'Dùng khi AI không đọc được hạn nộp.',
+    body: { schema: expand.TenderPatch, example: { submission_deadline_at: ex.tenders[1]!.submission_deadline_at } },
+    response: { schema: expand.Tender, example: ex.tenders[1] },
+    conflicts: { ...TENDER_READ_ONLY, BID_ALREADY_DECIDED: 'Gói đã duyệt Bid nên không đổi hạn nộp được' },
+  },
+  {
     method: 'patch',
     path: '/requirements/{id}/review',
     tag: 'BidExpand',
-    summary: 'Xác nhận yêu cầu, sửa mức bắt buộc',
-    description: 'Gọi thành công là đã xác nhận. Hồ sơ đang dùng yêu cầu này được chạy lại luật ngay, thành một lượt đánh giá mới.',
+    summary: 'Xác nhận hoặc sửa yêu cầu',
+    description: 'Gọi thành công là đã xác nhận. Bản AI trích xuất vẫn được giữ. AI trích thừa thì đặt `INFORMATIONAL` để không chặn hồ sơ. Hồ sơ đang dùng yêu cầu này được chạy lại luật ngay, thành một lượt đánh giá mới.',
     body: { schema: expand.RequirementReviewBody, example: { mandatory_status: 'MANDATORY', note: 'Đã đối chiếu HSMT' } },
     response: { schema: expand.Requirement, example: { ...ex.requirements[1], review_note: 'Đã đối chiếu HSMT' } },
   },

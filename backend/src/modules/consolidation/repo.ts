@@ -182,7 +182,7 @@ export async function findClusters(db: Db, tenantId: string, id?: string): Promi
             (SELECT jsonb_agg(jsonb_build_object(
                       'bid_case_id', b.bid_case_id, 'tender_title', n.title_raw, 'task_id', own.task_id,
                       'requirement_text', (SELECT string_agg(r.requirement_text, '; ' ORDER BY r.requirement_text)
-                                             FROM cluster_member m JOIN requirement r USING (requirement_id)
+                                             FROM cluster_member m JOIN requirement_for($1) r USING (requirement_id)
                                             WHERE m.cluster_id = c.cluster_id AND m.bid_case_id = b.bid_case_id),
                       'reuse_level', b.applicability_status, 'reason', b.applicability_reason,
                       'adaptation_hours', b.est_adaptation_hours, 'review_hours', b.est_review_hours,

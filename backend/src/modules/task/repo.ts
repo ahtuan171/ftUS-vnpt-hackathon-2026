@@ -8,7 +8,7 @@ export type TaskRow = z.output<typeof Task>;
 /** Sinh việc theo mẫu; gói đã có việc thì giữ nguyên. Gọi khi đang khóa bid_case. */
 export async function createTasks(
   db: Db,
-  input: { tenantId: string; bidCaseId: string; noticeVersionId: string; dueAt: string | null },
+  input: { tenantId: string; bidCaseId: string; dueAt: string | null },
 ): Promise<void> {
   const existing = await db.query('SELECT 1 FROM task_bid_case WHERE bid_case_id = $1 LIMIT 1', [input.bidCaseId]);
   if (existing.rowCount) return;
@@ -29,13 +29,35 @@ export async function createTasks(
       [taskId, input.tenantId, t.skill],
     );
     if (!skill.rowCount) throw new Error(`Chưa có kỹ năng ${t.skill} trong database`);
-    await db.query(
-      `INSERT INTO task_requirement (task_id, requirement_id, tenant_id)
-       SELECT $1, requirement_id, $2 FROM requirement
-        WHERE notice_version_id = $3 AND constraint_type = ANY($4) AND verification_status NOT IN ('REJECTED', 'SUPERSEDED')`,
-      [taskId, input.tenantId, input.noticeVersionId, t.attributes],
-    );
   }
+  await syncTasks(db, input.tenantId, [input.bidCaseId]);
+}
+
+/**
+ * Hạn và yêu cầu của việc theo đúng gói, sau khi người dùng sửa gói. Chỉ thêm yêu cầu, không gỡ:
+ * nhóm dùng chung đã duyệt cần thấy yêu cầu vừa bị sửa để xét lại.
+ */
+export async function syncTasks(db: Db, tenantId: string, bidCaseIds: string[]): Promise<void> {
+  const own = `FROM task t JOIN task_bid_case b USING (task_id) JOIN bid_case c USING (bid_case_id)
+     JOIN LATERAL (SELECT notice_version_id, submission_deadline_at FROM notice_version WHERE tender_id = c.tender_id
+                    ORDER BY version_no DESC LIMIT 1) n ON true`;
+  const mine = `t.tenant_id = $1 AND t.task_kind = 'UNIQUE' AND b.bid_case_id = ANY($2)`;
+  await db.query(
+    `UPDATE task SET due_at = s.due FROM (SELECT t.task_id, n.submission_deadline_at AS due ${own} WHERE ${mine}) s
+      WHERE task.task_id = s.task_id AND task.due_at IS DISTINCT FROM s.due`,
+    [tenantId, bidCaseIds],
+  );
+  const pairs = TASK_TEMPLATES.flatMap((t) => t.attributes.map((attribute) => [t.task_type, attribute] as const));
+  await db.query(
+    `INSERT INTO task_requirement (task_id, requirement_id, tenant_id)
+     SELECT t.task_id, r.requirement_id, t.tenant_id ${own}
+       JOIN requirement_for($1) r USING (notice_version_id)
+       JOIN unnest($3::text[], $4::text[]) p(task_type, attribute)
+         ON p.task_type = t.task_type AND p.attribute = r.constraint ->> 'attribute'
+      WHERE ${mine} AND r.verification_status NOT IN ('REJECTED', 'SUPERSEDED')
+     ON CONFLICT DO NOTHING`,
+    [tenantId, bidCaseIds, pairs.map((p) => p[0]), pairs.map((p) => p[1])],
+  );
 }
 
 /** Việc riêng của các gói, hoặc một việc theo mã. */

@@ -3,7 +3,7 @@ import { pino } from 'pino';
 import request from 'supertest';
 import { expect } from 'vitest';
 import type { z } from 'zod';
-import { Assessment, BidCase } from '../src/contracts/bidexpand.ts';
+import { Assessment, BidCase, UploadResult } from '../src/contracts/bidexpand.ts';
 import { Cluster } from '../src/contracts/bidscale.ts';
 import { list } from '../src/contracts/common.ts';
 import { stableId } from '../src/lib/stable-id.ts';
@@ -99,4 +99,19 @@ export async function approveSharing(api: Api, cases: CaseIds): Promise<void> {
   for (const { cluster_id } of items) {
     await api.ok(Cluster, 'post', `/clusters/${cluster_id}/decision`, { body: { decision: 'APPROVED' } });
   }
+}
+
+export const pdf = (content: string) => Buffer.from(`%PDF-1.7\n${content}`);
+export const postFile = (api: Api, file: Buffer, name = 'HSMT máy tính.pdf', fields: Record<string, string> = {}) =>
+  request(api.app)
+    .post('/api/v1/tenders/upload')
+    .set('X-Demo-User', DEMO_USER_IDS.bidManager)
+    .field(fields)
+    .attach('file', file, name);
+
+/** Tải một PDF có nội dung cho trước; nội dung giống nhau thì là file trùng. */
+export async function uploadPdf(api: Api, content: string, fields?: Record<string, string>) {
+  const res = await postFile(api, pdf(content), undefined, fields);
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return UploadResult.parse(res.body);
 }

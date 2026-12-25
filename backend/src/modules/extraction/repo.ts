@@ -69,6 +69,7 @@ export async function findJob(
 export interface JobInput {
   job_id: string;
   tenant_id: string;
+  tender_id: string;
   notice_version_id: string;
   sha256: string;
   version_id: string;
@@ -79,9 +80,9 @@ export interface JobInput {
 export async function startJob(db: Db, jobId: string): Promise<JobInput | null> {
   const { rows } = await db.query<JobInput>(
     `UPDATE ai_processing_job j SET status = 'RUNNING', started_at = now(), finished_at = NULL
-       FROM notice_attachment a JOIN document_version v USING (version_id)
+       FROM notice_attachment a JOIN document_version v USING (version_id) JOIN notice_version n USING (notice_version_id)
       WHERE j.job_id = $1 AND j.status IN ('QUEUED', 'RUNNING') AND a.notice_version_id = j.target_ref::uuid
-      RETURNING j.job_id, j.tenant_id, a.notice_version_id, j.input_hash AS sha256, v.version_id, v.storage_object_key`,
+      RETURNING j.job_id, j.tenant_id, n.tender_id, a.notice_version_id, j.input_hash AS sha256, v.version_id, v.storage_object_key`,
     [jobId],
   );
   return rows[0] ?? null;
