@@ -116,8 +116,11 @@ export async function runAssessment(
   const pairs = await askWorker(pool, worker, tenantId, notice);
 
   return withTransaction(pool, async (db) => {
+    // Hạn nộp có thể vừa bị sửa trong lúc chờ worker nên phải đọc lại. Khóa gói trước hồ sơ, cùng thứ tự với lúc sửa gói.
+    await db.query('SELECT 1 FROM tender WHERE tender_id = $1 FOR SHARE', [bidCase.tender_id]);
     const locked = (await repo.findBidCase(db, tenantId, bidCaseId, true))!;
-    const { runId, recommendation } = await runRules(db, tenantId, locked, notice, pairs, 'MANUAL');
+    const latest = (await findNotice(db, tenantId, bidCase.tender_id))!;
+    const { runId, recommendation } = await runRules(db, tenantId, locked, latest, pairs, 'MANUAL');
     await dropOutdatedDecision(db, locked, recommendation);
     await onAssessed(db, tenantId, [bidCaseId]);
     return (await repo.findAssessment(db, tenantId, { runId }))!;
