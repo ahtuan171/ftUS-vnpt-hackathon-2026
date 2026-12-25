@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from engine import rules
 from engine.extract.normalize import normalize_attribute, normalize_quantity
 from engine.extract.pipeline import extract
 from engine.match import DATA_DIR, match
@@ -73,6 +74,14 @@ def test_match_needs_same_known_attribute():
     requirements = [{"id": "R1", "attribute": "ram"}, {"id": "R2", "attribute": "ssd"}, {"id": "R3", "attribute": None}]
     pairs = [(m["requirement_id"], m["evidence_id"]) for m in match(requirements, evidence)]
     assert pairs == [("R1", "E1"), ("R1", "E2")]
+
+
+def test_rules_do_not_crash_on_text_values():
+    requirement = {"id": "R", "tender_id": "T", "text": "", "type": "technical", "attribute": "ram", "operator": "gte",
+                   "value": "16", "unit": "GB", "mandatory": True}
+    evidence = [{"id": "E", "attribute": "ram", "name": "RAM", "value": 32, "unit": "GB", "valid_until": None}]
+    row = rules.assess({"id": "T", "deadline": "2027-01-15"}, [requirement], evidence, match([requirement], evidence))["rows"][0]
+    assert (row["status"], row["reason"]) == ("UNVERIFIED", "Không so sánh được")
 
 
 QUOTE = "RAM tối thiểu 16 GB"
