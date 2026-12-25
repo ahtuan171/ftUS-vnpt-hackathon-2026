@@ -4769,7 +4769,7 @@
           "BidScale"
         ],
         "summary": "Duyệt danh mục",
-        "description": "Duyệt xong thì mỗi phân công có `assignment_id` và ở trạng thái PROPOSED.\n\nVai trò: **APPROVER**.",
+        "description": "Duyệt xong thì mỗi phân công có `assignment_id` và ở trạng thái PROPOSED. Danh mục đang áp dụng trước đó được thay, phân công của nó thành RELEASED.\n\nVai trò: **APPROVER**.",
         "security": [
           {
             "DemoUser": []
@@ -4972,7 +4972,7 @@
             }
           },
           "409": {
-            "description": "- `TRIAL_PORTFOLIO`: Danh mục chạy với giờ thử nghiệm, không duyệt được\n- `NO_SOLUTION`: Danh mục không có nghiệm\n- `STALE_INPUT`: Giờ, công việc hoặc nhân sự đã đổi sau khi tối ưu, cần chạy lại\n- `ALREADY_DECIDED`: Danh mục đã được quyết định",
+            "description": "- `TRIAL_PORTFOLIO`: Danh mục chạy với giờ thử nghiệm, không duyệt được\n- `NO_SOLUTION`: Danh mục không có gói nào được chọn\n- `STALE_INPUT`: Giờ, công việc hoặc nhân sự đã đổi sau khi tối ưu, cần chạy lại\n- `ALREADY_DECIDED`: Danh mục đã được quyết định",
             "content": {
               "application/json": {
                 "example": {

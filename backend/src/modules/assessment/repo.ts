@@ -160,11 +160,18 @@ export async function findAffectedBidCases(
 
 export async function insertDecision(
   db: Db,
-  d: { tenantId: string; membershipId: string; decision: string; reason?: string | undefined } & { assessmentRunId: string },
+  d: {
+    tenantId: string;
+    membershipId: string;
+    decision: string;
+    reason?: string | undefined;
+    target: { assessment_run_id: string } | { portfolio_version_id: string };
+  },
 ): Promise<void> {
+  const [[column, targetId]] = Object.entries(d.target) as [[string, string]];
   await db.query(
-    `INSERT INTO decision_approval (tenant_id, membership_id, assessment_run_id, decision, reason) VALUES ($1, $2, $3, $4, $5)`,
-    [d.tenantId, d.membershipId, d.assessmentRunId, d.decision, d.reason ?? null],
+    `INSERT INTO decision_approval (tenant_id, membership_id, ${column}, decision, reason) VALUES ($1, $2, $3, $4, $5)`,
+    [d.tenantId, d.membershipId, targetId, d.decision, d.reason ?? null],
   );
 }
 

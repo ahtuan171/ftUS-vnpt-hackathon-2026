@@ -1,20 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { z } from 'zod';
-import type { OptimizeBody } from '../../contracts/bidscale.ts';
+import type { AssignmentDecisionBody, OptimizeBody } from '../../contracts/bidscale.ts';
+import type { ReviewDecision } from '../../contracts/common.ts';
 import { type Db, withTransaction } from '../../db/pool.ts';
-import { AppError, notFound } from '../../lib/errors.ts';
+import { AppError, conflict, notFound } from '../../lib/errors.ts';
 import { toHours, toMinutes } from '../../lib/hours.ts';
 import { sha256 } from '../../lib/stable-id.ts';
 import type { WorkerClient } from '../../worker/client.ts';
 import type { ExcludedBidCase__Output } from '../../worker/generated/bidscale/aiworker/v1/ExcludedBidCase.ts';
+import { insertDecision } from '../assessment/repo.ts';
 import { requireDecided } from '../assessment/service.ts';
+import type { DemoUser } from '../auth/repo.ts';
 import { findEmployees } from '../employee/repo.ts';
 import { findNotice } from '../tender/repo.ts';
 import * as repo from './repo.ts';
 import { buildWindows, type PlanInput, verifySolution } from './rules.ts';
 
 const SOLVER_SECONDS = 8;
+
+const versionMissing = () => notFound('Không tìm thấy phiên bản danh mục');
 
 type Options = Pick<z.output<typeof OptimizeBody>, 'bid_case_ids' | 'use_sharing' | 'hour_overrides'>;
 
@@ -116,6 +121,59 @@ export async function optimize(pool: Pool, worker: WorkerClient, tenantId: strin
 
 export async function getVersion(db: Db, tenantId: string, id: string) {
   const version = await repo.findVersion(db, tenantId, id);
-  if (!version) throw notFound('Không tìm thấy phiên bản danh mục');
+  if (!version) throw versionMissing();
   return version;
+}
+
+/** Đầu vào hiện tại có còn giống lúc tối ưu không; gói không còn được duyệt cũng tính là đã đổi. */
+async function isStale(db: Db, tenantId: string, state: repo.VersionState): Promise<boolean> {
+  const options = { bid_case_ids: state.bid_case_ids, use_sharing: state.use_sharing, hour_overrides: [] };
+  try {
+    return (await buildInput(db, tenantId, options)).hash !== state.input_snapshot_hash;
+  } catch (err) {
+    if (err instanceof AppError) return true;
+    throw err;
+  }
+}
+
+export function decideVersion(pool: Pool, user: DemoUser, id: string, body: z.output<typeof ReviewDecision>) {
+  return withTransaction(pool, async (db) => {
+    const portfolioId = await repo.lockPortfolio(db, user.tenant_id);
+    const state = await repo.findVersionState(db, user.tenant_id, id);
+    if (!state) throw versionMissing();
+    if (state.approval_status !== 'PROPOSED') throw conflict('ALREADY_DECIDED', 'Danh mục đã được quyết định');
+
+    if (body.decision === 'REJECTED') {
+      await repo.rejectVersion(db, id);
+    } else {
+      if (state.is_trial) throw conflict('TRIAL_PORTFOLIO', 'Danh mục chạy với giờ thử nghiệm, không duyệt được');
+      const { selected } = (await repo.findVersion(db, user.tenant_id, id))!;
+      if (!selected.length) throw conflict('NO_SOLUTION', 'Danh mục không có gói nào được chọn');
+      if (await isStale(db, user.tenant_id, state)) {
+        throw conflict('STALE_INPUT', 'Dữ liệu đã đổi sau khi tối ưu, cần chạy lại');
+      }
+      await repo.activateVersion(db, user.tenant_id, portfolioId, id);
+    }
+    await insertDecision(db, {
+      tenantId: user.tenant_id, membershipId: user.membership_id, target: { portfolio_version_id: id }, ...body,
+    });
+    return (await repo.findVersion(db, user.tenant_id, id))!;
+  });
+}
+
+export function decideAssignment(pool: Pool, user: DemoUser, id: string, body: z.output<typeof AssignmentDecisionBody>) {
+  return withTransaction(pool, async (db) => {
+    const current = await repo.lockAssignment(db, user.tenant_id, id);
+    if (!current) throw notFound('Không tìm thấy phân công');
+    if (current.row_version !== body.row_version) {
+      throw conflict('VERSION_CONFLICT', 'Người khác vừa sửa phân công này, cần tải lại', { row_version: current.row_version });
+    }
+    if (current.assignment_status !== 'PROPOSED') throw conflict('ALREADY_DECIDED', 'Phân công đã được quyết định');
+    await repo.decideAssignment(db, id, {
+      status: body.decision === 'APPROVED' ? 'ASSIGNED' : 'REJECTED',
+      membershipId: user.membership_id,
+      reason: body.reason,
+    });
+    return (await repo.findAssignments(db, { assignmentId: id }))[0]!;
+  });
 }
