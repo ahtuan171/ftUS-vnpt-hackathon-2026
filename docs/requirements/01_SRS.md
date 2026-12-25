@@ -206,7 +206,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-23 | Effort Estimation | Ước tính giờ công, chuyên môn, thời hạn và độ phức tạp từng tác vụ; cho phép người dùng chỉnh sửa. | M |
 | FR-24 | Resource Configuration | Cho phép A02 khai báo nhân sự, kỹ năng, lịch làm việc, giờ công đấu thầu và cam kết hiện tại. | M |
 | FR-25 | Resource Availability Calculation | Tính giờ công khả dụng còn lại theo người/kỹ năng/thời gian; phát hiện quá tải hoặc trùng lịch. | M |
-| FR-26 | Contract Delivery Feasibility | Cho phép khai báo và kiểm tra giới hạn cung ứng, nhân sự thực hiện, tài chính và nghĩa vụ hợp đồng. | S |
+| FR-26 | Contract Delivery Feasibility | Cho phép khai báo và kiểm tra giới hạn cung ứng, nhân sự thực hiện, tài chính và nghĩa vụ hợp đồng. | M |
 | FR-27 | Cross-tender Analysis | Phân tích đồng thời yêu cầu và tác vụ nhiều gói thầu để tìm công việc có thể xử lý chung. | M |
 | FR-28 | Requirement & Task Clustering | Gom nhóm yêu cầu/tác vụ tương đồng về nội dung, mục tiêu hoặc output kèm danh sách thành viên và lý do. | M |
 | FR-29 | Reusability Validation | Kiểm tra điều kiện kỹ thuật, hiệu lực, phạm vi và yêu cầu riêng để phân loại `Fully Reusable`, `Partially Reusable`, `Unique`. | M |
@@ -223,7 +223,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-35 | AI Task Execution | Tự động tạo output cho các tác vụ được phép tự động hóa khi đủ dữ liệu và quy tắc xử lý. | M |
 | FR-36 | Human Task Routing | Chuyển tác vụ cần điều chỉnh, thiếu dữ liệu hoặc rủi ro cao tới nhân sự phù hợp kèm context và expected output. | M |
 | FR-37 | Task & Time Tracking | Cho phép phân công, cập nhật trạng thái, tiến độ, deadline, giờ công ước tính và giờ công thực tế mức độ ưu tiên và điều chỉnh/bàn giao phân công. | M |
-| FR-38 | Shared Output Synchronization | Đồng bộ kết quả shared task đã xác minh tới các hồ sơ liên quan và kích hoạt kiểm tra riêng từng gói. | S |
+| FR-38 | Shared Output Synchronization | Đồng bộ kết quả shared task đã xác minh tới các hồ sơ liên quan và kích hoạt kiểm tra riêng từng gói. | M |
 | FR-39 | Knowledge Retrieval & Reuse | Tìm kiếm và đề xuất nội dung, minh chứng hoặc phương án kỹ thuật đã xác minh từ kho tri thức. | S |
 | FR-40 | Bid Checklist Generation | Tạo checklist tài liệu, yêu cầu và công việc cần hoàn thành cho từng hồ sơ dự thầu. | M |
 | FR-41 | Bid Content Preparation | Hỗ trợ soạn bảng đáp ứng kỹ thuật, bản nháp phương án và hồ sơ năng lực từ minh chứng hợp lệ. | M |
@@ -241,7 +241,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 |---|---|---|:---:|
 | FR-49 | Bid Outcome Recording | Ghi nhận kết quả `Won`, `Lost`, `Disqualified`, `Withdrawn`, `Cancelled` hoặc `Pending` kèm tài liệu kết quả. | M |
 | FR-50 | Win–Loss Analysis | Phân tích nguyên nhân thắng/thua dựa trên dữ liệu được phép sử dụng và gắn nhãn mức độ xác thực. | S |
-| FR-51 | Continuous Knowledge Enrichment | Lưu phương án, minh chứng và bài học đã xác minh kèm điều kiện áp dụng vào kho tri thức. | S |
+| FR-51 | Continuous Knowledge Enrichment | Lưu phương án, minh chứng và bài học đã xác minh kèm điều kiện áp dụng vào kho tri thức. | M |
 | FR-52 | Knowledge Invalidation | Phát hiện tri thức hết hạn, bị thay thế hoặc thu hồi; ngừng tái sử dụng tự động và cảnh báo hồ sơ phụ thuộc. | S |
 | FR-53 | Business Analytics | Tổng hợp bidding funnel, nguồn lực, giờ công, giờ tiết kiệm, tỷ lệ tái sử dụng, kết quả và chi phí dự thầu. | M |
 
