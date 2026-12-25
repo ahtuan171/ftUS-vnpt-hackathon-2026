@@ -23,6 +23,7 @@ export async function startApi() {
   const name = `api_${randomUUID().replaceAll('-', '')}_test`;
   const admin = createPool(TEST_DATABASE_URL);
   await admin.query(`CREATE DATABASE ${name}`);
+  await admin.end();
   const url = new URL(TEST_DATABASE_URL);
   url.pathname = `/${name}`;
   const pool = createPool(url.href);
@@ -58,9 +59,8 @@ export async function startApi() {
   async function stop() {
     worker.close();
     fake.stop();
+    // Database tạm được xóa ở global-setup, khi mọi kết nối đã đóng hẳn.
     await pool.end();
-    await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
-    await admin.end();
   }
 
   return { pool, app, worker, call, ok, stop };
