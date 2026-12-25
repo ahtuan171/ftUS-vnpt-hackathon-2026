@@ -32,6 +32,18 @@ export const DEMO_USER_IDS = {
 // Kiểm tra định dạng để file mẫu bị sửa sai thì báo rõ trường nào.
 const companySchema = z.object({
   name: z.string(),
+  evidence: z.array(
+    z.object({
+      id: z.string(),
+      type: z.enum(['legal', 'financial', 'product', 'certificate', 'contract']),
+      attribute: z.string(),
+      name: z.string(),
+      value: z.number().nullable(),
+      unit: z.string().nullable(),
+      valid_until: z.iso.date().nullable(),
+      source: z.string(),
+    }),
+  ),
   staff: z.array(
     z.object({
       id: z.string(),
@@ -63,6 +75,44 @@ const requirementsSchema = z.array(
     needs_review: z.boolean(),
   }),
 );
+
+type CompanyEvidence = z.output<typeof companySchema>['evidence'][number];
+
+/** Mỗi minh chứng trong file mẫu thành một năng lực, lưu vào bảng con theo loại. */
+function capabilityRow(e: CompanyEvidence): { type: string; table: string; row: Record<string, unknown> } {
+  const billionVnd = () => {
+    if (e.value === null) return null;
+    if (e.unit !== 'tỷ VND') throw new Error(`${e.id}: số tiền phải có đơn vị "tỷ VND"`);
+    return e.value * 1e9;
+  };
+  switch (e.type) {
+    case 'product':
+      return {
+        type: 'PRODUCT',
+        table: 'product_capability',
+        row: { product_name: e.name, specs_json: { [e.attribute]: { value: e.value, unit: e.unit } } },
+      };
+    case 'legal':
+    case 'certificate':
+      return {
+        type: 'CERTIFICATE',
+        table: 'certificate_capability',
+        row: { certificate_code: e.attribute, certificate_name: e.name },
+      };
+    case 'financial':
+      return {
+        type: 'FINANCIAL',
+        table: 'financial_capability',
+        row: { metric_type: e.attribute, metric_name: e.name, amount: billionVnd() },
+      };
+    case 'contract':
+      return {
+        type: 'EXPERIENCE',
+        table: 'experience_capability',
+        row: { project_title: e.name, contract_value: billionVnd() },
+      };
+  }
+}
 
 async function readJson<T>(file: string, schema: z.ZodType<T>): Promise<T> {
   const result = schema.safeParse(JSON.parse(await readFile(new URL(file, SEED_DIR), 'utf8')));
@@ -151,6 +201,44 @@ export async function seed(pool: pg.Pool): Promise<void> {
       });
     }
 
+    for (const e of company.evidence) {
+      const { type, table, row } = capabilityRow(e);
+      const capability_id = stableId(`capability:${e.id}`);
+      const document_id = stableId(`company-document:${e.source}`);
+      const version_id = stableId(`company-document-version:${e.source}`);
+      const evidence_id = stableId(`evidence:${e.id}`);
+      await add('capability', 'capability_id', { capability_id, tenant_id, capability_type: type });
+      await add(table, 'capability_id', { capability_id, tenant_id, ...row });
+      await add('document', 'document_id', {
+        document_id,
+        tenant_id,
+        doc_category: 'COMPANY_EVIDENCE',
+        title: e.source,
+      });
+      await add('document_version', 'version_id', {
+        version_id,
+        document_id,
+        version_no: 1,
+        sha256: sha256(e.source),
+        file_name: e.source,
+        valid_until: e.valid_until,
+        parse_status: 'SUCCESS',
+      });
+      await add('evidence', 'evidence_id', {
+        evidence_id,
+        version_id,
+        source_quote: e.name,
+        extraction_method: 'MANUAL',
+        verification_status: 'VERIFIED',
+      });
+      // Người dùng đã thay minh chứng thì không gắn lại bản cũ.
+      await client.query(
+        `INSERT INTO capability_evidence (capability_id, tenant_id, evidence_id)
+         SELECT $1, $2, $3 WHERE NOT EXISTS (SELECT 1 FROM capability_evidence WHERE capability_id = $1)`,
+        [capability_id, tenant_id, evidence_id],
+      );
+    }
+
     const source_id = stableId('source');
     await add('source_system', 'source_id', {
       source_id,
@@ -194,6 +282,7 @@ export async function seed(pool: pg.Pool): Promise<void> {
         document_id,
         version_no: 1,
         sha256: sha256(r.document), // Không có file thật nên băm tên
+        file_name: r.document,
         parse_status: 'SUCCESS',
       });
       await add('notice_attachment', 'notice_version_id, version_id', {
