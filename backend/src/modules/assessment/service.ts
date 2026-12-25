@@ -142,6 +142,18 @@ export async function currentAssessment(pool: Pool, tenantId: string, bidCaseId:
   return assessment;
 }
 
+/** Chỉ gói đã duyệt Bid hoặc Conditional Bid mới có công việc để gộp và xếp người. */
+export async function requireDecided(db: Db, tenantId: string, bidCaseIds: string[]): Promise<repo.BidCaseRow[]> {
+  const cases = await Promise.all(bidCaseIds.map((id) => repo.findBidCase(db, tenantId, id)));
+  return cases.map((c) => {
+    if (!c) throw bidCaseMissing();
+    if (c.lifecycle_status !== 'QUALIFIED' && c.lifecycle_status !== 'CONDITIONAL') {
+      throw conflict('BID_NOT_DECIDED', 'Có gói chưa được duyệt Bid hoặc Conditional Bid', { bid_case_id: c.bid_case_id });
+    }
+    return c;
+  });
+}
+
 const LIFECYCLE = { BID: 'QUALIFIED', CONDITIONAL_BID: 'CONDITIONAL', NO_BID: 'DECLINED' } as const;
 
 export function decide(pool: Pool, user: DemoUser, runId: string, body: z.output<typeof AssessmentDecisionBody>) {

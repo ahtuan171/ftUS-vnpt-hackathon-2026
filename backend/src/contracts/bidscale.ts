@@ -34,6 +34,7 @@ export const AnalyzeBody = z.object({ bid_case_ids: z.array(id).min(2) });
 export const Cluster = z
   .object({
     cluster_id: id,
+    shared_task_id: id.meta({ description: 'Sửa giờ làm chung bằng `PATCH /tasks/{id}`' }),
     label: z.string(),
     review_status: z.enum(['PROPOSED', 'APPROVED', 'REJECTED']),
     reuse_level: z

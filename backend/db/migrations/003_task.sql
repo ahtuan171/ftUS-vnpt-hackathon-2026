@@ -61,7 +61,11 @@ CREATE TABLE requirement_cluster (
   reuse_level   text NOT NULL CHECK (reuse_level IN ('FULL', 'PARTIAL', 'UNIQUE')),
   reason        text NOT NULL,
   created_at    timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (cluster_id, tenant_id)
+  decided_by_membership_id uuid,
+  decided_at    timestamptz,
+  decision_reason text,
+  UNIQUE (cluster_id, tenant_id),
+  FOREIGN KEY (decided_by_membership_id, tenant_id) REFERENCES membership (membership_id, tenant_id)
 );
 
 CREATE TABLE cluster_member (
