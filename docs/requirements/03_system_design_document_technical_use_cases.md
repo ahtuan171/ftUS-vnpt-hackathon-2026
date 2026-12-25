@@ -1,6 +1,6 @@
 # BidScale AI – System Design Document (SDD) & Technical Use Cases
 
-> **Phiên bản:** 0.4 — Đồng bộ với `BidScale_AI_SRS_IEEE830.md` (`FR-01` – `FR-63`) và `02_Business_Rules_and_Formulas.md` (`BR-01` – `BR-29`)
+> **Phiên bản:** 0.5 — Đồng bộ với `01_SRS.md` (`FR-01` – `FR-63`) và `02_Business_Rules_and_Formulas.md` (`BR-01` – `BR-29`)
 >
 > **Đối tượng đọc:** System Architect, Backend/Frontend Engineer (JavaScript/Node.js), AI/Optimization Engineer (Python), DevOps, QA Automation.
 
@@ -89,45 +89,16 @@ Các lựa chọn kỹ thuật (`DC-03` – `DC-11`, `DC-13` – `DC-14` đượ
 
 ## 3. Core Database Schema (Logical ERD)
 
-Tất cả các bảng nghiệp vụ đều chứa cột `tenant_id UUID NOT NULL`, `created_at TIMESTAMPTZ`, `updated_at TIMESTAMPTZ` (trừ bảng `audit_logs` chỉ có `created_at` dạng append-only).
+Nguồn duy nhất cho thực thể, tên bảng, cột và quan hệ là [`04_EER.md`](04_EER.md). SDD không lặp lại sơ đồ để tránh lệch nhau.
 
-```mermaid
-erDiagram
-  TENANTS ||--o{ USERS : has
-  TENANTS ||--o{ DOCUMENTS : owns
-  TENANTS ||--o{ CAPABILITIES : owns
-  TENANTS ||--o{ TENDERS : tracks
-  TENANTS ||--o{ RESOURCES : configures
-  TENANTS ||--o{ SHARED_TASKS : consolidates
-
-  DOCUMENTS ||--o{ DOCUMENT_VERSIONS : versions
-  DOCUMENT_VERSIONS ||--o{ DOCUMENT_CHUNKS : splits
-  CAPABILITIES }o--|| DOCUMENT_VERSIONS : evidenced_by
-
-  TENDERS ||--o{ TENDER_VERSIONS : versions
-  TENDER_VERSIONS ||--o{ TENDER_REQUIREMENTS : decomposes
-  TENDER_REQUIREMENTS ||--o{ MATCH_RESULTS : evaluated_as
-  MATCH_RESULTS }o--o| CAPABILITIES : references
-
-  TENDER_REQUIREMENTS ||--o{ TASKS : generates
-  SHARED_TASKS ||--o{ TASK_LINKS : maps_to
-  TASKS ||--o{ TASK_LINKS : linked_in
-  RESOURCES ||--o{ TASK_ASSIGNMENTS : assigned_to
-  TASKS ||--o{ TASK_ASSIGNMENTS : tracked_by
-
-  TENANTS ||--o{ PORTFOLIOS : optimizes
-  PORTFOLIOS ||--o{ PORTFOLIO_ITEMS : selects
-  PORTFOLIO_ITEMS }o--|| TENDERS : includes
-
-  TENANTS ||--o{ AUDIT_LOGS : records
-```
+Bảng riêng tư có `tenant_id NOT NULL`. Bảng có thể công khai (gói thầu, HSMT, trích đoạn) có `tenant_id NULL` khi dữ liệu là công khai.
 
 ### Ràng buộc dữ liệu & Indexes quan trọng
 
-* **Versioning & Invalidation:** Khi `tender_versions` hoặc `document_versions` phát sinh bản mới (`is_active = true`), domain event ở Node.js đánh dấu `is_stale = true` cho toàn bộ `match_results`, `tasks` và `approvals` phụ thuộc (`BR-12`, `BR-14`).
-* **Vector Index:** Cột `embedding vector(1024)` trên `document_chunks` và `tender_requirements` dùng HNSW index, luôn kết hợp điều kiện lọc `WHERE tenant_id = :tid`.
-* **Task Assignment History:** Bảng `task_assignments` lưu `task_id`, `resource_id`, `status` (`PROPOSED | ASSIGNED | REJECTED | REASSIGNED | COMPLETED`), `assigned_hours`, `logged_hours`, `match_score`, `rationale_json`, `override_reason`, `approved_by` và `row_version INT NOT NULL` để kiểm soát **Optimistic Locking** (`NFR-29`, `BR-26`–`BR-29`).
-* **Audit Log Immutability:** Thu hồi quyền `UPDATE` và `DELETE` ở tầng PostgreSQL role đối với bảng `audit_logs` (`NFR-42`).
+* **Versioning & Invalidation:** Khi `notice_version` hoặc `document_version` phát sinh bản mới, domain event ở Node.js đánh dấu `is_stale = true` cho toàn bộ `requirement_assessment`, `task` và `decision_approval` phụ thuộc (`BR-12`, `BR-14`).
+* **Vector Index:** Cột `embedding vector(1024)` trên `document_chunk` và `requirement_embedding`, luôn lọc theo tenant trước. MVP quét chính xác, chưa cần HNSW.
+* **Task Assignment History:** Bảng `task_assignment` lưu `execution_id`, `employee_id`, `assignment_status` (`PROPOSED | ASSIGNED | REJECTED | REASSIGNED | COMPLETED`), `assigned_hours`, `match_score`, `rationale_json`, `override_reason`, `approved_by_membership_id` và `row_version INT NOT NULL` để kiểm soát **Optimistic Locking**; giờ thực tế nằm ở `time_entry` (`NFR-29`, `BR-26`–`BR-29`).
+* **Audit Log Immutability:** Thu hồi quyền `UPDATE` và `DELETE` ở tầng PostgreSQL role đối với bảng `audit_log` (`NFR-42`).
 
 ## 4. API, gRPC Contract & Worker Design
 
@@ -137,9 +108,9 @@ erDiagram
 |---|---|---|---|
 | **Auth & Tenant** | `/auth/login`, `/auth/refresh`, `/tenants/members` | `POST`, `GET`, `PATCH` | JWT (access ngắn + refresh), RBAC middleware kiểm tra `scope` + `tenant_id`. |
 | **Documents & KB** | `/documents/upload`, `/documents/{id}/extract` | `POST` | Validate MIME/magic bytes + virus scan → đẩy S3 → push job vào BullMQ (`202 Accepted`). |
-| **Tenders & Matching** | `/tenders`, `/tenders/{id}/amendments`, `/tenders/{id}/match` | `POST`, `GET` | So sánh diff phiên bản HSMT; gọi gRPC `EmbedTexts` + hybrid search + JS Rule Engine. |
+| **Tenders & Matching** | `/tenders`, `/tenders/{id}/amendments`, `/tenders/{id}/match` | `POST`, `GET` | So sánh diff phiên bản HSMT; gọi gRPC `EmbedTexts`, `MatchCapabilities` để lấy ứng viên, sau đó JS Rule Engine kết luận trạng thái. |
 | **Cross-tender** | `/consolidation/analyze`, `/shared-tasks/{id}/validate` | `POST`, `PATCH` | Gọi gRPC `ClusterRequirements` + bắt buộc qua gate kiểm tra phạm vi/hiệu lực (`BR-05`). |
-| **Optimization** | `/portfolios/optimize`, `/portfolios/{id}/simulate`, `/portfolios/{id}/approve` | `POST` | Gọi gRPC `OptimizePortfolio` (deadline cứng `10s`); trả `INFEASIBLE` kèm conflict constraints (`BR-25`). |
+| **Optimization** | `/portfolios/optimize`, `/portfolios/{id}/simulate`, `/portfolios/{id}/approve` | `POST` | Gọi gRPC `OptimizePortfolio` (solver tối đa `8s`, deadline gRPC `12s`); trả lý do loại từng gói, và phần thiếu nếu các gói bắt buộc không khả thi (`BR-25`). |
 | **Task Assignment** | `/tasks/auto-propose-assignments`, `/tasks/{id}/assignment/approve`, `/tasks/{id}/assignment/reassign` | `POST`, `PATCH` | Tự động đề xuất người (`PROPOSED`), duyệt/đổi người (`BR-26`–`BR-28`), bàn giao bảo lưu giờ đã làm (`BR-29`). |
 | **Execution & QA** | `/tasks/{id}/time-logs`, `/bids/{id}/compliance-check`, `/bids/{id}/approve` | `POST`, `PATCH` | Chặn state transition sang `READY_FOR_SUBMISSION` nếu `critical_issues_count > 0` (`BR-16`). |
 
@@ -153,6 +124,9 @@ service AIWorkerService {
   // Bóc tách văn bản/OCR và phân rã yêu cầu HSMT
   rpc ExtractDocument (ExtractDocumentRequest) returns (ExtractDocumentResponse);
   rpc ExtractRequirements (ExtractRequirementsRequest) returns (ExtractRequirementsResponse);
+
+  // Trả ứng viên minh chứng, giá trị trích được, lý do; KHÔNG trả trạng thái đáp ứng
+  rpc MatchCapabilities (MatchRequest) returns (MatchResponse);
 
   // Sinh bản nháp RAG & tạo vector embedding
   rpc GenerateDraft (GenerateDraftRequest) returns (GenerateDraftResponse);
@@ -180,19 +154,38 @@ message AIUsageMetrics {
 }
 ```
 
-* **Node.js gRPC Client (`@grpc/grpc-js`):** Gắn `metadata` (trace ID, tenant ID) và **gRPC deadline** trên mọi lời gọi (ví dụ: `10s` cho `OptimizePortfolio`, `120s–300s` cho `ExtractDocument`).
+* **Một danh sách RPC duy nhất:** 7 RPC trên là hợp đồng chung cho SDD và plan. Kiểm định tái sử dụng và kiểm tra tuân thủ do Rule Engine ở Node.js thực hiện, không có RPC riêng.
+* **Node.js gRPC Client (`@grpc/grpc-js`):** Gắn `metadata` (trace ID, tenant ID) và **gRPC deadline** trên mọi lời gọi (ví dụ: `12s` cho `OptimizePortfolio` với solver đặt `max_time_in_seconds = 8`, `360s` cho `ExtractDocument` vì `NFR-07` cho phép OCR đến 5 phút).
 * **Retry & Circuit Breaker:** Kết hợp retry tự động trong BullMQ đối với lỗi tạm thời (`UNAVAILABLE`, `DEADLINE_EXCEEDED`). Nếu Python Worker hoặc VNPT AI API lỗi liên tiếp, Node.js mở circuit breaker và vẫn phục vụ 100% thao tác CRUD thủ công (`NFR-27`, `NFR-30`).
-* **Ghi vết chi phí:** Node.js nhận `AIUsageMetrics` từ mỗi gRPC response và ghi trực tiếp vào bảng `ai_usage_logs` (`NFR-36`, `NFR-39`, `NFR-40`).
+* **Ghi vết chi phí:** Node.js nhận `AIUsageMetrics` từ mỗi gRPC response và ghi trực tiếp vào bảng `ai_usage_log` (`NFR-36`, `NFR-39`, `NFR-40`).
 
 ### 4.3. Python AI Provider Adapter (`DC-14`)
 
 ```python
+@dataclass
+class SourceChunk:
+    chunk_id: str
+    version_id: str
+    page_no: int | None
+    bbox: BBox | None        # None nếu nhà cung cấp không trả tọa độ
+    text: str
+
 class BaseAIProvider(Protocol):
     async def extract_document(self, file_uri: str, doc_type: str) -> ExtractionResult: ...
-    async def extract_requirements(self, chunks: list[str]) -> list[RequirementDraft]: ...
-    async def generate_draft(self, prompt: str, evidence_chunks: list[Chunk]) -> DraftResult: ...
+    async def extract_requirements(self, chunks: list[SourceChunk]) -> list[RequirementDraft]: ...
+    async def generate_draft(self, prompt: str, evidence_chunks: list[SourceChunk]) -> DraftResult: ...
     async def embed_texts(self, texts: list[str]) -> list[list[float]]: ...
 ```
+
+`RequirementDraft` bắt buộc có `source_chunk_ids` và `source_quote`. Worker kiểm tra trích dẫn có thật trong chunk; không khớp thì gắn `needs_review`. Khi không có `bbox`, giao diện mở đúng trang và hiện đoạn trích.
+
+**Điểm chưa xác minh về VNPT API** (cần thử trước khi code):
+
+| Chưa rõ | Cách kiểm tra | Dự phòng |
+|---|---|---|
+| SmartReader có trả tọa độ và cấu trúc bảng không | Gửi 1 HSMT scan, 1 bản text | OCR mã nguồn mở, hoặc chỉ dẫn nguồn theo trang |
+| SmartBot có trả JSON theo schema không | Gửi 5 điều khoản, validate bằng Pydantic | LLM thay thế qua adapter |
+| Quota, dung lượng, độ trễ | Đo khi thử | Cache theo `sha256`, chạy trước dữ liệu demo |
 
 Python Worker không giữ trạng thái phiên đăng nhập người dùng và không gọi ngược vào cơ sở dữ liệu nghiệp vụ để sửa trạng thái trực tiếp; mọi kết quả đều trả về qua gRPC cho Node.js xác thực và lưu trữ.
 
@@ -218,7 +211,7 @@ sequenceDiagram
     NODE-->>NODE: Classify Fully Reusable | Partially Reusable | Unique
   end
   NODE->>NODE: Compute H_shared, H_unique, H_review (BR-C02)
-  NODE->>DB: Save draft shared_tasks & task_links
+  NODE->>DB: Save draft shared_task & task_bid_case
   NODE-->>BM: Return clusters, net hours saved & validation reasons
 ```
 
@@ -226,30 +219,41 @@ sequenceDiagram
 
 ### 5.2. `UC-11`: Optimize Bid Portfolio (`FR-24` – `FR-26`, `FR-32` – `FR-34`)
 
-**Luồng xử lý:** Node.js thu thập dữ liệu gói thầu, năng lực nhân sự và `shared_tasks` từ PostgreSQL → gửi qua gRPC `OptimizePortfolio` → Python Worker chạy **`OR-Tools CP-SAT`** và trả nghiệm → Node.js chạy hàm `verifyPortfolioConstraints(solution)` độc lập để kiểm chứng lại trước khi trả về UI (`NFR-41`).
+**Luồng xử lý:** Node.js thu thập dữ liệu gói thầu, năng lực nhân sự và `shared_task` từ PostgreSQL → gửi qua gRPC `OptimizePortfolio` → Python Worker chạy **`OR-Tools CP-SAT`** và trả nghiệm → Node.js chạy hàm `verifyPortfolioConstraints(solution)` độc lập để kiểm chứng lại trước khi trả về UI (`NFR-41`).
 
-**Mô hình hóa toán học trong Python Worker (`OR-Tools CP-SAT`):**
+**Mô hình hóa trong Python Worker (`OR-Tools CP-SAT`):** CP-SAT chỉ nhận số nguyên, nên thời gian tính bằng phút và tiền bằng nghìn đồng.
 
 * **Biến quyết định:**
-  * $x_i \in \{0, 1\}$: chọn (`1`) hay loại (`0`) gói thầu $i$.
-  * $y_g \in \{0, 1\}$: kích hoạt (`1`) hay không (`0`) `shared_task` nhóm $g$.
+  * $x_i \in \{0, 1\}$: chọn gói thầu $i$.
+  * $a_j \in \{0, 1\}$: task $j$ được thực hiện.
+  * $z_{j,r} \in \{0, 1\}$: người $r$ phụ trách task $j$; chỉ tạo khi $r$ đủ kỹ năng (`BR-08`).
+  * $w_{j,r,t} \ge 0$: số phút người $r$ làm task $j$ trong ngày $t$.
+  * $u_{j,t} \in \{0, 1\}$: task $j$ có được làm trong ngày $t$.
 
-* **Ràng buộc liên kết `shared_task`:**
-  $$x_i \le y_g \quad \forall i \in \text{tenders}(g)$$
-  *(Chỉ cần chọn ít nhất 1 gói thầu dùng nhóm $g$ thì phải tính `shared effort` của $g$ một lần).*
-
-* **Ràng buộc nguồn lực theo nhân sự $r$, kỹ năng $k$ và cửa sổ thời gian $t$:**
-  $$\sum_g h^{\text{shared}}_{g,r,k,t} y_g + \sum_i \left(h^{\text{unique}}_{i,r,k,t} + h^{\text{review}}_{i,r,k,t}\right) x_i \le H^{\text{available}}_{r,k,t}$$
+* **Ràng buộc:**
+  1. Task riêng: $a_j = x_i$. Shared task: $a_j = \max_{i \in \text{tenders}(j)} x_i$, nên chỉ tính công một lần (`BR-06`).
+  2. Đúng một người phụ trách (`BR-27`): $\sum_r z_{j,r} = a_j$.
+  3. Đủ khối lượng: $\sum_t w_{j,r,t} = h_j z_{j,r}$ và $w_{j,r,t} \le h_j u_{j,t}$.
+  4. Không quá tải (`BR-07`): $\sum_j w_{j,r,t} \le H_{r,t}$.
+  5. Deadline: nếu $x_i = 1$ thì $u_{j,t} = 0$ với mọi ngày $t$ sau deadline gói $i$. Shared task tự động theo deadline sớm nhất trong các gói được chọn.
+  6. Phụ thuộc: task sau chỉ làm từ ngày kế tiếp ngày cuối của task trước *(P1)*.
+  7. Gói bắt buộc theo đuổi: $x_i = 1$.
 
 * **Hàm mục tiêu (`BR-C05`):**
-  * Mặc định (thiếu dữ liệu tài chính): $\max \sum_i x_i$.
-  * Đủ dữ liệu tài chính: $\max \left(\sum_i P_i M_i x_i - C(x, y)\right)$.
+  * Mặc định: $\max \left(W \sum_i x_i - \sum_j h_j a_j\right)$, với $W$ lớn hơn tổng số phút của mọi task: ưu tiên số gói, sau đó ít giờ công hơn.
+  * Đủ dữ liệu tài chính: $\max \left(\sum_i \text{round}(P_i M_i)\, x_i - C(x, a)\right)$.
 
-* **Xử lý vô nghiệm:** Nếu `INFEASIBLE`, Python Worker chẩn đoán nhóm ràng buộc xung đột (không trả nghiệm vi phạm) để Node.js hiển thị nguyên nhân cho người dùng (`BR-25`).
+* **Giải thích kết quả (`BR-25`):** Nếu không có gói bắt buộc, bài toán luôn có nghiệm (không chọn gói nào), nên `INFEASIBLE` chỉ xảy ra khi có gói bắt buộc.
+  * Gói bắt buộc không khả thi: giải lại với biến thiếu hụt năng lực, trả về "thiếu X phút kỹ năng K trước ngày D". Kết quả này chỉ để giải thích, không dùng làm danh mục.
+  * Gói bị loại: giải lại với gói đó bị ép chọn, báo phần thiếu hoặc gói phải bỏ. Round 2 chỉ cần báo kỹ năng thiếu giờ.
+
+* **Trạng thái trả về:** `OPTIMAL`, `FEASIBLE`, `INFEASIBLE`, `UNKNOWN`.
+
+* **Đã chạy thử:** 20 gói, 100 task, 5 người, 20 ngày, dữ liệu ngẫu nhiên, máy 16 luồng, có cả ràng buộc phụ thuộc. 3/4 bộ dữ liệu đạt `OPTIMAL` sau 1,4–7,9 giây; bộ còn lại dừng ở 8 giây với nghiệm `FEASIBLE`.
 
 ### 5.3. Auto-Proposed Task Assignment & Human Review (`FR-36`, `FR-37`, `BR-26` – `BR-29`)
 
-Sau khi `Portfolio` được duyệt (`FR-34`), Node.js chạy bước tự động đề xuất người phụ trách theo luồng **Scoring Engine đề xuất → `Bid Manager (A02)` kiểm tra/duyệt lại**:
+Sau khi `Portfolio` được duyệt (`FR-34`), người phụ trách do solver chọn được lưu ở trạng thái `PROPOSED` để `Bid Manager (A02)` duyệt. Khi A02 muốn đổi người, Scoring Engine ở Node.js xếp hạng người thay thế:
 
 1. **Lọc cứng (Hard Filters — JS Rule Engine):** Chỉ giữ các ứng viên đang `active`, đúng nhóm chuyên môn bắt buộc (`BR-08`) và còn đủ giờ khả dụng trước deadline tác vụ (`BR-07`). Với `shared task`, chỉ đề xuất **1 owner chính** (`BR-27`).
 2. **Chấm điểm xếp hạng ứng viên (Scoring):**
@@ -260,7 +264,7 @@ Sau khi `Portfolio` được duyệt (`FR-34`), Node.js chạy bước tự đ�
 ```mermaid
 stateDiagram-v2
   [*] --> UNASSIGNED
-  UNASSIGNED --> PROPOSED : Auto-propose (Scoring Engine)
+  UNASSIGNED --> PROPOSED : Auto-propose (solver)
   PROPOSED --> ASSIGNED : A02 Approve
   PROPOSED --> ASSIGNED : A02 Edit & Approve (override_reason if BR-07/08 warned)
   PROPOSED --> UNASSIGNED : A02 Reject
@@ -270,12 +274,12 @@ stateDiagram-v2
   IN_PROGRESS --> COMPLETED : Output verified
 ```
 
-4. **Cảnh báo chủ động:** Scheduled job trên Node.js (`BullMQ repeatable job`) định kỳ quét các `task_assignments` có `remaining_hours > available_hours_before_deadline` hoặc sát deadline để bắn cảnh báo quá tải/trễ hạn cho `A02`.
+4. **Cảnh báo chủ động:** Scheduled job trên Node.js (`BullMQ repeatable job`) định kỳ quét các `task_assignment` có `remaining_hours > available_hours_before_deadline` hoặc sát deadline để bắn cảnh báo quá tải/trễ hạn cho `A02`.
 
 ## 6. Security, Observability & Deployment Architecture
 
 * **Authentication & Security:**
-  * Bắt buộc kiểm tra `tenant_id` tại middleware Node.js + Row-Level Security (RLS) tùy chọn ở PostgreSQL.
+  * Bắt buộc kiểm tra `tenant_id` tại middleware Node.js + Row-Level Security (RLS) bắt buộc, fail-closed ở PostgreSQL.
   * Kênh gRPC nội bộ chạy trong mạng Docker private (tùy chọn bật **mTLS** ở môi trường production).
   * Tách riêng `system prompt` và dữ liệu tài liệu untrusted (đóng gói XML delimiter rõ ràng) trong Python Worker; LLM không có quyền gọi endpoint duyệt/nộp/xóa (`NFR-24`).
   * Mật khẩu băm `Argon2id`; file storage dùng pre-signed URL thời hạn ngắn (`≤ 15 phút`).

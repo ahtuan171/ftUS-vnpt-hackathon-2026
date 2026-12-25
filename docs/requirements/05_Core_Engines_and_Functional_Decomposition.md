@@ -2,54 +2,54 @@
 
 > Scale opportunities, not headcount.
 
-Tài liệu này tái cấu trúc cây phân rã chức năng (FDD) của **BidScale AI** theo góc độ **kỹ thuật (engineering)** nhằm phục vụ trình bày gọi vốn với nhà đầu tư tech/CTO. Các sơ đồ dưới đây giữ nguyên quan hệ phân cấp cha–con (`---`), đồng nhất tên gọi giữa Level 2 và Level 3, đồng thời tách bạch rõ phạm vi **MVP (FR-01–62)** và **Future Roadmap (FR-63, FR-64)**.
+Tài liệu này tái cấu trúc cây phân rã chức năng (FDD) của **BidScale AI** theo góc độ **kỹ thuật (engineering)** nhằm phục vụ trình bày gọi vốn với nhà đầu tư tech/CTO. Các sơ đồ dưới đây giữ nguyên quan hệ phân cấp cha–con (`---`), đồng nhất tên gọi giữa Level 2 và Level 3, đồng thời tách bạch rõ phạm vi **sản phẩm (FR-01–61)** và **Future Roadmap (FR-62, FR-63)**.
 
 ---
 
 ## 1. Tổng quan quy mô & 4 tầng kỹ thuật (Slide 1)
 
-* **Quy mô:** 8 nhóm chức năng Level 1 · 50 module Level 2 · 62 FR cốt lõi (`FR-01–62`)
+* **Quy mô:** 8 nhóm chức năng Level 1 · 50 module Level 2 · 61 FR (`FR-01–61`)
 * **Phạm vi lõi (Level 3):** 3 động cơ tạo khác biệt (`3`, `4`, `5`) với tổng cộng 54 nhánh lá chi tiết.
 
 | Tầng kỹ thuật | Nhóm FDD & phạm vi FR | Trọng tâm kỹ thuật |
 |---|---|---|
-| **Layer 1 · Data & Extraction** | `1. Enterprise Management` (FR-01–10)<br>`2. Opportunity Management` (FR-11–17) | Versioning & hiệu lực tài liệu (`1.6`), trích xuất & phân loại yêu cầu (`2.4–2.5`), quản lý bản sửa đổi (`2.6`) |
-| **Layer 2 · Core Intelligence Engines** | `3. Capability Assessment` (FR-18–25, FR-30)<br>`4. Cross-tender Intelligence` (FR-26, FR-31–35) | Matching đa chiều & kiểm chứng bằng chứng (`3.2`), rã task & gom nhóm tác vụ dùng chung giữa nhiều hồ sơ (`4.1–4.4`) |
-| **Layer 3 · Optimization & Execution** | `5. Resource Optimization` (FR-27–29, FR-36–38)<br>`6. Bid Execution & Quality` (FR-39–52) | Tối ưu danh mục theo ràng buộc năng lực/kỹ năng (`5.3–5.4`), mô phỏng kịch bản (`5.5`), điều phối AI – chuyên gia (`6.1–6.2`) |
-| **Layer 4 · Reliability & Feedback Loop** | `7. Continuous Learning` (FR-53–56, FR-43)<br>`8. Administration & Analytics` (FR-57–62) | Thu nạp và loại bỏ tri thức lỗi thời (`7.3`, `7.5`), xử lý lỗi pipeline AI (`8.5`), audit log & vòng đời dữ liệu (`8.6`) |
+| **Layer 1 · Data & Extraction** | `1. Enterprise Management` (FR-01–08)<br>`2. Opportunity Management` (FR-09–14) | Versioning & hiệu lực tài liệu (`1.6`), trích xuất & phân loại yêu cầu (`2.4–2.5`), quản lý bản sửa đổi (`2.6`) |
+| **Layer 2 · Core Intelligence Engines** | `3. Capability Assessment` (FR-15–21, FR-26)<br>`4. Cross-tender Intelligence` (FR-22, FR-27–31) | Matching đa chiều & kiểm chứng bằng chứng (`3.2`), rã task & gom nhóm tác vụ dùng chung giữa nhiều hồ sơ (`4.1–4.4`) |
+| **Layer 3 · Optimization & Execution** | `5. Resource Optimization` (FR-23–25, FR-32–34)<br>`6. Bid Execution & Quality` (FR-35–38, FR-40–48) | Tối ưu danh mục theo ràng buộc năng lực/kỹ năng (`5.3–5.4`), mô phỏng kịch bản (`5.5`), điều phối AI – chuyên gia (`6.1–6.2`) |
+| **Layer 4 · Reliability & Feedback Loop** | `7. Continuous Learning` (FR-49–52, FR-39)<br>`8. Administration & Analytics` (FR-53–61) | Thu nạp và loại bỏ tri thức lỗi thời (`7.3`, `7.5`), xử lý lỗi pipeline AI (`8.5`), audit log & vòng đời dữ liệu (`8.6`) |
 
 ```mermaid
 flowchart TB
-    ROOT["0. BidScale AI<br/>8 Groups · 50 Modules · FR-01–62"]
+    ROOT["0. BidScale AI<br/>8 Groups · 50 Modules · FR-01–61"]
 
     subgraph L1["Layer 1 · Data & Extraction"]
         direction LR
-        G1["1. Enterprise Management<br/>FR-01–10"]
-        G2["2. Opportunity Management<br/>FR-11–17"]
+        G1["1. Enterprise Management<br/>FR-01–08"]
+        G2["2. Opportunity Management<br/>FR-09–14"]
     end
 
     subgraph L2["Layer 2 · Core Intelligence Engines"]
         direction LR
-        G3["3. Capability Assessment<br/>(BidExpand) · FR-18–25, FR-30"]
-        G4["4. Cross-tender Intelligence<br/>(Core Innovation) · FR-26, FR-31–35"]
+        G3["3. Capability Assessment<br/>(BidExpand) · FR-15–21, FR-26"]
+        G4["4. Cross-tender Intelligence<br/>(Core Innovation) · FR-22, FR-27–31"]
     end
 
     subgraph L3["Layer 3 · Optimization & Execution"]
         direction LR
-        G5["5. Resource Optimization<br/>FR-27–29, FR-36–38"]
-        G6["6. Bid Execution & Quality<br/>FR-39–52"]
+        G5["5. Resource Optimization<br/>FR-23–25, FR-32–34"]
+        G6["6. Bid Execution & Quality<br/>FR-35–38, FR-40–48"]
     end
 
     subgraph L4["Layer 4 · Reliability & Feedback Loop"]
         direction LR
-        G7["7. Continuous Learning<br/>FR-53–56, FR-43"]
-        G8["8. Administration & Analytics<br/>FR-57–62"]
+        G7["7. Continuous Learning<br/>FR-49–52, FR-39"]
+        G8["8. Administration & Analytics<br/>FR-53–61"]
     end
 
     subgraph RM["Future Roadmap (Outside MVP)"]
         direction LR
-        F63["FR-63 · Auto Submission"]
-        F64["FR-64 · Win Probability Prediction"]
+        F63["FR-62 · Auto Submission"]
+        F64["FR-63 · Win Probability Prediction"]
     end
 
     ROOT --- L1
@@ -198,7 +198,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    A["3. Capability Assessment<br/>(BidExpand · FR-18–25, FR-30)"]
+    A["3. Capability Assessment<br/>(BidExpand · FR-15–21, FR-26)"]
     A --- B["3.1. Capability Matching"]
     A --- C["3.2. Evidence Validation"]
     A --- D["3.3. Gap Detection"]
@@ -249,7 +249,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["4. Cross-tender Intelligence<br/>(Core Innovation · FR-26, FR-31–35)"]
+    A["4. Cross-tender Intelligence<br/>(Core Innovation · FR-22, FR-27–31)"]
     A --- B["4.1. Task Decomposition"]
     A --- C["4.2. Similarity Detection"]
     A --- D["4.3. Reusability Validation"]
@@ -299,7 +299,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["5. Resource Optimization<br/>(FR-27–29, FR-36–38)"]
+    A["5. Resource Optimization<br/>(FR-23–25, FR-32–34)"]
     A --- B["5.1. Resource Configuration"]
     A --- C["5.2. Effort Estimation"]
     A --- D["5.3. Capacity Calculation"]
@@ -347,11 +347,11 @@ flowchart LR
 
 ## 6. Độ tin cậy, Human-in-the-loop & Audit (Slide 6)
 
-Trích lọc các module quan trọng nhất từ nhóm `6`, `7`, `8` để chứng minh hệ thống sẵn sàng vận hành thực tế (production-readiness): phân luồng AI/chuyên gia, kiểm tra tuân thủ, loại bỏ tri thức lỗi thời và quản lý lỗi/audit log.
+Trích lọc các module quan trọng nhất từ nhóm `6`, `7`, `8` để cho thấy thiết kế hướng tới vận hành thực tế: phân luồng AI/chuyên gia, kiểm tra tuân thủ, loại bỏ tri thức lỗi thời và quản lý lỗi/audit log.
 
 ```mermaid
 flowchart TB
-    ROOT["Production-Readiness & Reliability Highlights<br/>(Selected from Groups 6, 7, 8)"]
+    ROOT["Reliability by Design<br/>(Selected from Groups 6, 7, 8)"]
 
     subgraph EXEC["Human-AI Execution & QA (Group 6)"]
         direction LR
@@ -393,6 +393,7 @@ flowchart TB
 
 | Hạng mục | Trạng thái / Quy ước |
 |---|---|
-| **Phạm vi MVP** | `FR-01` đến `FR-62` (đã ánh xạ vào 8 nhóm chức năng Level 1 & 50 module Level 2) |
-| **Phạm vi Future Roadmap** | `FR-63` (Auto Submission) và `FR-64` (Win Probability Prediction) tách khỏi cây MVP |
+| **Phạm vi sản phẩm** | `FR-01` đến `FR-61` (đã ánh xạ vào 8 nhóm chức năng Level 1 & 50 module Level 2) |
+| **Phạm vi MVP** | Các FR mức Must trong [`01_SRS.md`](01_SRS.md); phạm vi Round 2 xem [plan](../planning/planandphancong.md) |
+| **Phạm vi Future Roadmap** | `FR-62` (Auto Submission) và `FR-63` (Win Probability Prediction) tách khỏi cây MVP |
 | **Bản chất tài liệu** | FDD trả lời câu hỏi *"Hệ thống cần làm những gì?"* (dựa trên SRS hiện tại); tách biệt với Use Case, Activity, Sequence, ERD và System Architecture |

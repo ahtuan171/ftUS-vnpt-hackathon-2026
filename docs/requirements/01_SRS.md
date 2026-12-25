@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS)
 ## Hệ thống hỗ trợ và tối ưu hoạt động đấu thầu – BidScale AI
 
-> **Phiên bản:** 0.2 — Cấu trúc theo chuẩn IEEE 830-1998  
+> **Phiên bản:** 0.3 — Cấu trúc theo chuẩn IEEE 830-1998  
 > **Tagline:** Scale opportunities, not headcount.
 
 ---
@@ -224,7 +224,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-36 | Human Task Routing | Chuyển tác vụ cần điều chỉnh, thiếu dữ liệu hoặc rủi ro cao tới nhân sự phù hợp kèm context và expected output. | M |
 | FR-37 | Task & Time Tracking | Cho phép phân công, cập nhật trạng thái, tiến độ, deadline, giờ công ước tính và giờ công thực tế mức độ ưu tiên và điều chỉnh/bàn giao phân công. | M |
 | FR-38 | Shared Output Synchronization | Đồng bộ kết quả shared task đã xác minh tới các hồ sơ liên quan và kích hoạt kiểm tra riêng từng gói. | M |
-| FR-39 | Knowledge Retrieval & Reuse | Tìm kiếm và đề xuất nội dung, minh chứng hoặc phương án kỹ thuật đã xác minh từ kho tri thức. | M |
+| FR-39 | Knowledge Retrieval & Reuse | Tìm kiếm và đề xuất nội dung, minh chứng hoặc phương án kỹ thuật đã xác minh từ kho tri thức. | S |
 | FR-40 | Bid Checklist Generation | Tạo checklist tài liệu, yêu cầu và công việc cần hoàn thành cho từng hồ sơ dự thầu. | M |
 | FR-41 | Bid Content Preparation | Hỗ trợ soạn bảng đáp ứng kỹ thuật, bản nháp phương án và hồ sơ năng lực từ minh chứng hợp lệ. | M |
 | FR-42 | Bid Document Assembly | Tổng hợp nội dung riêng và nội dung tái sử dụng thành bộ tài liệu từng gói, giữ đúng phiên bản và nguồn. | S |
@@ -242,7 +242,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-49 | Bid Outcome Recording | Ghi nhận kết quả `Won`, `Lost`, `Disqualified`, `Withdrawn`, `Cancelled` hoặc `Pending` kèm tài liệu kết quả. | M |
 | FR-50 | Win–Loss Analysis | Phân tích nguyên nhân thắng/thua dựa trên dữ liệu được phép sử dụng và gắn nhãn mức độ xác thực. | S |
 | FR-51 | Continuous Knowledge Enrichment | Lưu phương án, minh chứng và bài học đã xác minh kèm điều kiện áp dụng vào kho tri thức. | M |
-| FR-52 | Knowledge Invalidation | Phát hiện tri thức hết hạn, bị thay thế hoặc thu hồi; ngừng tái sử dụng tự động và cảnh báo hồ sơ phụ thuộc. | M |
+| FR-52 | Knowledge Invalidation | Phát hiện tri thức hết hạn, bị thay thế hoặc thu hồi; ngừng tái sử dụng tự động và cảnh báo hồ sơ phụ thuộc. | S |
 | FR-53 | Business Analytics | Tổng hợp bidding funnel, nguồn lực, giờ công, giờ tiết kiệm, tỷ lệ tái sử dụng, kết quả và chi phí dự thầu. | M |
 
 #### 3.2.7. Vận hành hệ thống, cộng tác & tích hợp (`FR-54` – `FR-61`)
@@ -254,9 +254,9 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-56 | AI Explainability & Override | Hiển thị lý do, nguồn và mức xác minh của kết quả AI; cho phép điều chỉnh kèm lý do và minh chứng. | M |
 | FR-57 | Processing & Exception Management | Theo dõi trạng thái tác vụ, báo lỗi, cho phép retry hoặc chuyển sang thao tác thủ công mà không mất dữ liệu. | M |
 | FR-58 | Audit Logging | Ghi nhận lịch sử thay đổi gồm người thực hiện, thời điểm, hành động và phiên bản liên quan. | M |
-| FR-59 | Data Lifecycle Management | Quản lý vòng đời dữ liệu; hỗ trợ lưu trữ (archive) và xóa theo chính sách. | M |
-| FR-60 | AI & Integration Configuration | Cấu hình kết nối tới các dịch vụ AI và nguồn dữ liệu ngoài đã được cấp quyền. | M |
-| FR-61 | Integration Monitoring | Theo dõi trạng thái tích hợp, lỗi, quota và chi phí sử dụng API. | M |
+| FR-59 | Data Lifecycle Management | Quản lý vòng đời dữ liệu; hỗ trợ lưu trữ (archive) và xóa theo chính sách. | S |
+| FR-60 | AI & Integration Configuration | Cấu hình kết nối tới các dịch vụ AI và nguồn dữ liệu ngoài đã được cấp quyền. | S |
+| FR-61 | Integration Monitoring | Theo dõi trạng thái tích hợp, lỗi, quota và chi phí sử dụng API. | S |
 
 #### 3.2.8. Tính năng mở rộng giai đoạn sau (`FR-62` – `FR-63`)
 
@@ -274,7 +274,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | NFR-06 | Search performance | Truy xuất tài liệu và tri thức nhanh trong workflow. | Keyword và semantic search **≤ 3,0 giây tại p95** trên tập dữ liệu pilot tối thiểu **1.000 tài liệu / 50.000 chunks**. |
 | NFR-07 | Processing capacity | Xử lý hồ sơ dung lượng lớn đặc trưng trong đấu thầu. | Tiếp nhận tệp tối đa **50 MB/tệp**; xử lý PDF bản text 50 trang **≤ 2 phút tại p95**; PDF scan (OCR) 50 trang **≤ 5 phút tại p95**. |
 | NFR-08 | Batch processing | Phân tích nhiều HSMT đồng thời mà không trộn lẫn dữ liệu. | Xử lý batch **≥ 10 HSMT** cùng lúc; thời gian hoàn thành **≤ 15 phút** cho batch 10 PDF 50 trang; **100%** bản ghi kết quả gắn đúng `tender_id`. |
-| NFR-09 | Optimization performance | Trả về danh mục gói thầu tối ưu kịp thời cho mô phỏng tương tác. | Thời gian giải **≤ 10 giây** với **20 gói thầu**, **100 tác vụ** và đầy đủ ràng buộc nhân sự/deadline; nếu quá hạn trả về nghiệm tốt nhất kèm nhãn `Sub-optimal` hoặc trạng thái solver. |
+| NFR-09 | Optimization performance | Trả về danh mục gói thầu tối ưu kịp thời cho mô phỏng tương tác. | Thời gian giải của solver **≤ 8 giây**, tổng thời gian từ API **≤ 12 giây**, với **20 gói thầu**, **100 tác vụ**, 5 nhân sự, 20 ngày làm việc và đầy đủ ràng buộc; nếu quá hạn trả về nghiệm tốt nhất kèm trạng thái `FEASIBLE` (chưa chứng minh tối ưu). |
 | NFR-10 | Concurrency | Hỗ trợ nhiều thành viên cùng thao tác không gây sai lệch dữ liệu. | Chịu tải **20 người dùng hoạt động đồng thời** liên tục trong 30 phút với tỷ lệ lỗi HTTP 5xx **≤ 0,5%**, **0** bản ghi mất mát và **0** phân bổ trùng giờ công. |
 
 ### 3.4. Logical Database Requirements (Yêu cầu cơ sở dữ liệu logic)
@@ -288,11 +288,11 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 
 * **Ràng buộc bắt buộc từ định hướng đề bài / phạm vi:**
   * **DC-01:** Ưu tiên tích hợp dịch vụ **VNPT SmartReader** cho bài toán OCR và trích xuất tài liệu.
-  * **DC-02:** Ưu tiên tích hợp dịch vụ **VNPT SmartBot** cho hiểu ngôn ngữ tự nhiên, trích xuất cấu trúc và tạo bản nháp trong phạm vi API được cung cấp.
+  * **DC-02:** Ưu tiên tích hợp dịch vụ **VNPT SmartBot** cho hiểu ngôn ngữ tự nhiên, trích xuất cấu trúc và tạo bản nháp trong phạm vi API được cung cấp. Nếu SmartBot không hỗ trợ đầu ra có cấu trúc, dùng LLM thay thế qua lớp adapter.
   * **DC-12:** Không yêu cầu huấn luyện mô hình nền tảng tùy chỉnh (custom model training) trong phạm vi MVP.
 * **Định hướng công nghệ & kiến trúc đề xuất *(có thể điều chỉnh ở tài liệu thiết kế kiến trúc)*:**
-  * **DC-03 – DC-08:** Embedding đa ngữ (vd. BGE-M3), gom cụm ngữ nghĩa (Cosine Similarity / Scikit-learn), Rule Engine xác định (Python), bộ giải tối ưu (OR-Tools CP-SAT), cơ sở dữ liệu quan hệ kết hợp tìm kiếm vector (PostgreSQL + pgvector) và kiến trúc RAG.
-  * **DC-09 – DC-11, DC-13 – DC-14:** Frontend (React/TypeScript/Tailwind CSS), Backend (Python/FastAPI), kiến trúc Modular Monolith cho MVP, hàng đợi xử lý nền (background worker) cho tác vụ AI dài và lớp adapter tách biệt nhà cung cấp AI.
+  * **DC-03 – DC-08:** Embedding đa ngữ (vd. BGE-M3), gom cụm ngữ nghĩa (Cosine Similarity / Scikit-learn), Rule Engine xác định (Node.js/TypeScript, nơi duy nhất kết luận trạng thái đáp ứng), bộ giải tối ưu (OR-Tools CP-SAT), cơ sở dữ liệu quan hệ kết hợp tìm kiếm vector (PostgreSQL + pgvector) và kiến trúc RAG.
+  * **DC-09 – DC-11, DC-13 – DC-14:** Frontend (React/TypeScript/Tailwind CSS), Backend nghiệp vụ (Node.js/TypeScript) kết hợp worker AI/tối ưu (Python) qua gRPC (chi tiết tại SDD mục 2), kiến trúc Modular Monolith cho MVP, hàng đợi xử lý nền (background worker) cho tác vụ AI dài và lớp adapter tách biệt nhà cung cấp AI.
 
 ### 3.6. Software System Attributes (Thuộc tính chất lượng hệ thống — 38 NFR)
 
@@ -308,6 +308,8 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | NFR-45 | Interoperability | Trao đổi dữ liệu chuẩn hóa qua tệp tin và API. | **100%** tệp xuất (`XLSX`, `CSV` chuẩn **UTF-8 BOM**, `DOCX`, `PDF`) mở đúng cấu trúc/tiếng Việt trên Excel & Word; **100%** API endpoint có tài liệu schema chuẩn OpenAPI 3.0. |
 
 #### 3.6.2. Độ chính xác AI & tính đúng đắn tối ưu (`NFR-11`–`16`, `41`, `43`)
+
+> Các ngưỡng dưới đây là **mục tiêu**. MVP báo cáo số mẫu, tử số/mẫu số và khoảng tin cậy 95%; không tuyên bố đạt ngưỡng khi cỡ mẫu chưa đủ. Ví dụ: 0 lỗi trên 100 mẫu chỉ cho cận trên 95% khoảng 3%; để chứng minh FPR ≤ 1% cần khoảng 300 mẫu không lỗi.
 
 | ID | Thuộc tính chất lượng | Yêu cầu phi chức năng | Ngưỡng đo / Tiêu chí chấp nhận |
 |---|---|---|---|
