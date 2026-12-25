@@ -1591,6 +1591,57 @@
           "description",
           "suggested_fix"
         ]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "description": "Lớn hơn là mới hơn"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "UPDATED",
+              "DELETED"
+            ]
+          },
+          "entity": {
+            "type": "string",
+            "description": "Tên bảng, ví dụ `bid_case`, `requirement_review`"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "from": {},
+                "to": {}
+              }
+            }
+          }
+        },
+        "required": [
+          "seq",
+          "occurred_at",
+          "actor",
+          "action",
+          "entity",
+          "entity_id",
+          "changes"
+        ]
       }
     },
     "parameters": {}
@@ -7418,6 +7469,126 @@
                 "example": {
                   "code": "NOT_FOUND",
                   "message": "Không tìm thấy",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai đầu vào; `details` liệt kê từng trường",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Dữ liệu đầu vào không hợp lệ",
+                  "details": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit-log": {
+      "get": {
+        "tags": [
+          "Chung"
+        ],
+        "summary": "Nhật ký: ai sửa gì, lúc nào",
+        "description": "Mới nhất đứng trước. Có cả thay đổi do hệ thống tự làm theo thao tác của người dùng, ví dụ đánh giá lại sau khi thay minh chứng. Không có thay đổi của job chạy nền.",
+        "security": [
+          {
+            "DemoUser": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Chỉ xem nhật ký của một gói, năng lực, hồ sơ..."
+            },
+            "required": false,
+            "description": "Chỉ xem nhật ký của một gói, năng lực, hồ sơ...",
+            "name": "entity_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Trang sau: `seq` nhỏ nhất của trang trước"
+            },
+            "required": false,
+            "description": "Trang sau: `seq` nhỏ nhất của trang trước",
+            "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "seq": 42,
+                      "occurred_at": "2027-01-04T09:00:00+07:00",
+                      "actor": "Người phê duyệt (minh họa)",
+                      "action": "UPDATED",
+                      "entity": "bid_case",
+                      "entity_id": "c3b44909-3656-8198-8351-fb226b1e0719",
+                      "changes": {
+                        "lifecycle_status": {
+                          "from": "DRAFT",
+                          "to": "CONDITIONAL"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuditEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa chọn người dùng",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "UNAUTHENTICATED",
+                  "message": "Chưa chọn người dùng hợp lệ",
                   "details": null
                 },
                 "schema": {

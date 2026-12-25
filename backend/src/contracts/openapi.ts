@@ -1,6 +1,7 @@
 import { OpenApiGeneratorV31, OpenAPIRegistry, type ResponseConfig } from '@asteasolutions/zod-to-openapi';
 import type { z } from 'zod';
 import type { RoleCode } from '../modules/auth/middleware.ts';
+import { AuditEntry, AuditQuery } from './audit.ts';
 import * as expand from './bidexpand.ts';
 import * as scale from './bidscale.ts';
 import * as win from './bidwin.ts';
@@ -13,10 +14,11 @@ interface Endpoint {
   method: 'get' | 'post' | 'patch';
   /** Tham số trong đường dẫn luôn là `{id}` kiểu UUID. */
   path: string;
-  tag: 'BidExpand' | 'BidScale' | 'BidWin';
+  tag: 'BidExpand' | 'BidScale' | 'BidWin' | 'Chung';
   summary: string;
   description?: string;
   role?: RoleCode;
+  query?: z.ZodObject;
   /** `form`: gửi multipart/form-data thay vì JSON. */
   body?: { schema: z.ZodType; example: unknown; form?: boolean };
   /** Không có: trả file XLSX. */
@@ -406,6 +408,18 @@ export const endpoints: Endpoint[] = [
     tag: 'BidWin',
     summary: 'Xuất bảng đáp ứng',
   },
+
+  // ------------------------------------------------------------ Chung
+  {
+    method: 'get',
+    path: '/audit-log',
+    tag: 'Chung',
+    summary: 'Nhật ký: ai sửa gì, lúc nào',
+    description:
+      'Mới nhất đứng trước. Có cả thay đổi do hệ thống tự làm theo thao tác của người dùng, ví dụ đánh giá lại sau khi thay minh chứng. Không có thay đổi của job chạy nền.',
+    query: AuditQuery,
+    response: { schema: list(AuditEntry), example: { items: ex.auditEntries } },
+  },
 ];
 
 function errorResponse(description: string, code: string, message: string): ResponseConfig {
@@ -439,7 +453,7 @@ function responsesOf(e: Endpoint): Record<string, ResponseConfig> {
     const description = all.map(([code, meaning]) => `- \`${code}\`: ${meaning}`).join('\n');
     responses[409] = errorResponse(description, ...all[0]!);
   }
-  if (e.body || e.path.includes('{id}')) {
+  if (e.body || e.query || e.path.includes('{id}')) {
     responses[422] = errorResponse('Sai đầu vào; `details` liệt kê từng trường', 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ');
   }
   if (e.worker) responses[503] = errorResponse('Worker AI không sẵn sàng hoặc quá hạn', 'WORKER_UNAVAILABLE', 'Worker AI chưa sẵn sàng');
@@ -465,6 +479,7 @@ export function buildOpenApi() {
       security: [{ [demoUser.name]: [] }],
       request: {
         ...(e.path.includes('{id}') && { params: idParams }),
+        ...(e.query && { query: e.query }),
         ...(e.body && {
           body: { required: true, content: { [e.body.form ? 'multipart/form-data' : 'application/json']: { schema: e.body.schema, example: e.body.example } } },
         }),

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { stableId } from '../lib/stable-id.ts';
+import type { AuditEntry } from './audit.ts';
 import type * as expand from './bidexpand.ts';
 import type * as scale from './bidscale.ts';
 import type * as win from './bidwin.ts';
@@ -435,3 +436,15 @@ export const approvedPackage: typeof packageVersion = {
 };
 
 export const readyPackage: typeof packageVersion = { ...approvedPackage, review_status: 'READY_FOR_SUBMISSION' };
+
+export const auditEntries: z.output<typeof AuditEntry>[] = [
+  {
+    seq: 42,
+    occurred_at: NOW,
+    actor: 'Người phê duyệt (minh họa)',
+    action: 'UPDATED',
+    entity: 'bid_case',
+    entity_id: caseId('T2'),
+    changes: { lifecycle_status: { from: 'DRAFT', to: 'CONDITIONAL' } },
+  },
+];
