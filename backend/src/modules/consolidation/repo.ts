@@ -42,8 +42,18 @@ export async function findTaskRequirements(db: Db, tenantId: string, bidCaseIds:
   return rows;
 }
 
-/** Bỏ các nhóm đang chờ của công ty để phân tích lại; nhóm đã duyệt hoặc từ chối được giữ. */
+/**
+ * Bỏ các nhóm đang chờ của công ty để phân tích lại; nhóm đã duyệt hoặc từ chối được giữ.
+ * Nhóm từng nằm trong một danh mục thì không xóa được, chỉ đóng lại để danh mục cũ còn xem được.
+ */
 export async function deleteProposed(db: Db, tenantId: string): Promise<void> {
+  const used = await db.query<{ source_cluster_id: string }>(
+    `SELECT source_cluster_id FROM shared_task s
+      WHERE tenant_id = $1 AND approval_status = 'PROPOSED' AND EXISTS (SELECT 1 FROM portfolio_task p WHERE p.task_id = s.task_id)`,
+    [tenantId],
+  );
+  for (const c of used.rows) await setClusterStatus(db, c.source_cluster_id, 'REJECTED', null);
+
   const { rows } = await db.query<{ task_id: string; source_cluster_id: string }>(
     `SELECT task_id, source_cluster_id FROM shared_task WHERE tenant_id = $1 AND approval_status = 'PROPOSED'`,
     [tenantId],

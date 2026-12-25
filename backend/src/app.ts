@@ -8,6 +8,7 @@ import { demoUserRoutes, meRoutes } from './modules/auth/routes.ts';
 import { capabilityRoutes } from './modules/capability/routes.ts';
 import { consolidationRoutes } from './modules/consolidation/routes.ts';
 import { employeeRoutes } from './modules/employee/routes.ts';
+import { portfolioRoutes } from './modules/portfolio/routes.ts';
 import { taskRoutes } from './modules/task/routes.ts';
 import { tenderRoutes } from './modules/tender/routes.ts';
 import type { WorkerClient } from './worker/client.ts';
@@ -52,6 +53,7 @@ export function createApp({ log, pool, worker, demoAuth }: AppDeps): Express {
   api.use(taskRoutes(pool));
   api.use(employeeRoutes(pool));
   api.use(consolidationRoutes(pool, worker));
+  api.use(portfolioRoutes(pool, worker));
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

@@ -82,7 +82,7 @@ export const OptimizeBody = z.object({
 export const PortfolioAssignment = z
   .object({
     assignment_id: id.nullable().meta({ description: 'null cho tới khi danh mục được duyệt' }),
-    status: z.enum(['PROPOSED', 'ASSIGNED', 'REJECTED']).nullable(),
+    status: z.enum(['PROPOSED', 'ASSIGNED', 'REJECTED', 'RELEASED']).nullable().meta({ description: 'RELEASED: danh mục đã được thay bằng phiên bản khác' }),
     row_version: z.number().int().nullable().meta({ description: 'Gửi lại khi duyệt để tránh ghi đè người khác' }),
     task_id: id,
     task_name: z.string(),
@@ -95,19 +95,26 @@ export const PortfolioAssignment = z
   })
   .meta({ id: 'PortfolioAssignment' });
 
-export const PortfolioVersion = z
+export const PortfolioSummary = z
   .object({
     portfolio_version_id: id,
     version_no: z.number().int(),
+    created_at: timestamp,
     solver_status: z
       .enum(['OPTIMAL', 'FEASIBLE', 'INFEASIBLE', 'UNKNOWN'])
       .meta({ description: 'FEASIBLE: hiện "chưa chứng minh tối ưu"' }),
-    solve_ms: z.number().int(),
     approval_status: z.enum(['PROPOSED', 'APPROVED', 'REJECTED']),
+    is_active: z.boolean().meta({ description: 'Danh mục đang áp dụng; mỗi lúc chỉ có một' }),
     use_sharing: z.boolean(),
     is_trial: z.boolean().meta({ description: 'Chạy với giờ thử nghiệm, không duyệt được' }),
-    baseline_hours: hours.meta({ description: 'Giờ nếu làm riêng các gói được chọn' }),
+    selected_count: z.number().int(),
     total_hours: hours,
+  })
+  .meta({ id: 'PortfolioSummary' });
+
+export const PortfolioVersion = PortfolioSummary.extend({
+    solve_ms: z.number().int(),
+    baseline_hours: hours.meta({ description: 'Giờ nếu làm riêng các gói được chọn' }),
     selected: z.array(z.object({ bid_case_id: id, tender_title: z.string() })),
     excluded: z.array(
       z.object({

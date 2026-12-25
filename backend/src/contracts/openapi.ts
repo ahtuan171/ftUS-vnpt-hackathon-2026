@@ -219,7 +219,8 @@ export const endpoints: Endpoint[] = [
     path: '/portfolios/optimize',
     tag: 'BidScale',
     summary: 'Tối ưu và lưu phiên bản danh mục mới',
-    description: 'INFEASIBLE và UNKNOWN vẫn trả 201, với `selected` rỗng.',
+    description:
+      'INFEASIBLE và UNKNOWN vẫn trả 201, với `selected` rỗng. Nghiệm được kiểm tra lại; sai thì trả 503 `WORKER_INVALID_RESULT` và không lưu.',
     status: 201,
     body: {
       schema: scale.OptimizeBody,
@@ -229,7 +230,15 @@ export const endpoints: Endpoint[] = [
       schema: scale.PortfolioVersion,
       examples: { chon_ca_3_goi: ex.portfolio, thu_NV4_con_23_gio: ex.trialPortfolio },
     },
+    conflicts: BID_NOT_DECIDED,
     worker: true,
+  },
+  {
+    method: 'get',
+    path: '/portfolio-versions',
+    tag: 'BidScale',
+    summary: 'Các phiên bản danh mục, mới nhất trước',
+    response: { schema: list(scale.PortfolioSummary), example: { items: [ex.portfolioSummary] } },
   },
   {
     method: 'get',

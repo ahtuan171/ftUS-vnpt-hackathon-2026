@@ -1,0 +1,201 @@
+import type { z } from 'zod';
+import type { PortfolioSummary, PortfolioVersion } from '../../contracts/bidscale.ts';
+import type { Db } from '../../db/pool.ts';
+import { sum, toHours } from '../../lib/hours.ts';
+import type { PlanEmployee, PlanTask } from './rules.ts';
+
+export type PortfolioRow = z.output<typeof PortfolioVersion>;
+
+export interface SourceTask extends PlanTask {
+  task_name: string;
+  task_kind: 'SHARED' | 'UNIQUE';
+}
+
+/**
+ * Công việc cho solver. Tắt dùng chung: mọi việc riêng. Bật: việc dùng chung đã duyệt
+ * cộng những việc riêng chưa gộp.
+ */
+export async function findSourceTasks(db: Db, tenantId: string, bidCaseIds: string[], sharing: boolean): Promise<SourceTask[]> {
+  const { rows } = await db.query<SourceTask>(
+    `SELECT t.task_id, t.task_name, t.task_kind, round(t.estimated_prep_hours * 60)::int AS work_minutes,
+            (SELECT jsonb_agg(jsonb_build_object('skill_code', s.skill_code, 'min_proficiency', ts.min_proficiency) ORDER BY s.skill_code)
+               FROM task_skill ts JOIN skill s USING (skill_id) WHERE ts.task_id = t.task_id) AS skills,
+            jsonb_agg(jsonb_build_object('bid_case_id', b.bid_case_id, 'review_minutes',
+              CASE t.task_kind WHEN 'UNIQUE' THEN 0
+                ELSE round(b.est_review_hours * 60) + round(b.est_adaptation_hours * 60) END) ORDER BY b.bid_case_id) AS uses
+       FROM task t
+       JOIN task_bid_case b USING (task_id)
+       LEFT JOIN unique_task u USING (task_id)
+       LEFT JOIN shared_task s USING (task_id)
+      WHERE t.tenant_id = $1 AND b.bid_case_id = ANY($2)
+        AND CASE t.task_kind
+              WHEN 'UNIQUE' THEN NOT $3 OR u.parent_shared_task_id IS NULL
+              ELSE $3 AND s.approval_status = 'APPROVED' AND b.applicability_status <> 'UNIQUE' END
+      GROUP BY t.task_id
+      ORDER BY t.sort_order, t.task_id`,
+    [tenantId, bidCaseIds, sharing],
+  );
+  return rows;
+}
+
+/** Tổng phút nếu làm riêng từng gói. */
+export async function baselineMinutes(db: Db, tenantId: string, bidCaseIds: string[]): Promise<number> {
+  return sum((await findSourceTasks(db, tenantId, bidCaseIds, false)).map((t) => t.work_minutes));
+}
+
+/** Khóa danh mục của công ty, tạo nếu chưa có; mọi thay đổi phiên bản đi qua khóa này. */
+export async function lockPortfolio(db: Db, tenantId: string): Promise<string> {
+  const { rows } = await db.query<{ portfolio_id: string }>(
+    `INSERT INTO bid_portfolio (tenant_id, portfolio_name) VALUES ($1, 'Danh mục chính')
+     ON CONFLICT (tenant_id) DO UPDATE SET portfolio_name = bid_portfolio.portfolio_name RETURNING portfolio_id`,
+    [tenantId],
+  );
+  return rows[0]!.portfolio_id;
+}
+
+export interface NewVersion {
+  tenantId: string;
+  solverStatus: PortfolioRow['solver_status'];
+  solveMs: number;
+  useSharing: boolean;
+  isTrial: boolean;
+  baselineMinutes: number;
+  totalMinutes: number;
+  inputHash: string;
+  bidCases: { bid_case_id: string; priority: number; selected: boolean; reason: string | null; shortages: PortfolioRow['excluded'][number]['shortages'] }[];
+  tasks: SourceTask[];
+  employees: PlanEmployee[];
+  assignments: { task_id: string; review_bid_case_id: string; employee_id: string; windows: { window_id: string; minutes: number }[] }[];
+}
+
+export async function insertVersion(db: Db, v: NewVersion): Promise<string> {
+  const portfolioId = await lockPortfolio(db, v.tenantId);
+  const inserted = await db.query<{ portfolio_version_id: string }>(
+    `INSERT INTO portfolio_version (portfolio_id, tenant_id, version_no, solver_status, solve_ms, use_sharing, is_trial,
+                                    baseline_minutes, total_minutes, input_snapshot_hash)
+     SELECT $1, $2, coalesce(max(version_no), 0) + 1, $3, $4, $5, $6, $7, $8, $9 FROM portfolio_version WHERE portfolio_id = $1
+     RETURNING portfolio_version_id`,
+    [portfolioId, v.tenantId, v.solverStatus, v.solveMs, v.useSharing, v.isTrial, v.baselineMinutes, v.totalMinutes, v.inputHash],
+  );
+  const versionId = inserted.rows[0]!.portfolio_version_id;
+
+  for (const c of v.bidCases) {
+    await db.query(
+      `INSERT INTO portfolio_tender (portfolio_version_id, bid_case_id, tenant_id, selected, priority_score, reason, exclusion_detail_json)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [versionId, c.bid_case_id, v.tenantId, c.selected, c.priority, c.reason, c.selected ? null : { shortages: c.shortages }],
+    );
+  }
+
+  const snapshotIds = new Map<string, string>();
+  for (const e of v.employees) {
+    for (const w of e.windows) {
+      const { rows } = await db.query<{ snapshot_id: string }>(
+        `INSERT INTO resource_snapshot (snapshot_id, portfolio_version_id, employee_id, tenant_id, bucket_start, bucket_end, available_minutes)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6) RETURNING snapshot_id`,
+        [versionId, e.employee_id, v.tenantId, w.start, w.end, w.available_minutes],
+      );
+      snapshotIds.set(w.window_id, rows[0]!.snapshot_id);
+    }
+  }
+
+  const selected = v.bidCases.filter((c) => c.selected).map((c) => c.bid_case_id);
+  for (const [taskId, parts] of Map.groupBy(v.assignments, (a) => a.task_id)) {
+    const task = v.tasks.find((t) => t.task_id === taskId)!;
+    const { rows } = await db.query<{ portfolio_task_id: string }>(
+      `INSERT INTO portfolio_task (portfolio_version_id, task_id, tenant_id, task_name, task_kind, skill_codes, bid_case_ids)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING portfolio_task_id`,
+      [
+        versionId, taskId, v.tenantId, task.task_name, task.task_kind, task.skills.map((s) => s.skill_code),
+        task.uses.map((u) => u.bid_case_id).filter((id) => selected.includes(id)),
+      ],
+    );
+    for (const part of parts) {
+      for (const w of part.windows) {
+        await db.query(
+          `INSERT INTO planned_allocation (portfolio_task_id, review_bid_case_id, snapshot_id, tenant_id, allocated_minutes)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [rows[0]!.portfolio_task_id, part.review_bid_case_id || null, snapshotIds.get(w.window_id), v.tenantId, w.minutes],
+        );
+      }
+    }
+  }
+  return versionId;
+}
+
+const SUMMARY = `
+  v.portfolio_version_id, v.version_no, v.solver_status, v.approval_status, v.is_active, v.use_sharing, v.is_trial,
+  v.total_minutes, v.created_at,
+  (SELECT count(*)::int FROM portfolio_tender WHERE portfolio_version_id = v.portfolio_version_id AND selected) AS selected_count`;
+
+export async function listVersions(db: Db, tenantId: string): Promise<z.output<typeof PortfolioSummary>[]> {
+  const { rows } = await db.query(
+    `SELECT ${SUMMARY} FROM portfolio_version v WHERE v.tenant_id = $1 ORDER BY v.version_no DESC`, [tenantId],
+  );
+  return rows.map(({ total_minutes, ...v }) => ({ ...v, total_hours: toHours(total_minutes) }));
+}
+
+export async function findVersion(db: Db, tenantId: string, id: string): Promise<PortfolioRow | null> {
+  const versions = await db.query(
+    `SELECT ${SUMMARY}, v.solve_ms, v.baseline_minutes FROM portfolio_version v
+      WHERE v.tenant_id = $1 AND v.portfolio_version_id = $2`,
+    [tenantId, id],
+  );
+  if (!versions.rows[0]) return null;
+  const { total_minutes, baseline_minutes, ...version } = versions.rows[0];
+
+  const cases = await db.query(
+    `SELECT p.bid_case_id, n.title_raw AS tender_title, p.selected, p.reason, p.exclusion_detail_json AS detail
+       FROM portfolio_tender p JOIN bid_case b USING (bid_case_id)
+       JOIN LATERAL (SELECT title_raw FROM notice_version WHERE tender_id = b.tender_id ORDER BY version_no DESC LIMIT 1) n ON true
+      WHERE p.portfolio_version_id = $1 ORDER BY p.priority_score DESC, n.title_raw`,
+    [id],
+  );
+  const load = await db.query(
+    `SELECT e.employee_id, e.employee_code, sum(s.available_minutes)::int AS available,
+            coalesce(sum(a.used), 0)::int AS used
+       FROM resource_snapshot s JOIN employee_resource e USING (employee_id)
+       LEFT JOIN LATERAL (SELECT sum(allocated_minutes) AS used FROM planned_allocation WHERE snapshot_id = s.snapshot_id) a ON true
+      WHERE s.portfolio_version_id = $1 GROUP BY e.employee_id ORDER BY e.employee_code`,
+    [id],
+  );
+  return {
+    ...version,
+    baseline_hours: toHours(baseline_minutes),
+    total_hours: toHours(total_minutes),
+    selected: cases.rows.filter((c) => c.selected).map(({ bid_case_id, tender_title }) => ({ bid_case_id, tender_title })),
+    excluded: cases.rows
+      .filter((c) => !c.selected)
+      .map(({ bid_case_id, tender_title, reason, detail }) => ({ bid_case_id, tender_title, reason, shortages: detail.shortages })),
+    assignments: await findAssignments(db, { versionId: id }),
+    staff_load: load.rows.map(({ available, used, ...e }) => ({
+      ...e, available_hours: toHours(available), used_hours: toHours(used),
+    })),
+  };
+}
+
+/** Phân công theo kế hoạch, kèm trạng thái duyệt nếu danh mục đã được duyệt. */
+export async function findAssignments(
+  db: Db, filter: { versionId: string } | { assignmentId: string },
+): Promise<PortfolioRow['assignments']> {
+  const byVersion = 'versionId' in filter;
+  const { rows } = await db.query(
+    `SELECT a.assignment_id, a.assignment_status AS status, a.row_version, t.task_id, t.task_name,
+            CASE WHEN p.review_bid_case_id IS NOT NULL THEN 'REVIEW' ELSE t.task_kind END AS work_kind,
+            CASE WHEN p.review_bid_case_id IS NOT NULL THEN ARRAY[p.review_bid_case_id] ELSE t.bid_case_ids END AS bid_case_ids,
+            t.skill_codes, p.employee_id, e.employee_code, p.minutes
+       FROM (SELECT x.portfolio_task_id, x.review_bid_case_id, s.employee_id, sum(x.allocated_minutes)::int AS minutes
+               FROM planned_allocation x JOIN resource_snapshot s USING (snapshot_id)
+              GROUP BY x.portfolio_task_id, x.review_bid_case_id, s.employee_id) p
+       JOIN portfolio_task t USING (portfolio_task_id)
+       JOIN task k ON k.task_id = t.task_id
+       JOIN employee_resource e ON e.employee_id = p.employee_id
+       LEFT JOIN task_execution x ON x.portfolio_task_id = p.portfolio_task_id
+                                 AND x.review_bid_case_id IS NOT DISTINCT FROM p.review_bid_case_id
+       LEFT JOIN task_assignment a ON a.execution_id = x.execution_id
+      WHERE ${byVersion ? 't.portfolio_version_id' : 'a.assignment_id'} = $1
+      ORDER BY k.sort_order, t.task_id, p.review_bid_case_id NULLS FIRST`,
+    [byVersion ? filter.versionId : filter.assignmentId],
+  );
+  return rows.map(({ minutes, ...a }) => ({ ...a, hours: toHours(minutes) }));
+}

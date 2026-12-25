@@ -247,6 +247,9 @@ export const portfolio: z.output<typeof scale.PortfolioVersion> = {
   solver_status: 'OPTIMAL',
   solve_ms: 40,
   approval_status: 'PROPOSED',
+  is_active: false,
+  created_at: NOW,
+  selected_count: 3,
   use_sharing: true,
   is_trial: false,
   baseline_hours: 90,
@@ -302,12 +305,26 @@ export const portfolio: z.output<typeof scale.PortfolioVersion> = {
   })),
 };
 
+export const portfolioSummary: z.output<typeof scale.PortfolioSummary> = {
+  portfolio_version_id: portfolio.portfolio_version_id,
+  version_no: 1,
+  created_at: NOW,
+  solver_status: 'OPTIMAL',
+  approval_status: 'PROPOSED',
+  is_active: false,
+  use_sharing: true,
+  is_trial: false,
+  selected_count: 3,
+  total_hours: 66.5,
+};
+
 /** Kịch bản 3: NV4 thử với 23 giờ. */
 export const trialPortfolio: typeof portfolio = {
   ...portfolio,
   portfolio_version_id: stableId('portfolio-version:2'),
   version_no: 2,
   is_trial: true,
+  selected_count: 2,
   baseline_hours: 60,
   total_hours: 49.33,
   selected: [caseRef('T1'), caseRef('T2')],
@@ -332,6 +349,7 @@ export const trialPortfolio: typeof portfolio = {
 export const approvedPortfolio: typeof portfolio = {
   ...portfolio,
   approval_status: 'APPROVED',
+  is_active: true,
   assignments: portfolio.assignments.map((a, i) => ({
     ...a,
     assignment_id: stableId(`assignment:${i}`),
