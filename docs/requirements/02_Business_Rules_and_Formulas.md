@@ -1,6 +1,6 @@
 # BidScale AI – Business Rules & Core Formulas
 
-> **Phiên bản:** 0.3 — Đồng bộ với `BidScale_AI_SRS_IEEE830.md` (`FR-01` – `FR-63`)
+> **Phiên bản:** 0.4 — Đồng bộ với `01_SRS.md` (`FR-01` – `FR-63`)
 >
 > **Vai trò tài liệu:** Quy định các luật nghiệp vụ và công thức tính toán độc lập với công nghệ mà backend, Rule Engine, Optimizer và giao diện người dùng phải tuân thủ (kể cả khi AI đưa ra đề xuất khác).
 
@@ -30,7 +30,7 @@
 | **BR-09** | Tất cả danh mục gói thầu (`portfolio`) được đề xuất là khả thi phải đáp ứng đầy đủ deadline, nguồn lực, ngân sách và các điều kiện cứng đã xác định. | FR-32 |
 | **BR-10** | Không được trình bày xác suất thắng giả định (do người dùng nhập để mô phỏng) như một kết quả dự đoán đã được kiểm định. | FR-33, FR-63 |
 | **BR-11** | Năng lực chuẩn bị hồ sơ dự thầu và năng lực thực hiện hợp đồng sau khi thắng thầu phải được xem xét và đánh giá tách biệt. | FR-26 |
-| **BR-25** | Khi không tìm được danh mục khả thi, hệ thống phải thông báo rõ ràng ràng buộc gây ra sự vô nghiệm; tuyệt đối không được tự ý nới lỏng điều kiện bắt buộc. | FR-32, FR-34 |
+| **BR-25** | Khi các gói người dùng đánh dấu "bắt buộc theo đuổi" không thể thực hiện cùng nhau, hệ thống phải báo rõ phần thiếu (kỹ năng, số giờ, thời điểm). Với mỗi gói bị loại, hệ thống phải nêu lý do. Tuyệt đối không tự nới lỏng điều kiện bắt buộc. | FR-32, FR-34 |
 | **BR-26** | Đề xuất phân công tự động của hệ thống chỉ có trạng thái `Proposed`; phải được `Bid Manager (A02)` kiểm tra, điều chỉnh (nếu cần) và phê duyệt mới chuyển thành `Assigned` chính thức. | FR-36, FR-37 |
 | **BR-27** | Với `shared task` liên kết nhiều gói thầu, hệ thống chỉ gán **1 người phụ trách chính** (owner) cho phần việc dùng chung để tránh trùng lặp; các tác vụ tùy chỉnh (`customization`) và kiểm duyệt (`review`) được phân công riêng theo từng gói. | FR-30, FR-37, FR-38 |
 | **BR-28** | Khi `A02` điều chỉnh tay sang một nhân sự khác không thỏa điều kiện `BR-07` (quá tải) hoặc `BR-08` (sai chuyên môn), hệ thống phải cảnh báo rõ ràng và yêu cầu ghi lý do xác nhận nếu vẫn muốn ghi đè (ngoại trừ trường hợp khóa cứng theo chính sách công ty). | FR-37, FR-58 |
@@ -105,4 +105,4 @@ $$
 | $M_i$ | Lợi nhuận đóng góp nếu thắng gói $i$ (chưa trừ chi phí chuẩn bị hồ sơ) |
 | $C(S)$ | Tổng chi phí chuẩn bị danh mục $S$ sau khi đã tính `shared tasks`, `human review` và chi phí AI |
 
-*Lưu ý:* Khi thiếu dữ liệu tài chính hoặc xác suất thắng, hệ thống mặc định chuyển sang hàm mục tiêu tối đa hóa số lượng gói thầu khả thi trong phạm vi nguồn lực và deadline.
+*Lưu ý:* Khi thiếu dữ liệu tài chính hoặc xác suất thắng, hệ thống mặc định chuyển sang hàm mục tiêu tối đa hóa số lượng gói thầu khả thi trong phạm vi nguồn lực và deadline. Khi số gói bằng nhau, chọn danh mục có tổng giờ công nhỏ hơn.
