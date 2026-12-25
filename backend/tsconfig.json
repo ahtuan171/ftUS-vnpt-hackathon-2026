@@ -1,0 +1,16 @@
+{
+  // Node 24 chạy thẳng file .ts, không cần bước build; tsc chỉ kiểm tra kiểu.
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test", "*.ts"]
+}
