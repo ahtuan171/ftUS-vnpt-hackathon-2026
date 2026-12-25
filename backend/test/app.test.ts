@@ -1,21 +1,33 @@
 import express from 'express';
 import { pino } from 'pino';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
+import { createPool } from '../src/db/pool.ts';
 import { conflict, errorHandler } from '../src/lib/errors.ts';
+import { TEST_DATABASE_URL } from './database.ts';
 
 const log = pino({ level: 'silent' });
 
 describe('app', () => {
-  const app = createApp({ log });
+  const pool = createPool(TEST_DATABASE_URL);
+  const app = createApp({ log, pool });
+  afterAll(() => pool.end());
 
   it('GET /health trả ok', async () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('GET /health trả 503 khi mất database', async () => {
+    const deadPool = createPool('postgres://x:x@127.0.0.1:1/x');
+    const res = await request(createApp({ log, pool: deadPool })).get('/health');
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('DATABASE_UNAVAILABLE');
+    await deadPool.end();
   });
 
   it('đường dẫn lạ trả 404 đúng định dạng', async () => {
@@ -71,11 +83,14 @@ describe('xử lý lỗi', () => {
 });
 
 describe('cấu hình', () => {
+  const DATABASE_URL = 'postgres://u:p@localhost:5432/bidscale';
+
   it('có giá trị mặc định', () => {
-    expect(loadConfig({})).toEqual({ PORT: 3000, LOG_LEVEL: 'info' });
+    expect(loadConfig({ DATABASE_URL })).toEqual({ DATABASE_URL, PORT: 3000, LOG_LEVEL: 'info' });
   });
 
   it('báo tên biến sai', () => {
-    expect(() => loadConfig({ PORT: 'abc' })).toThrow(/PORT/);
+    expect(() => loadConfig({ DATABASE_URL, PORT: 'abc' })).toThrow(/PORT/);
+    expect(() => loadConfig({})).toThrow(/DATABASE_URL/);
   });
 });
