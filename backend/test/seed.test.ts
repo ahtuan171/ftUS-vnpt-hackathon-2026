@@ -12,6 +12,7 @@ const TABLES = [
   'organization', 'app_user', 'role', 'membership', 'membership_role', 'employee_resource', 'skill',
   'resource_skill', 'resource_availability', 'source_system', 'tender', 'notice_version', 'document',
   'document_version', 'notice_attachment', 'evidence', 'requirement', 'requirement_source',
+  'capability', 'capability_evidence',
 ];
 
 async function counts() {
@@ -25,7 +26,8 @@ it('nạp đủ bộ mẫu và chạy lại không trùng', async () => {
   const first = await counts();
   expect(first).toMatchObject({
     organization: 1, app_user: 2, employee_resource: 5, resource_skill: 6, tender: 3,
-    notice_version: 3, document: 3, evidence: 27, requirement: 27, requirement_source: 27,
+    notice_version: 3, document: 10, evidence: 36, requirement: 27, requirement_source: 27,
+    capability: 9, capability_evidence: 9,
   });
   await seed(pool);
   expect(await counts()).toEqual(first);
@@ -69,7 +71,7 @@ it('giữ đúng ngưỡng, hạn nộp và giờ của bộ mẫu', async () =>
   });
 
   const notice = await pool.query('SELECT submission_deadline_at AS d FROM notice_version');
-  expect(notice.rows.map((r) => r.d.toISOString())).toEqual(Array(3).fill('2027-01-15T10:00:00.000Z'));
+  expect(notice.rows.map((r) => r.d)).toEqual(Array(3).fill('2027-01-15T10:00:00.000Z'));
 
   const hours = await pool.query(
     `SELECT employee_code, allocated_hours - committed_hours AS free
@@ -77,4 +79,20 @@ it('giữ đúng ngưỡng, hạn nộp và giờ của bộ mẫu', async () =>
       WHERE employee_resource.tenant_id = $1 ORDER BY employee_code`, [DEMO_TENANT_ID],
   );
   expect(hours.rows.map((r) => r.free)).toEqual([20, 20, 20, 25, 12]);
+});
+
+it('năng lực công ty trả về dạng Rule Engine so sánh được', async () => {
+  const { rows } = await pool.query(
+    'SELECT name, attributes FROM capability_summary WHERE tenant_id = $1',
+    [DEMO_TENANT_ID],
+  );
+  const attributes = Object.fromEntries(rows.map((r) => [r.attributes[0].attribute, r.attributes[0]]));
+  expect(attributes).toMatchObject({
+    ram: { value: 32, unit: 'GB' },
+    warranty: { value: 36, unit: 'tháng' },
+    annual_revenue: { value: 45, unit: 'tỷ VND' },
+    similar_contract: { value: 12, unit: 'tỷ VND' },
+    financial_report: { value: null, unit: null },
+    iso_27001: { value: null, unit: null },
+  });
 });

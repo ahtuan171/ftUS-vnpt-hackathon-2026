@@ -1,9 +1,12 @@
 import pg from 'pg';
 
-// Mặc định `pg` trả NUMERIC dạng chuỗi và DATE dạng Date theo múi giờ máy.
+// Mặc định `pg` trả NUMERIC dạng chuỗi, DATE và TIMESTAMPTZ dạng Date.
+// Ở đây trả thẳng dạng dùng trong API: số, `yyyy-mm-dd` và ISO 8601.
 // Giờ công và số tiền trong hệ thống đều nằm trong khoảng số chính xác của JavaScript.
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number);
 pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
+const parseTimestamp = pg.types.getTypeParser(pg.types.builtins.TIMESTAMPTZ) as (value: string) => Date;
+pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (value) => parseTimestamp(value).toISOString());
 
 /** Pool hoặc client đang trong transaction; `repo` nhận kiểu này để dùng được cả hai. */
 export type Db = pg.Pool | pg.PoolClient;
