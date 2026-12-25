@@ -3,6 +3,8 @@ import { pino } from 'pino';
 import request from 'supertest';
 import { expect } from 'vitest';
 import type { z } from 'zod';
+import { Assessment, BidCase } from '../src/contracts/bidexpand.ts';
+import { stableId } from '../src/lib/stable-id.ts';
 import { createApp } from '../src/app.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPool } from '../src/db/pool.ts';
@@ -65,3 +67,21 @@ export async function startApi() {
 }
 
 export type Api = Awaited<ReturnType<typeof startApi>>;
+
+const TENDER_CODES = ['T1', 'T2', 'T3'] as const;
+export type CaseIds = Record<(typeof TENDER_CODES)[number], string>;
+
+/** Theo đuổi, đánh giá và duyệt cả 3 gói mẫu: T1 là Bid, T2 và T3 là Conditional Bid. */
+export async function qualifyAll(api: Api): Promise<CaseIds> {
+  const ids = {} as CaseIds;
+  for (const [i, code] of TENDER_CODES.entries()) {
+    const body = { tender_id: stableId(`tender:${code}`), priority: 3 - i };
+    ids[code] = (await api.ok(BidCase, 'post', '/bid-cases', { body })).bid_case_id;
+    const run = await api.ok(Assessment, 'post', `/bid-cases/${ids[code]}/assessments`);
+    await api.ok(Assessment, 'post', `/assessments/${run.assessment_run_id}/decision`, {
+      as: 'approver',
+      body: { decision: run.recommendation },
+    });
+  }
+  return ids;
+}

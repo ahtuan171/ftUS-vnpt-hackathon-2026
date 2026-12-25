@@ -660,11 +660,13 @@
           },
           "estimated_prep_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "estimated_review_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "due_at": {
             "type": [
@@ -753,15 +755,18 @@
                 },
                 "allocated_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 },
                 "committed_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 },
                 "free_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 }
               },
               "required": [
@@ -817,21 +822,25 @@
           "prep_hours": {
             "type": "number",
             "minimum": 0,
+            "maximum": 999999,
             "description": "Giờ làm một lần"
           },
           "baseline_hours": {
             "type": "number",
             "minimum": 0,
+            "maximum": 999999,
             "description": "Tổng giờ nếu làm riêng từng gói"
           },
           "shared_hours": {
             "type": "number",
             "minimum": 0,
+            "maximum": 999999,
             "description": "Tổng giờ nếu dùng chung"
           },
           "saved_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "members": {
             "type": "array",
@@ -868,11 +877,13 @@
                 },
                 "adaptation_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 },
                 "review_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 }
               },
               "required": [
@@ -926,15 +937,18 @@
         "properties": {
           "baseline_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "optimized_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "saved_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "saved_percent": {
             "type": "number"
@@ -993,11 +1007,13 @@
           "baseline_hours": {
             "type": "number",
             "minimum": 0,
+            "maximum": 999999,
             "description": "Giờ nếu làm riêng các gói được chọn"
           },
           "total_hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           },
           "selected": {
             "type": "array",
@@ -1043,11 +1059,13 @@
                       },
                       "need_hours": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0,
+                        "maximum": 999999
                       },
                       "have_hours": {
                         "type": "number",
-                        "minimum": 0
+                        "minimum": 0,
+                        "maximum": 999999
                       }
                     },
                     "required": [
@@ -1086,11 +1104,13 @@
                 },
                 "available_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 },
                 "used_hours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "maximum": 999999
                 }
               },
               "required": [
@@ -1186,7 +1206,8 @@
           },
           "hours": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999
           }
         },
         "required": [
@@ -3177,11 +3198,13 @@
                 "properties": {
                   "estimated_prep_hours": {
                     "type": "number",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 999999
                   },
                   "estimated_review_hours": {
                     "type": "number",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 999999
                   }
                 }
               }
@@ -3378,11 +3401,13 @@
                   },
                   "allocated_hours": {
                     "type": "number",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 999999
                   },
                   "committed_hours": {
                     "type": "number",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 999999
                   }
                 },
                 "required": [
@@ -3944,7 +3969,8 @@
                         },
                         "available_hours": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "maximum": 999999
                         }
                       },
                       "required": [

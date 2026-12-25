@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 export const id = z.uuid();
-export const hours = z.number().nonnegative();
+/** Database giữ 2 chữ số thập phân. */
+export const hours = z.number().nonnegative().max(999_999);
 export const timestamp = z.iso.datetime({ offset: true });
 export const date = z.iso.date();
 export const list = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item) });
