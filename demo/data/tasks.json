@@ -1,0 +1,199 @@
+[
+  {
+    "id": "S1",
+    "name": "Hồ sơ pháp lý, ISO 9001",
+    "tender_ids": [
+      "T1",
+      "T2",
+      "T3"
+    ],
+    "skill": "bid",
+    "minutes": 180,
+    "review_minutes": 20,
+    "shared": true
+  },
+  {
+    "id": "S2",
+    "name": "Báo cáo tài chính 3 năm",
+    "tender_ids": [
+      "T1",
+      "T2",
+      "T3"
+    ],
+    "skill": "finance",
+    "minutes": 120,
+    "review_minutes": 20,
+    "shared": true
+  },
+  {
+    "id": "S3",
+    "name": "Hợp đồng tương tự",
+    "tender_ids": [
+      "T1",
+      "T2",
+      "T3"
+    ],
+    "skill": "bid",
+    "minutes": 240,
+    "review_minutes": 30,
+    "shared": true
+  },
+  {
+    "id": "S4",
+    "name": "Khảo sát cấu hình laptop",
+    "tender_ids": [
+      "T1",
+      "T2",
+      "T3"
+    ],
+    "skill": "tech",
+    "minutes": 240,
+    "review_minutes": 40,
+    "shared": true
+  },
+  {
+    "id": "S5",
+    "name": "Cam kết bảo hành",
+    "tender_ids": [
+      "T1",
+      "T2",
+      "T3"
+    ],
+    "skill": "tech",
+    "minutes": 120,
+    "review_minutes": 20,
+    "shared": true
+  },
+  {
+    "id": "T1-U1",
+    "name": "Phương án kỹ thuật",
+    "tender_ids": [
+      "T1"
+    ],
+    "skill": "tech",
+    "minutes": 300,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T1-U2",
+    "name": "Bảng giá",
+    "tender_ids": [
+      "T1"
+    ],
+    "skill": "finance",
+    "minutes": 120,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T1-U3",
+    "name": "Soạn và ghép hồ sơ",
+    "tender_ids": [
+      "T1"
+    ],
+    "skill": "bid",
+    "minutes": 360,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T1-U4",
+    "name": "Rà soát cuối",
+    "tender_ids": [
+      "T1"
+    ],
+    "skill": "manage",
+    "minutes": 120,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T2-U1",
+    "name": "Phương án kỹ thuật",
+    "tender_ids": [
+      "T2"
+    ],
+    "skill": "tech",
+    "minutes": 300,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T2-U2",
+    "name": "Bảng giá",
+    "tender_ids": [
+      "T2"
+    ],
+    "skill": "finance",
+    "minutes": 120,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T2-U3",
+    "name": "Soạn và ghép hồ sơ",
+    "tender_ids": [
+      "T2"
+    ],
+    "skill": "bid",
+    "minutes": 360,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T2-U4",
+    "name": "Rà soát cuối",
+    "tender_ids": [
+      "T2"
+    ],
+    "skill": "manage",
+    "minutes": 120,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T3-U1",
+    "name": "Phương án kỹ thuật",
+    "tender_ids": [
+      "T3"
+    ],
+    "skill": "tech",
+    "minutes": 300,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T3-U2",
+    "name": "Bảng giá",
+    "tender_ids": [
+      "T3"
+    ],
+    "skill": "finance",
+    "minutes": 120,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T3-U3",
+    "name": "Soạn và ghép hồ sơ",
+    "tender_ids": [
+      "T3"
+    ],
+    "skill": "bid",
+    "minutes": 360,
+    "review_minutes": 0,
+    "shared": false
+  },
+  {
+    "id": "T3-U4",
+    "name": "Rà soát cuối",
+    "tender_ids": [
+      "T3"
+    ],
+    "skill": "manage",
+    "minutes": 120,
+    "review_minutes": 0,
+    "shared": false
+  }
+]

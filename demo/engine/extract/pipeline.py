@@ -1,0 +1,64 @@
+"""PDF -> văn bản từng trang -> provider -> kiểm tra trích dẫn -> requirements.json.
+
+Chạy trước cho 1 HSMT (in ra màn hình để soát tay, không ghi đè demo/data):
+    uv run python -m engine.extract.pipeline HSMT_T1.pdf --tender T1
+"""
+
+import argparse
+import json
+from pathlib import Path
+from typing import BinaryIO
+
+from pypdf import PdfReader
+
+from .provider import Provider, get_provider
+
+FIELDS = ("text", "type", "attribute", "operator", "value", "unit", "mandatory", "page", "quote")
+OPERATORS = {"gte", "lte", "eq", "exists"}
+
+
+def read_pages(source: BinaryIO | Path) -> list[str]:
+    pages = [page.extract_text() or "" for page in PdfReader(source).pages]
+    if not any(p.strip() for p in pages):
+        raise ValueError("PDF không có lớp văn bản (bản scan), cần OCR trước")
+    return pages
+
+
+def _normalize(text: str) -> str:
+    return " ".join(text.split())
+
+
+def quote_in_page(quote: str, page: int | None, pages: list[str]) -> bool:
+    """Trích dẫn phải có thật trên đúng trang; chỉ bỏ qua khác biệt khoảng trắng."""
+    if not quote or not isinstance(page, int) or not 1 <= page <= len(pages):
+        return False
+    return _normalize(quote) in _normalize(pages[page - 1])
+
+
+def extract(pages: list[str], tender_id: str, document: str, provider: Provider) -> list[dict]:
+    rows = []
+    for n, draft in enumerate(provider.extract_requirements(pages), 1):
+        row = {"id": f"{tender_id}-X{n:02}", "tender_id": tender_id, "document": document}
+        row |= {f: draft.get(f) for f in FIELDS}
+        missing_value = row["operator"] != "exists" and row["value"] is None
+        row["needs_review"] = (
+            missing_value
+            or row["operator"] not in OPERATORS
+            or not isinstance(row["mandatory"], bool)
+            or not quote_in_page(row["quote"], row["page"], pages)
+        )
+        # Không rõ có bắt buộc hay không thì coi là bắt buộc, để không bỏ sót điều kiện loại.
+        row["mandatory"] = row["mandatory"] if isinstance(row["mandatory"], bool) else True
+        if row["operator"] not in OPERATORS:
+            row["operator"], row["value"] = "eq", None  # luật sẽ kết luận "Không so sánh được"
+        rows.append(row)
+    return rows
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("pdf", type=Path)
+    parser.add_argument("--tender", required=True)
+    args = parser.parse_args()
+    result = extract(read_pages(args.pdf), args.tender, args.pdf.name, get_provider())
+    print(json.dumps(result, ensure_ascii=False, indent=2))

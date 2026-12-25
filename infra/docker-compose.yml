@@ -1,0 +1,27 @@
+# Hạ tầng cho Round 2. Demo 26/12 không dùng file này.
+# Chạy từ gốc repo: docker compose --env-file .env -f infra/docker-compose.yml up -d
+name: bidscale
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: bidscale
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d bidscale"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:6379:6379"]
+
+  # TODO(A): thêm MinIO (hoặc kho S3 khác) và chốt image khi làm task 2.
+
+volumes:
+  postgres:

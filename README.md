@@ -2,6 +2,14 @@
 
 **BidScale AI** — Scale opportunities, not headcount. (VNPT Hackathon 2026, Track 1)
 
+## Mã nguồn
+
+| Thư mục | Nội dung |
+|---|---|
+| [demo/](demo/) | **App demo cho bài nộp 26/12**, chạy bằng `make setup` rồi `make dev` |
+| [slides/](slides/) | Nội dung slide, ảnh và phụ đề video |
+| `backend/`, `ai-worker/`, `frontend/`, `proto/`, `infra/` | Khung cho Round 2, chưa có code |
+
 ## Tài liệu
 
 | Thư mục / file | Nội dung |

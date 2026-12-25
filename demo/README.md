@@ -1,0 +1,33 @@
+# Demo BidScale AI
+
+Bản demo cho video nộp ngày 26/12. Tính năng và tiêu chí nghiệm thu: [DEMO_FEATURES.md](../docs/demo/DEMO_FEATURES.md).
+
+## Chạy
+
+Cần `uv`, Node.js và `make`.
+
+```bash
+make setup   # lần đầu
+make dev     # phát triển: http://localhost:5173
+make start   # quay video: http://localhost:8000
+make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
+```
+
+## Ai giữ phần nào
+
+| Thư mục | Người | Nội dung |
+|---|---|---|
+| `app/server/` | A | API, trạng thái trong bộ nhớ, xuất XLSX |
+| `app/web/` | A | Giao diện React, 4 tab |
+| `engine/rules.py` | B | Luật Đạt / Chưa đạt / Chưa xác minh, danh sách lỗi |
+| `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
+| `engine/extract/` | B | Đọc PDF, gọi AI, kiểm tra trích dẫn |
+| `data/` | B | Dữ liệu demo |
+
+## Còn phải làm
+
+- **B:** viết provider trích xuất trong `engine/extract/provider.py`. Hiện nút "Tải HSMT" báo chưa có quyền API.
+- **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
+- **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
+
+Sửa file trong `data/` xong thì bấm "Đặt lại" trên giao diện để nạp lại.
