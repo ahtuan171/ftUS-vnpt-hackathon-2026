@@ -1,0 +1,290 @@
+syntax = "proto3";
+package bidscale.aiworker.v1;
+
+// Hợp đồng giữa backend Node.js (A) và worker Python (B).
+// - Worker không giữ trạng thái và không ghi database. Mã (id) do backend cấp, worker trả lại nguyên văn.
+// - Worker chỉ đề xuất. Trạng thái Đạt/Chưa đạt do Rule Engine ở backend kết luận.
+// - Thời lượng là số phút nguyên; thời điểm là chuỗi ISO 8601 có múi giờ.
+// - Đầu vào sai trả INVALID_ARGUMENT; nhà cung cấp AI lỗi tạm thời trả UNAVAILABLE.
+service AIWorkerService {
+  // Bóc tách yêu cầu từ HSMT, mỗi yêu cầu kèm trang và câu gốc.
+  rpc ExtractRequirements(ExtractRequirementsRequest) returns (ExtractRequirementsResponse);
+  // Tìm năng lực có thể đáp ứng từng yêu cầu.
+  rpc MatchCapabilities(MatchCapabilitiesRequest) returns (MatchCapabilitiesResponse);
+  // Gom yêu cầu giống nhau giữa các gói.
+  rpc ClusterRequirements(ClusterRequirementsRequest) returns (ClusterRequirementsResponse);
+  // Chọn danh mục gói và người phụ trách bằng CP-SAT.
+  rpc OptimizePortfolio(OptimizePortfolioRequest) returns (OptimizePortfolioResponse);
+}
+
+// ---------------------------------------------------------------- Dùng chung
+
+message JobMetadata {
+  string request_id = 1; // Ghi vào log để dò lỗi giữa hai bên
+  string tenant_id = 2;
+  string idempotency_key = 3; // Trống nếu lời gọi không cần chống chạy trùng
+}
+
+message AIUsageMetrics {
+  string provider = 1;
+  string model_version = 2;
+  string prompt_version = 3;
+  int32 input_tokens = 4;
+  int32 output_tokens = 5;
+  int32 latency_ms = 6;
+  double estimated_cost_usd = 7;
+}
+
+enum RequirementCategory {
+  REQUIREMENT_CATEGORY_UNSPECIFIED = 0;
+  REQUIREMENT_CATEGORY_LEGAL = 1;
+  REQUIREMENT_CATEGORY_CERTIFICATE = 2;
+  REQUIREMENT_CATEGORY_FINANCIAL = 3;
+  REQUIREMENT_CATEGORY_EXPERIENCE = 4;
+  REQUIREMENT_CATEGORY_PERSONNEL = 5;
+  REQUIREMENT_CATEGORY_TECHNICAL = 6;
+  REQUIREMENT_CATEGORY_OTHER = 7;
+}
+
+enum MandatoryStatus {
+  MANDATORY_STATUS_UNSPECIFIED = 0; // Không rõ; backend coi như bắt buộc cho tới khi người dùng xác nhận
+  MANDATORY_STATUS_MANDATORY = 1;
+  MANDATORY_STATUS_SCORED = 2;
+  MANDATORY_STATUS_INFORMATIONAL = 3;
+}
+
+enum ConstraintOperator {
+  CONSTRAINT_OPERATOR_UNSPECIFIED = 0;
+  CONSTRAINT_OPERATOR_EXISTS = 1; // Chỉ cần có, không so giá trị
+  CONSTRAINT_OPERATOR_GTE = 2;
+  CONSTRAINT_OPERATOR_LTE = 3;
+  CONSTRAINT_OPERATOR_EQ = 4;
+}
+
+// Ví dụ "RAM tối thiểu 16 GB": attribute "ram", GTE, 16, "GB".
+message Constraint {
+  string attribute = 1; // Mã trong proto/README.md; trống nếu không có mã phù hợp
+  ConstraintOperator operator = 2;
+  optional double value = 3; // Không đọc được thì bỏ trống, không gửi 0
+  string unit = 4;
+}
+
+message Requirement {
+  string requirement_id = 1;
+  string text = 2;
+  RequirementCategory category = 3;
+  Constraint constraint = 4;
+}
+
+// ---------------------------------------------------------------- ExtractRequirements
+
+message PageText {
+  int32 page_no = 1; // Từ 1, theo thứ tự trang trong file PDF
+  string text = 2;
+}
+
+message PageTexts {
+  repeated PageText pages = 1;
+}
+
+message ExtractRequirementsRequest {
+  JobMetadata meta = 1;
+  oneof source {
+    bytes pdf = 2; // Tối đa 50 MB
+    PageTexts page_texts = 3;
+  }
+}
+
+// Theo điểm PDF, gốc ở góc trên trái.
+message BoundingBox {
+  double x1 = 1;
+  double y1 = 2;
+  double x2 = 3;
+  double y2 = 4;
+}
+
+message RequirementDraft {
+  string text = 1;
+  RequirementCategory category = 2;
+  MandatoryStatus mandatory_status = 3;
+  Constraint constraint = 4;
+  int32 page_no = 5;
+  string source_quote = 6; // Nguyên văn trên đúng trang page_no
+  BoundingBox bbox = 7; // Bỏ trống nếu không có tọa độ
+  bool needs_review = 8; // Bắt buộc true khi câu gốc không khớp trang, hoặc thiếu giá trị/đơn vị
+}
+
+message ExtractRequirementsResponse {
+  repeated RequirementDraft requirements = 1;
+  optional string submission_deadline = 2; // Bỏ trống nếu không tìm thấy hạn nộp
+  int32 page_count = 3;
+  AIUsageMetrics usage = 4;
+}
+
+// ---------------------------------------------------------------- MatchCapabilities
+
+message CapabilityAttribute {
+  string attribute = 1; // Cùng bộ mã với Constraint.attribute
+  optional double value = 2;
+  string unit = 3;
+}
+
+message Capability {
+  string capability_id = 1;
+  string name = 2;
+  string description = 3;
+  repeated CapabilityAttribute attributes = 4;
+}
+
+message MatchCapabilitiesRequest {
+  JobMetadata meta = 1;
+  repeated Requirement requirements = 2;
+  repeated Capability capabilities = 3;
+  int32 max_candidates = 4; // Số ứng viên tối đa cho mỗi yêu cầu
+}
+
+// Không có trường trạng thái: worker không kết luận Đạt hay Chưa đạt.
+message MatchCandidate {
+  string requirement_id = 1;
+  string capability_id = 2;
+  double score = 3; // 0 đến 1
+  string reason = 4;
+}
+
+message MatchCapabilitiesResponse {
+  repeated MatchCandidate candidates = 1;
+  AIUsageMetrics usage = 2;
+}
+
+// ---------------------------------------------------------------- ClusterRequirements
+
+message ClusterItem {
+  string item_id = 1; // Mã dòng đánh giá, duy nhất trong yêu cầu gọi
+  string bid_case_id = 2;
+  Requirement requirement = 3;
+}
+
+message ClusterRequirementsRequest {
+  JobMetadata meta = 1;
+  repeated ClusterItem items = 2;
+  double min_similarity = 3; // 0 đến 1
+}
+
+message ClusterMember {
+  string item_id = 1;
+  double similarity = 2; // 0 đến 1
+}
+
+// Chỉ trả nhóm có yêu cầu từ ít nhất 2 gói. Mỗi item nằm trong tối đa một nhóm.
+message RequirementCluster {
+  string label = 1;
+  string reason = 2;
+  repeated ClusterMember members = 3;
+}
+
+message ClusterRequirementsResponse {
+  repeated RequirementCluster clusters = 1;
+  AIUsageMetrics usage = 2;
+}
+
+// ---------------------------------------------------------------- OptimizePortfolio
+
+message BidCase {
+  string bid_case_id = 1;
+  string deadline = 2;
+  int32 priority = 3; // Lớn hơn thì ưu tiên hơn khi hai phương án ngang nhau
+  bool mandatory = 4; // Bắt buộc có trong danh mục
+}
+
+message SkillRequirement {
+  string skill_code = 1;
+  int32 min_proficiency = 2; // 1 đến 5
+}
+
+message TaskUse {
+  string bid_case_id = 1;
+  // Phút điều chỉnh và kiểm tra riêng cho gói này. Luôn 0 với việc riêng.
+  // CHỈ tính khi có từ 2 gói được chọn cùng dùng việc này.
+  int32 review_minutes = 2;
+}
+
+// Việc riêng có 1 phần tử trong uses; việc dùng chung có từ 2.
+message Task {
+  string task_id = 1;
+  int32 work_minutes = 2; // Tính một lần nếu có ít nhất một gói trong uses được chọn
+  repeated SkillRequirement skills = 3; // Một người phải có đủ mọi kỹ năng
+  repeated TaskUse uses = 4;
+}
+
+// Backend cắt sẵn các khoảng tại từng hạn nộp, nên khoảng nào cũng nằm hẳn trước hoặc sau một hạn.
+message AvailabilityWindow {
+  string window_id = 1;
+  string start = 2;
+  string end = 3;
+  int32 available_minutes = 4;
+}
+
+message EmployeeSkill {
+  string skill_code = 1;
+  int32 proficiency = 2; // 1 đến 5
+}
+
+message Employee {
+  string employee_id = 1;
+  repeated EmployeeSkill skills = 2;
+  repeated AvailabilityWindow windows = 3;
+}
+
+message OptimizePortfolioRequest {
+  JobMetadata meta = 1;
+  repeated BidCase bid_cases = 2;
+  repeated Task tasks = 3; // Tắt dùng chung thì backend chỉ gửi việc riêng
+  repeated Employee employees = 4;
+  int32 time_limit_seconds = 5; // Thời gian giải; backend chờ tổng cộng 12 giây
+}
+
+enum SolverStatus {
+  SOLVER_STATUS_UNSPECIFIED = 0;
+  SOLVER_STATUS_OPTIMAL = 1;
+  SOLVER_STATUS_FEASIBLE = 2; // Có nghiệm nhưng chưa chứng minh tối ưu
+  SOLVER_STATUS_INFEASIBLE = 3; // Chỉ xảy ra khi có gói bắt buộc không làm kịp
+  SOLVER_STATUS_UNKNOWN = 4; // Hết giờ mà chưa có nghiệm
+}
+
+message WindowMinutes {
+  string window_id = 1;
+  int32 minutes = 2;
+}
+
+// Mỗi phần việc có đúng một người phụ trách, được chia ra nhiều khoảng thời gian.
+// Chỉ dùng khoảng kết thúc không muộn hơn hạn nộp của mọi gói được chọn đang dùng phần việc đó.
+message Assignment {
+  string task_id = 1;
+  string review_bid_case_id = 2; // Trống: phần làm chính. Có mã: phần kiểm tra riêng cho gói đó
+  string employee_id = 3;
+  repeated WindowMinutes windows = 4;
+}
+
+message SkillShortage {
+  string skill_code = 1;
+  int32 need_minutes = 2;
+  int32 have_minutes = 3;
+}
+
+message ExcludedBidCase {
+  string bid_case_id = 1;
+  // Kỹ năng thiếu giờ nếu cộng thêm gói này vào danh mục đã chọn, thiếu nhiều nhất đứng trước.
+  repeated SkillShortage shortages = 2;
+  string reason = 3;
+}
+
+// Mục tiêu theo thứ tự: nhiều gói nhất, ít phút nhất, rồi tổng priority lớn nhất.
+// INFEASIBLE và UNKNOWN: selected và assignments để trống.
+message OptimizePortfolioResponse {
+  SolverStatus status = 1;
+  repeated string selected_bid_case_ids = 2;
+  repeated ExcludedBidCase excluded = 3; // Khi INFEASIBLE: các gói bắt buộc không làm kịp
+  repeated Assignment assignments = 4;
+  int32 total_minutes = 5;
+  int32 solve_ms = 6;
+}

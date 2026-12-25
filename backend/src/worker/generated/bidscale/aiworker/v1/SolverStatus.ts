@@ -1,0 +1,23 @@
+// Original file: ../proto/ai_worker.proto
+
+export const SolverStatus = {
+  SOLVER_STATUS_UNSPECIFIED: 'SOLVER_STATUS_UNSPECIFIED',
+  SOLVER_STATUS_OPTIMAL: 'SOLVER_STATUS_OPTIMAL',
+  SOLVER_STATUS_FEASIBLE: 'SOLVER_STATUS_FEASIBLE',
+  SOLVER_STATUS_INFEASIBLE: 'SOLVER_STATUS_INFEASIBLE',
+  SOLVER_STATUS_UNKNOWN: 'SOLVER_STATUS_UNKNOWN',
+} as const;
+
+export type SolverStatus =
+  | 'SOLVER_STATUS_UNSPECIFIED'
+  | 0
+  | 'SOLVER_STATUS_OPTIMAL'
+  | 1
+  | 'SOLVER_STATUS_FEASIBLE'
+  | 2
+  | 'SOLVER_STATUS_INFEASIBLE'
+  | 3
+  | 'SOLVER_STATUS_UNKNOWN'
+  | 4
+
+export type SolverStatus__Output = typeof SolverStatus[keyof typeof SolverStatus]

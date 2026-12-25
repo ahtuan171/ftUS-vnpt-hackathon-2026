@@ -1,0 +1,23 @@
+// Original file: ../proto/ai_worker.proto
+
+export const ConstraintOperator = {
+  CONSTRAINT_OPERATOR_UNSPECIFIED: 'CONSTRAINT_OPERATOR_UNSPECIFIED',
+  CONSTRAINT_OPERATOR_EXISTS: 'CONSTRAINT_OPERATOR_EXISTS',
+  CONSTRAINT_OPERATOR_GTE: 'CONSTRAINT_OPERATOR_GTE',
+  CONSTRAINT_OPERATOR_LTE: 'CONSTRAINT_OPERATOR_LTE',
+  CONSTRAINT_OPERATOR_EQ: 'CONSTRAINT_OPERATOR_EQ',
+} as const;
+
+export type ConstraintOperator =
+  | 'CONSTRAINT_OPERATOR_UNSPECIFIED'
+  | 0
+  | 'CONSTRAINT_OPERATOR_EXISTS'
+  | 1
+  | 'CONSTRAINT_OPERATOR_GTE'
+  | 2
+  | 'CONSTRAINT_OPERATOR_LTE'
+  | 3
+  | 'CONSTRAINT_OPERATOR_EQ'
+  | 4
+
+export type ConstraintOperator__Output = typeof ConstraintOperator[keyof typeof ConstraintOperator]
