@@ -4,6 +4,8 @@ Không dùng model nhận dạng nhỏ của PaddleOCR (PP-OCRv5/v6): bộ ký t
 tiếng Việt, "tối thiểu" thành "ti thiu" mà độ tin cậy vẫn cao.
 """
 
+import html
+import re
 from functools import lru_cache
 from io import BytesIO
 from threading import Lock
@@ -58,11 +60,19 @@ def _engine():
     )
 
 
+def plain_text(markdown: str) -> str:
+    """Bỏ thẻ HTML và dấu tiêu đề; mỗi hàng của bảng thành một dòng "a | b | c" để trích dẫn được."""
+    text = re.sub(r"</t[dh]>\s*<t[dh]\b[^>]*>", " | ", markdown)
+    text = re.sub(r"</tr>", "\n", text)
+    text = re.sub(r"</?[a-zA-Z][^>]*>", "", text)
+    return html.unescape(re.sub(r"^#+ +", "", text, flags=re.M)).strip()
+
+
 def recognize(image: Image.Image) -> str:
     import numpy as np
 
     result = next(iter(_engine().predict(np.asarray(image)[:, :, ::-1])))  # PaddleOCR nhận BGR
-    return result.markdown["markdown_texts"]
+    return plain_text(result.markdown["markdown_texts"])
 
 
 def fill_scanned_pages(pdf: bytes, texts: list[str]) -> list[str]:

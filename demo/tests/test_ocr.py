@@ -103,3 +103,11 @@ def test_missing_paddleocr_names_the_page(monkeypatch):
     response = TestClient(app).post("/api/tenders/T1/extract", files=file)
     assert response.status_code == 422
     assert "trang 2 là bản scan" in response.json()["detail"]
+
+
+def test_ocr_tables_become_quotable_lines():
+    markdown = (
+        "## Yêu cầu kỹ thuật\n\nĐộ trễ < 5 ms, R&amp;D\n\n<table border=1><tr><td style='a'>STT</td><td>Yêu cầu</td></tr>"
+        "<tr><td>1</td><td>≥ 16 GB</td></tr></table>"
+    )
+    assert ocr.plain_text(markdown) == "Yêu cầu kỹ thuật\n\nĐộ trễ < 5 ms, R&D\n\nSTT | Yêu cầu\n1 | ≥ 16 GB"
