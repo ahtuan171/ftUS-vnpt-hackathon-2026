@@ -1,58 +1,66 @@
-import { nextAction, nextStep, stepHref, stepNo, byDeadline } from "../steps";
-import type { Opportunity } from "../decision";
 import { api } from "../api";
+import { byDeadline, nextAction, nextStep, stepHref, STEPS, stepStates, tenderHref } from "../steps";
+import { daysLeft } from "../decision";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Deadline, hours, Icon, PageHead, useLoad, Reasons, RecBadge } from "../ui";
+import { dmy, hours, hue, Icon, QualificationBadge, Tid, useLoad } from "../ui";
+import { Sheets } from "../Sheets";
+import { DemoStages, ImpactDetails } from "./Impact";
 
 const T = TEXT.todo;
+interface Item { ids: string[]; title: string; note: string; button: string; href: string }
 
-function Item({ o }: { o: Opportunity }) {
-  const { tender: t } = o;
-  const action = nextAction(o, hours);
-  const done = nextStep(o) === null;
-  return (
-    <li className="panel queue-item">
-      <div>
-        <p className="muted small"><span className="id">{t.id}</span> {t.name}</p>
-        <h2>{action.text}</h2>
-        <p className="meta"><span className="muted">{done ? T.finished : T.step(stepNo(action.step), TEXT.steps.name[action.step])}</span><Deadline o={o} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}</p>
-        {o.rows.length > 0 && <details><summary>{TEXT.why.title}</summary><RecBadge value={o.recommendation} /><Reasons o={o} /></details>}
-      </div>
-      <a className={done ? "button" : "button primary"} href={done ? `#/bid/${t.id}` : stepHref(action.step, t.id)}>{action.button}<Icon name="arrow" /></a>
-    </li>
-  );
-}
-
-/** Việc không thuộc riêng gói nào: việc chung nhiều gói đang chờ, và hồ sơ còn mục chặn. */
-function Team() {
+/** Tổng quan: một việc nên làm ngay, các việc còn lại, rồi tới số liệu. */
+export default function Todo({ showImpact }: { showImpact: boolean }) {
   const { opportunities } = useWorkspace();
-  const list = [...(useLoad(api.next, [opportunities]).data ?? [])].sort((a, b) => b.tender_ids.length - a.tender_ids.length);
-  if (list.length === 0) return null;
-  return (
-    <section className="panel"><h2 className="panel-title">{T.team}</h2><p className="pad muted small">{T.teamNote}</p>
-      <ul className="feed">{list.map((n) => (
-        <li key={n.title}><div><b>{n.title}</b> {n.tender_ids.map((t) => <span key={t} className="id">{t}</span>)}<p className="muted small">{n.detail}</p></div>
-          <a className="button" href={n.kind === "bid" ? `#/bid/${n.tender_ids[0]}/check` : "#/portfolio/work"}>{n.kind === "bid" ? T.openBid : T.openWork}<Icon name="arrow" /></a></li>))}</ul></section>
-  );
-}
+  const analysis = useLoad(api.analysis, [opportunities]).data;
+  const team = useLoad(api.next, [opportunities]).data ?? [];
+  const work = useLoad(api.work, [opportunities]).data;
+  const m = useLoad(api.metrics, [opportunities]).data;
+  const waiting = analysis?.groups.filter((g) => !g.problem && (g.status === "READY" || g.status === "STALE")) ?? [];
+  const qualified = opportunities.filter((o) => o.qualification === "QUALIFIED");
 
-export default function Todo() {
-  const { opportunities } = useWorkspace();
-  const open = opportunities.filter((o) => nextStep(o)).sort(byDeadline);
-  const done = opportunities.filter((o) => !nextStep(o)).sort(byDeadline);
-  const waiting = useLoad(api.analysis, [opportunities]).data?.groups.filter((g) => !g.problem && (g.status === "READY" || g.status === "STALE")) ?? [];
+  const items: Item[] = opportunities.filter((o) => nextStep(o)).sort(byDeadline).map((o) => {
+    const a = nextAction(o, hours);
+    return { ids: [o.tender.id], title: a.text, note: `${o.tender.name} · ${TEXT.deadline.toLowerCase()} ${dmy(o.tender.deadline)}, ${TEXT.daysLeft(daysLeft(o.tender.deadline))}`, button: a.button, href: stepHref(a.step, o.tender.id) };
+  });
+  if (waiting.length > 0) items.push({ ids: [], title: TEXT.shared.pending(waiting.length), note: waiting.map((g) => g.name).join(", "), button: TEXT.shared.open, href: "#/portfolio/shared" });
+  else if (!work && qualified.length > 0) items.push({ ids: [], title: T.choose, note: T.chooseNote, button: TEXT.space.optimize, href: "#/portfolio/plan" });
+  items.push(...[...team].sort((a, b) => b.tender_ids.length - a.tender_ids.length).map((n) => ({
+    ids: n.tender_ids, title: n.title, note: n.detail, button: n.kind === "bid" ? T.openBid : T.openWork, href: n.kind === "bid" ? `#/bid/${n.tender_ids[0]}/check` : "#/portfolio/work" })));
+  const [first, ...rest] = items;
+  const live = analysis?.groups.filter((g) => !g.problem && g.status !== "REJECTED") ?? [];
+  const byId = [...opportunities].map((o) => o.tender.id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  // Chưa gom việc thì hình chỉ để minh họa, không có dấu đã duyệt.
+  const picture = live.length > 0 && analysis
+    ? { tenders: analysis.run.tender_ids, blocks: live.map((g) => ({ ids: g.tender_ids, on: g.status === "APPROVED" })), label: TEXT.shared.picture(live.filter((g) => g.status === "APPROVED").length, live.length) }
+    : { tenders: byId.slice(0, 3), blocks: Array.from({ length: 5 }, () => ({ ids: byId, on: true })), plain: true };
+  const card = (i: Item) => (
+    <li key={i.title + i.href}>{i.ids.length === 1 ? <Tid big id={i.ids[0]} /> : <span className="tile-id shared"><Icon name="layers" /></span>}
+      <div><b>{i.title}</b><p className="muted small">{i.ids.length > 1 && `${i.ids.join(", ")} · `}{i.note}</p></div><a className="button" href={i.href}>{i.button}</a></li>
+  );
   return (
     <>
-      <PageHead title={T.title} sub={T.sub}><a className="button outline" href="#/discover"><Icon name="search" />{T.find}</a></PageHead>
-      {open.length === 0 ? <section className="panel state small"><Icon name="ok" size={32} /><p>{T.empty}</p></section>
-        : <ul className="queue">{open.map((o) => <Item key={o.tender.id} o={o} />)}</ul>}
-      {waiting.length > 0 && (
-        <ul className="queue"><li className="panel queue-item"><div><p className="muted small">{waiting.map((g) => g.name).join(", ")}</p><h2>{TEXT.shared.pending(waiting.length)}</h2><p className="muted">{TEXT.shared.pendingNote}</p></div>
-          <a className="button primary" href="#/portfolio/shared">{TEXT.shared.open}<Icon name="arrow" /></a></li></ul>
-      )}
-      <Team />
-      {done.length > 0 && <><h2>{T.done(done.length)}</h2><ul className="queue">{done.map((o) => <Item key={o.tender.id} o={o} />)}</ul></>}
+      <section className="band home"><i /><i />
+        <div className="glass next-card">
+          <p>{T.next}</p><h1>{!first ? T.allDone : first.ids.length > 0 && first.ids.length < 4 && !first.ids.some((x) => first.title.includes(x)) ? T.about(first.ids.join(", "), first.title) : first.title}</h1><p>{first ? first.note : T.allDoneNote}</p>
+          <div className="toolbar"><a className="button primary" href={first?.href ?? "#/discover"}>{first?.button ?? T.find}<Icon name="arrow" /></a><a className="button" href="#/portfolio/shared">{T.sharedWork}</a></div>
+        </div>
+        <Sheets {...picture} />
+      </section>
+      {rest.length > 0 && <section><h2>{T.waiting(rest.length)}</h2>
+        <ul className="cards">{rest.slice(0, 4).map(card)}</ul>
+        {rest.length > 4 && <details className="plain-details"><summary>{T.others(rest.length - 4)}</summary><ul className="cards">{rest.slice(4).map(card)}</ul></details>}</section>}
+      <section><div className="line"><h2>{TEXT.following}</h2><a className="button" href="#/discover"><Icon name="search" size={16} />{T.find}</a></div>
+        <div className="scroll"><table className="clean">
+          <thead><tr>{T.cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>{[...opportunities].sort(byDeadline).map((o) => { const { tender: t } = o; const step = nextStep(o); const states = stepStates(o); return (
+            <tr key={t.id}><th scope="row"><a href={tenderHref(t.id)}><Tid id={t.id} /><span>{t.name}</span></a></th>
+              <td><div className={`step-pips c${hue(t.id)}`} aria-hidden="true">{STEPS.map((k) => <i key={k} className={states[k]} />)}</div><span className="muted small">{step ? TEXT.steps.name[step] : T.finished}</span></td>
+              <td className="nowrap">{dmy(t.deadline)}<span className="muted small block">{TEXT.daysLeft(daysLeft(t.deadline))}</span></td>
+              <td><QualificationBadge value={o.qualification} /></td></tr>); })}</tbody></table></div></section>
+      <details className="panel" open={showImpact || undefined}><summary>{TEXT.impact.title}</summary><div className="pad stack tight"><ImpactDetails m={m} /></div></details>
+      <DemoStages />
       <p className="muted small">{T.note}</p>
     </>
   );

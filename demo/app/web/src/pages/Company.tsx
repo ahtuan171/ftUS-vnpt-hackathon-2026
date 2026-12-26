@@ -3,7 +3,8 @@ import { api, type Evidence } from "../api";
 import { daysLeft, viewOf } from "../decision";
 import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, Dialog, dmy, ErrorNote, Icon, Kpi, PageHead, PdfDialog, plain, ViewBadge, type Tone } from "../ui";
+import { Tid, Badge, Dialog, dmy, ErrorNote, Icon, Kpi, PageHead, PdfDialog, plain, ViewBadge, type Tone } from "../ui";
+import { Sheet } from "../Panel";
 import AddDocument, { EvidenceForm } from "./AddDocument";
 
 const T = TEXT.company;
@@ -11,12 +12,12 @@ type State = keyof typeof T.states;
 const TONE: Record<State, Tone> = { ok: "ok", expired: "bad", early: "bad", none: "wait" };
 
 export const CompanyTabs = ({ page }: { page: "company" | "products" | "staff" | "knowledge" }) => (
-  <div className="segments start" role="group" aria-label={TEXT.nav.company}>
-    <a href="#/company" aria-current={page === "company" ? "true" : undefined}>{T.title}</a>
-    <a href="#/products" aria-current={page === "products" ? "true" : undefined}>{T.productsTitle}</a>
-    <a href="#/staff" aria-current={page === "staff" ? "true" : undefined}>{T.staffTitle}</a>
-    <a href="#/knowledge" aria-current={page === "knowledge" ? "true" : undefined}>{TEXT.knowledge.title}</a>
-  </div>
+  <nav className="segments tabs" aria-label={TEXT.nav.company}>
+    <a href="#/company" aria-current={page === "company" ? "page" : undefined}>{T.title}</a>
+    <a href="#/products" aria-current={page === "products" ? "page" : undefined}>{T.productsTitle}</a>
+    <a href="#/staff" aria-current={page === "staff" ? "page" : undefined}>{T.staffTitle}</a>
+    <a href="#/knowledge" aria-current={page === "knowledge" ? "page" : undefined}>{TEXT.knowledge.title}</a>
+  </nav>
 );
 
 export default function Company({ id }: { id?: string }) {
@@ -42,15 +43,16 @@ export default function Company({ id }: { id?: string }) {
   const gaps = rows.filter((r) => viewOf(r) === "MISSING").sort((a, b) => Number(b.requirement.mandatory) - Number(a.requirement.mandatory));
   const docs = company.evidence.filter((e) => plain(`${e.name} ${e.source}`).includes(plain(query.trim()))
     && (!type || e.type === type) && (!validity || (validity === "action" ? invalid.includes(e) : stateOf(e) === validity)));
-  // Mặc định mở tài liệu đang có vấn đề, vì đó là thứ cần xử lý.
-  const selected = docs.find((e) => e.id === picked) ?? docs.find((e) => invalid.includes(e)) ?? docs[0];
+  const selected = company.evidence.find((e) => e.id === picked);
+  // Mở từ liên kết #/company/E07 thì khi đóng phải bỏ mã khỏi đường dẫn, để bấm lại liên kết đó vẫn mở được.
+  const shut = () => { setPicked(null); if (id) location.replace("#/company"); };
   const types = [...new Set(company.evidence.map((e) => e.type))];
   const typeName = (t: string) => T.group[t] ?? T.other;
   const related = selected ? uses(selected) : [];
 
   return (
     <>
-      <PageHead title={T.title} sub={`${company.name}. ${T.sub}`}>
+      <PageHead title={TEXT.nav.company} sub={`${company.name}. ${T.sub}`}>
         <button className="primary" onClick={() => setAdding(true)}><Icon name="upload" />{T.upload}</button>
       </PageHead>
       <CompanyTabs page="company" />
@@ -96,9 +98,7 @@ export default function Company({ id }: { id?: string }) {
 
         <div className="stack">
           {selected && (
-            <section className="panel pad detail" aria-live="polite">
-              <h2>{T.detail}</h2>
-              <p><b>{selected.name}</b></p>
+            <Sheet title={selected.name} onClose={shut}>
               <dl className="facts">
                 <div><dt>{T.value}</dt><dd>{selected.value !== null ? `${selected.value} ${selected.unit ?? ""}` : "–"}</dd></div>
                 <div><dt>{T.until}</dt><dd>{selected.valid_until ? dmy(selected.valid_until) : "–"}</dd></div>
@@ -119,10 +119,10 @@ export default function Company({ id }: { id?: string }) {
               {related.length === 0 && <p className="muted">{T.notUsed}</p>}
               <ul className="related">
                 {related.map((r) => (
-                  <li key={r.requirement.id}><a href={`#/confirm/${r.requirement.tender_id}/${r.requirement.id}`}><span className="id">{r.requirement.tender_id}</span><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
+                  <li key={r.requirement.id}><a href={`#/confirm/${r.requirement.tender_id}/${r.requirement.id}`}><Tid id={r.requirement.tender_id} /><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
                 ))}
               </ul>
-            </section>
+            </Sheet>
           )}
           <section className="panel attention">
             <h2 className="panel-title">{T.gaps}</h2>
@@ -130,7 +130,7 @@ export default function Company({ id }: { id?: string }) {
             <ul>
               {gaps.map(({ requirement: r }) => (
                 <li key={r.id} className="warn">
-                  <div className="line"><span className="muted small">{r.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}, {TEXT.analysis.page(r.page).toLowerCase()}</span><span className="id">{r.tender_id}</span></div>
+                  <div className="line"><span className="muted small">{r.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}, {TEXT.analysis.page(r.page).toLowerCase()}</span><Tid id={r.tender_id} /></div>
                   <b>{r.text}</b>
                   <a className="text-link" href={`#/confirm/${r.tender_id}/${r.id}`}>{TEXT.analysis.seeEvidence}<Icon name="arrow" size={15} /></a>
                 </li>

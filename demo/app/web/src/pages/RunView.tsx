@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { api, type Run, type StageStatus } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { TenderBar } from "../StepBar";
 import { ErrorNote, Icon, type Tone } from "../ui";
 
 const T = TEXT.run;
@@ -11,7 +10,7 @@ const RUN_TONE: Record<Run["status"], Tone> = { running: "wait", done: "ok", att
 const MIN_STAGE_MS = 500; // mỗi bước chạy trong vài mili giây; giữ trên màn hình đủ lâu để đọc kịp
 
 export default function RunView({ id }: { id?: string }) {
-  const { runs, opportunities, reload } = useWorkspace();
+  const { runs, reload } = useWorkspace();
   const [run, setRun] = useState<Run | null>(runs.find((r) => r.id === id) ?? null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -43,7 +42,6 @@ export default function RunView({ id }: { id?: string }) {
   const finished = run.stages.filter((s) => s.status !== "pending").length;
   const retry = () => { setError(null); api.retry(run.id).then(() => setAttempt(attempt + 1), (e: Error) => setError(e.message)); };
 
-  const o = opportunities.find((x) => x.tender.id === run.tender_id);
   const extract = run.stages.find((s) => s.key === "extract");
   // Lỗi và điểm cần chú ý luôn hiện; các bước chạy trơn tru nằm trong phần chi tiết.
   const notable = run.stages.filter((s) => s.status === "attention" || s.status === "failed");
@@ -51,8 +49,7 @@ export default function RunView({ id }: { id?: string }) {
 
   return (
     <>
-      {o && <TenderBar o={o} viewing="upload" />}
-      <div><h1>{T.title}</h1><p className="muted">{run.files.join(", ")}</p></div>
+      <p className="muted">{T.title}: {run.files.join(", ")}</p>
       <ErrorNote message={error} />
       <section className="panel">
         <div className="line run-head" aria-live="polite">

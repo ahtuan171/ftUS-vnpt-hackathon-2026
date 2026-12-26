@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type Author, type EmailDraft, type Remedy, type Rewrite, type RewriteStyle } from "./api";
 import type { Opportunity } from "./decision";
 import { useWorkspace } from "./store";
-import type { StepKey } from "./steps";
+import { byDeadline, nextAction, nextStep, type StepKey } from "./steps";
 import { TEXT } from "./text";
-import { ErrorNote, Icon, useLoad } from "./ui";
+import { ErrorNote, hours, Icon, useLoad } from "./ui";
 import { ReusePanel, reuseKey } from "./pages/Resources";
 
 const T = TEXT.assist;
-export type AssistStep = StepKey | "bid";
+export type AssistStep = StepKey | "bid" | "general";
 
 const codeOf = (id: string) => id.split("-").at(-1)!;
 
@@ -130,10 +130,13 @@ function BidHelp({ o }: { o: Opportunity }) {
   );
 }
 
-/** Hỏi đáp về gói. Câu gợi ý đổi theo bước, hội thoại giữ nguyên khi chuyển bước. */
-function Chat({ id, prompts, requirementId }: { id: string; prompts: string[]; requirementId?: string }) {
-  const { chats, addMessage, clearChat } = useWorkspace();
+const mentioned = (text: string, ids: string[]) => ids.find((id) => new RegExp(`\\b${id}\\b`, "i").test(text));
+
+/** Hội thoại nổi. Đang ở trong một gói thì hỏi về gói đó; ở trang chung thì trả lời từ kế hoạch hoặc từ gói được nhắc tên. */
+function Chat({ o, prompts, requirementId, tools }: { o?: Opportunity; prompts: string[]; requirementId?: string; tools?: ReactNode }) {
+  const { chats, addMessage, clearChat, opportunities, hours: cap } = useWorkspace();
   const copy = useCopy();
+  const id = o?.tender.id ?? "general";
   const chat = chats[id] ?? [];
   const [text, setText] = useState("");
   const [waiting, setWaiting] = useState(false);
@@ -141,6 +144,26 @@ function Chat({ id, prompts, requirementId }: { id: string; prompts: string[]; r
   const last = useRef<HTMLDivElement>(null);
   const asked = useRef(false); // chỉ cuộn khi vừa hỏi, không cuộn lúc mở khung
   useEffect(() => { if (asked.current) last.current?.scrollIntoView({ block: "nearest" }); }, [chat.length, waiting]);
+
+  /** Ba câu về cả danh mục, tính từ đúng dữ liệu các trang đang dùng. */
+  async function overall(question: string): Promise<string | null> {
+    const G = T.general;
+    if (question === G.next) {
+      const open = opportunities.filter((x) => nextStep(x)).sort(byDeadline).map((x) => `${x.tender.id}: ${nextAction(x, hours).text}`);
+      const team = (await api.next()).map((n) => `${n.title} (${TEXT.list(n.tender_ids)}): ${n.detail}`);
+      return [...open, ...team].slice(0, 4).join("\n") || T.noNext;
+    }
+    if (question === G.fit) {
+      const { potential: p, main } = await api.overview(cap, "count");
+      return p.selected.length ? T.fit(p.selected.length, p.selected.join(", "), hours(p.optimized_minutes), main.separate.selected.length) : T.noFit;
+    }
+    if (question === G.why) {
+      const a = await api.analysis();
+      const groups = a?.groups.filter((g) => !g.problem) ?? [];
+      return a && groups.length ? T.whyShared(hours(a.totals.separate), hours(a.totals.possible), groups.map((g) => g.name).join(", ")) : T.noShared;
+    }
+    return null;
+  }
 
   async function ask(question: string, retry = false) {
     if (!question.trim() || waiting) return;
@@ -150,8 +173,14 @@ function Chat({ id, prompts, requirementId }: { id: string; prompts: string[]; r
     setError(null);
     setWaiting(true);
     try {
-      const answer = await api.ask({ tender_id: id, question: question.trim(), requirement_id: requirementId });
-      addMessage(id, { from: "bot", text: answer.lines.join("\n"), answer });
+      const own = o ? null : await overall(question.trim());
+      const about = o?.tender.id ?? mentioned(question, opportunities.map((x) => x.tender.id));
+      if (own !== null) addMessage(id, { from: "bot", text: own });
+      else if (!about) addMessage(id, { from: "bot", text: T.needId });
+      else {
+        const answer = await api.ask({ tender_id: about, question: question.trim(), requirement_id: requirementId });
+        addMessage(id, { from: "bot", text: answer.lines.join("\n"), answer, tenderId: about });
+      }
     } catch (e) {
       setError({ text: (e as Error).message, question });
     } finally {
@@ -159,37 +188,41 @@ function Chat({ id, prompts, requirementId }: { id: string; prompts: string[]; r
     }
   }
   return (
-    <section className="assist-chat" aria-label={T.chat}>
-      <div className="line"><h3>{T.chat}</h3>{chat.length > 0 && <button className="link small" onClick={() => clearChat(id)}>{T.clear}</button>}</div>
-      <p className="muted small">{T.chatNote}</p>
-      <div className="prompts">{prompts.map((p) => <button key={p} disabled={waiting} onClick={() => ask(p)}>{p}</button>)}</div>
-      {chat.length > 0 && (
-        <div className="log" role="log" aria-label={T.log}>{chat.map((m, i) => (
-          <div key={i} ref={i === chat.length - 1 ? last : undefined} className={`msg ${m.from}`}>
-            <div><span className="sr">{m.from === "user" ? T.you : T.bot}: </span>
-              {m.answer && m.answer.by !== "preset" && <span className="who" title={m.answer.note}>{T.chatBy[m.answer.by]}</span>}
-              {m.text.split("\n").map((line, n) => <p key={n}>{line}</p>)}
-              {m.answer && m.answer.sources.length > 0 && (
-                <div className="cites"><span className="muted small">{T.sources}</span>
-                  {m.answer.sources.map((s) => <a key={s.kind + s.id} href={s.kind === "requirement" ? `#/confirm/${id}/${s.id}` : `#/company/${s.id}`}><Icon name={s.kind === "requirement" ? "document" : "vault"} size={14} />{s.label}</a>)}</div>
-              )}
-              {m.from === "bot" && <button className="link small" onClick={() => copy(m.text)}>{T.copy}</button>}
+    <>
+      <div className="assist-body">
+        {tools && <details className="tools" open><summary>{T.tools}</summary><div className="stack tight">{tools}</div></details>}
+        <div className="msg bot"><div><p>{o ? T.hello(o.tender.id) : T.helloAll}</p></div></div>
+        {chat.length > 0 && (
+          <div className="log" role="log" aria-label={T.log}>{chat.map((m, i) => (
+            <div key={i} ref={i === chat.length - 1 ? last : undefined} className={`msg ${m.from}`}>
+              <div><span className="sr">{m.from === "user" ? T.you : T.bot}: </span>
+                {m.answer && m.answer.by !== "preset" && <span className="who" title={m.answer.note}>{T.chatBy[m.answer.by]}</span>}
+                {m.text.split("\n").map((line, n) => <p key={n}>{line}</p>)}
+                {m.answer && m.answer.sources.length > 0 && (
+                  <div className="cites"><span className="muted small">{T.sources}</span>
+                    {m.answer.sources.map((s) => <a key={s.kind + s.id} href={s.kind === "requirement" ? `#/confirm/${m.tenderId ?? id}/${s.id}` : `#/company/${s.id}`}><Icon name={s.kind === "requirement" ? "document" : "vault"} size={14} />{s.label}</a>)}</div>
+                )}
+                {m.from === "bot" && <button className="link small" onClick={() => copy(m.text)}>{T.copy}</button>}
+              </div>
             </div>
-          </div>
-        ))}</div>
-      )}
-      {waiting && <p className="muted by"><span className="spinner" />{T.thinking}</p>}
-      {error && <div className="line"><ErrorNote message={error.text} /><button onClick={() => ask(error.question, true)}>{TEXT.retry}</button></div>}
-      <form className="ask" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-        <textarea rows={1} maxLength={1000} placeholder={T.placeholder} aria-label={T.chat} value={text} onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(text); } }} />
-        <button className="primary" aria-label={T.send} title={T.send} disabled={!text.trim() || waiting}><Icon name="send" /></button>
-      </form>
-    </section>
+          ))}</div>
+        )}
+        {waiting && <p className="muted by"><span className="spinner" />{T.thinking}</p>}
+        {error && <div className="line"><ErrorNote message={error.text} /><button onClick={() => ask(error.question, true)}>{TEXT.retry}</button></div>}
+      </div>
+      <div className="assist-foot">
+        <div className="prompts">{prompts.map((p) => <button key={p} disabled={waiting} onClick={() => ask(p)}>{p}</button>)}{chat.length > 0 && <button className="link" onClick={() => clearChat(id)}>{T.clear}</button>}</div>
+        <form className="ask" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+          <textarea rows={1} maxLength={1000} placeholder={o ? T.placeholder : T.placeholderAll} aria-label={T.chat} value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(text); } }} />
+          <button className="primary" disabled={!text.trim() || waiting}>{T.send}</button>
+        </form>
+      </div>
+    </>
   );
 }
 
-/** Khung trợ lý đặt cạnh nội dung của bước đang làm. */
+/** Khung trợ lý nổi ở góc phải, có ở mọi trang. Công cụ của bước đang làm nằm trên cùng. */
 export default function Assist({ step, o, requirementId, onClose }: { step: AssistStep; o?: Opportunity; requirementId?: string; onClose: () => void }) {
   const { ai, reuse } = useWorkspace();
   const help: Partial<Record<AssistStep, ReactNode>> = {
@@ -198,14 +231,12 @@ export default function Assist({ step, o, requirementId, onClose }: { step: Assi
   };
   const drafts = step === "fix" || step === "bid" || step === "resources";
   const requirement = o?.rows.find((r) => r.requirement.id === requirementId)?.requirement;
+  const own = step === "find" || step === "general" ? undefined : o;
+  const prompts = own && step !== "general" ? [...(requirement ? [T.why(codeOf(requirement.id))] : []), ...T.prompts[step]] : Object.values(T.general);
   return (
-    <aside id="assist" className="panel assist no-print" aria-label={T.name} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <div className="assist-head"><Icon name="spark" size={20} /><h2>{T.title[step]}</h2><button className="link" aria-label={T.close} title={T.close} onClick={onClose}><Icon name="close" /></button></div>
-      <div className="assist-body">
-        {drafts && <p className="muted small">{T.propose} {ai.connected && T.connected(ai.model!)}</p>}
-        {help[step]}
-        {o && step !== "find" && <Chat id={o.tender.id} requirementId={requirementId} prompts={[...(requirement ? [T.why(codeOf(requirement.id))] : []), ...T.prompts[step]]} />}
-      </div>
+    <aside id="assist" className="assist glass no-print" aria-label={T.head} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div className="assist-head"><div><h2>{T.head}</h2><p>{own ? TEXT.tender(own.tender.id) : T.headNote}</p></div><button className="link" aria-label={T.close} title={T.close} onClick={onClose}><Icon name="close" /></button></div>
+      <Chat o={own} requirementId={requirementId} prompts={prompts} tools={help[step] && <>{drafts && <p className="muted small">{T.propose} {ai.connected && T.connected(ai.model!)}</p>}{help[step]}</>} />
     </aside>
   );
 }

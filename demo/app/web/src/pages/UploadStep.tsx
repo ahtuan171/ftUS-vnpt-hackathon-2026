@@ -75,7 +75,7 @@ export default function UploadStep({ o }: { o: Opportunity }) {
   return (
     <>
       <StepHead step="upload">{last && <a className="button" href={`#/run/${last.id}`}>{T.lastRun(clock(last.started_at))}</a>}</StepHead>
-      {o.rows.length > 0 && <StepDone o={o} step="upload" text={last ? T.read(o.rows.length) : T.prepared(o.rows.length)} />}
+      {o.rows.length > 0 && <StepDone text={last ? T.read(o.rows.length) : T.prepared(o.rows.length)} />}
       <section className="panel wizard">
             <div className={`dropzone ${dragging ? "over" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
               <Icon name="upload" size={32} />

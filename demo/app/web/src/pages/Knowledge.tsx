@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, dmy, ErrorNote, PageHead, useLoad } from "../ui";
+import { Badge, dmy, ErrorNote, PageHead, useLoad, Tid } from "../ui";
 import { CompanyTabs } from "./Company";
 import { Table } from "./Portfolio";
 
@@ -15,10 +15,10 @@ export default function Knowledge() {
   const [error, setError] = useState<string | null>(null);
   return (
     <>
-      <PageHead title={T.title} sub={T.sub} />
+      <PageHead title={TEXT.nav.company} sub={T.sub} />
       <CompanyTabs page="knowledge" />
       <ErrorNote message={error ?? failed} />
-      {data?.length === 0 && <section className="panel state small"><p>{T.empty}</p><a className="button outline" href="#/portfolio/work">{TEXT.portfolio.tabs.work}</a></section>}
+      {data?.length === 0 && <section className="panel state small"><p>{T.empty}</p><a className="button outline" href="#/portfolio/work">{TEXT.space.steps.work}</a></section>}
       {data && data.length > 0 && (
         <section className="panel"><Table head={[TEXT.portfolio.cols.task, T.sources, T.from, T.reviewer, T.reused, T.state, ""]}>{data.map((k) => (
           <tr key={k.id}><td><b>{k.name}</b><span className="muted small block">{k.id}, {TEXT.work.version(k.version)}</span></td>
@@ -28,7 +28,7 @@ export default function Knowledge() {
         ))}</Table></section>
       )}
       {lessons.length > 0 && <section className="panel"><h2 className="panel-title">{T.lessons}</h2><p className="pad muted">{T.lessonsNote}</p><ul className="feed">{lessons.map((l) => (
-        <li key={l.tender_id}><div><span className="id">{l.tender_id}</span> {l.name}<p>{l.lesson}</p></div><span className="muted small">{TEXT.bid.outcome[l.outcome]}, {dmy(l.at.slice(0, 10))}</span></li>))}</ul></section>}
+        <li key={l.tender_id}><div><Tid id={l.tender_id} /> {l.name}<p>{l.lesson}</p></div><span className="muted small">{TEXT.bid.outcome[l.outcome]}, {dmy(l.at.slice(0, 10))}</span></li>))}</ul></section>}
     </>
   );
 }

@@ -1,66 +1,30 @@
 import type { ReactNode } from "react";
 import type { Opportunity } from "./decision";
-import { nextStep, stepHref, stepNo, STEPS, stepStates, type StepKey } from "./steps";
+import { tenderHref, type StepKey } from "./steps";
 import { TEXT } from "./text";
-import { Deadline, Icon } from "./ui";
+import { Deadline, hue, Icon, QualificationBadge } from "./ui";
 
-const T = TEXT.steps;
-
-/** Đầu trang chung của mọi bước: đang ở gói nào, bước nào, còn bước nào. */
-export function TenderBar({ o, viewing }: { o: Opportunity; viewing: StepKey | null }) {
+/** Đầu trang của hai trang rộng thuộc một gói: báo cáo và phân bổ nguồn lực. Các phần khác của gói mở trong khung bên phải. */
+export function TenderBar({ o }: { o: Opportunity }) {
   const { tender: t } = o;
-  const states = stepStates(o);
   return (
-    <section className="panel tender-bar no-print" aria-label={TEXT.tenderTitle(t.id, t.name)}>
-      <div className="line">
-        <div><p className="tender-name"><span className="id">{t.id}</span>{t.name}</p>
-          <p className="meta"><Deadline o={o} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}</p></div>
-      </div>
-      <ol className="steps" aria-label={T.label}>
-        {STEPS.map((key) => (
-          <li key={key} className={states[key]}>
-            <a href={stepHref(key, t.id)} aria-current={key === viewing ? "step" : undefined}>
-              <span className="step-no">{states[key] === "done" ? <Icon name="ok" size={20} /> : stepNo(key)}</span>
-              <span>{T.name[key]}<span className="step-state">{T.state[states[key]]}</span></span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <>
+      <div className={`band thin no-print c${hue(t.id)}`} aria-hidden="true"><i /><i /></div>
+      <section className="tender-bar no-print" aria-label={TEXT.tenderTitle(t.id, t.name)}>
+        <span className={`glass badge-tile c${hue(t.id)}`}>{t.id}</span>
+        <h1>{t.name}</h1>
+        <p className="meta"><Deadline o={o} /><QualificationBadge value={o.qualification} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}<a className="text-link" href={tenderHref(t.id)}>{TEXT.panel.open}</a></p>
+      </section>
+    </>
   );
 }
 
-/** Thanh bước khi gói chưa được tạo: cho biết sau khi nhập tên còn phải làm gì. */
-export const NewTenderBar = () => (
-  <section className="panel tender-bar no-print">
-    <p className="tender-name">{T.newTender}</p>
-    <ol className="steps" aria-label={T.label}>
-      {STEPS.map((key, i) => (
-        <li key={key} className={i ? "todo" : "next"}>
-          <a aria-current={i ? undefined : "step"}>
-            <span className="step-no">{i + 1}</span>
-            <span>{i ? T.name[key] : T.enter}<span className="step-state">{T.state[i ? "todo" : "next"]}</span></span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </section>
-);
-
-/** Tiêu đề của một bước, kèm một câu nói phải làm gì. */
+/** Một câu nói phải làm gì ở thẻ này, kèm thao tác chung của thẻ. */
 export const StepHead = ({ step, children }: { step: StepKey; children?: ReactNode }) => (
-  <div className="page-head">
-    <div><h1>{T.title(stepNo(step), T.name[step])}</h1><p className="muted">{T.guide[step]}</p></div>
-    {children && <div className="toolbar">{children}</div>}
-  </div>
+  <div className="line"><p className="muted">{TEXT.steps.guide[step]}</p>{children && <div className="toolbar">{children}</div>}</div>
 );
 
-/** Hiện khi bước đang xem đã xong: nút duy nhất dẫn tới việc tiếp theo. */
-export function StepDone({ o, step, text, tone = "ok" }: { o: Opportunity; step: StepKey; text: string; tone?: "ok" | "warn" }) {
-  const next = nextStep(o) ?? "decide";
-  if (next === step) return null;
-  return (
-    <div className={`notice line ${tone === "ok" ? "done" : ""}`}><span><Icon name={tone} />{text}</span>
-      <a className="button primary" href={stepHref(next, o.tender.id)}>{T.go(stepNo(next), T.name[next])}<Icon name="arrow" /></a></div>
-  );
-}
+/** Hiện khi phần đang xem đã xong. Nút sang việc tiếp theo nằm ở cuối khung gói thầu. */
+export const StepDone = ({ text, tone = "ok" }: { text: string; tone?: "ok" | "warn" }) => (
+  <p className={`notice ${tone === "ok" ? "done" : ""}`}><Icon name={tone} />{text}</p>
+);

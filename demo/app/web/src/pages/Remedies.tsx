@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, type Remedy, type RemedyPatch } from "../api";
+import { daysLeft } from "../decision";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Badge, type Tone } from "../ui";
@@ -43,7 +44,28 @@ function RejectForm({ busy, onSave, onClose }: { busy: boolean; onSave: (reason:
   );
 }
 
-function Option({ r, act, solve }: { r: Remedy; act: Act; solve: Solve }) {
+interface Limits { due?: string; deadline: string }
+const DAY = 86_400_000;
+
+/** Từ hôm nay tới hạn nộp: làm cách này xong lúc nào, có trước mốc cần xong không. */
+function Timeline({ days, due, deadline }: { days: number; due: string; deadline: string }) {
+  const total = daysLeft(deadline), limit = daysLeft(due);
+  if (total <= 0 || limit <= 0 || limit > total) return null;
+  const end = new Date(new Date().setHours(0, 0, 0, 0) + days * DAY);
+  const short = (iso: string) => iso.slice(5).split("-").reverse().join("/");
+  const done = `${String(end.getDate()).padStart(2, "0")}/${String(end.getMonth() + 1).padStart(2, "0")}`;
+  const late = days > limit;
+  const at = (n: number) => `${Math.min(100, (n / total) * 100)}%`;
+  return (
+    <div className={`timeline ${late ? "late" : ""}`}>
+      <p className="line small"><b>{R.finish(done)}</b><span>{late ? R.late(short(due)) : R.spare(limit - days, short(due))}</span></p>
+      <div aria-hidden="true"><i style={{ width: at(days) }} /><b style={{ left: at(limit) }} /></div>
+      <p className="line small muted"><span>{TEXT.today}</span><span>{TEXT.deadline} {short(deadline)}</span></p>
+    </div>
+  );
+}
+
+function Option({ r, act, solve, due, deadline }: { r: Remedy; act: Act; solve: Solve } & Limits) {
   const { busy } = useWorkspace();
   const [open, setOpen] = useState<"edit" | "reject" | null>(null);
   const save = (body: RemedyPatch) => act(() => api.updateRemedy(r.id, body), R.saved).then((error) => { if (!error) setOpen(null); });
@@ -58,6 +80,7 @@ function Option({ r, act, solve }: { r: Remedy; act: Act; solve: Solve }) {
         <span className="toolbar">{r.status !== "PROPOSED" && <Badge tone={r.status === "REJECTED" ? "wait" : "warn"}>{R.status[r.status]}</Badge>}
           {!manual && r.status !== "REJECTED" && <Badge tone={TONE[r.feasibility]}>{R.feasibility[r.feasibility]}</Badge>}</span></div>
       <p className="muted small">{facts.filter(Boolean).join(" · ")}</p>
+      {!!r.lead_time_days && due && r.status !== "REJECTED" && <Timeline days={r.lead_time_days} due={due} deadline={deadline} />}
       {r.notes.map((n) => <p key={n} className="muted small">{n}</p>)}
       {open === "edit" ? <EditForm r={r} busy={busy} onSave={save} onClose={() => setOpen(null)} />
         : open === "reject" ? <RejectForm busy={busy} onSave={(reason) => save({ status: "REJECTED", reason })} onClose={() => setOpen(null)} />
@@ -76,14 +99,14 @@ function Option({ r, act, solve }: { r: Remedy; act: Act; solve: Solve }) {
 }
 
 /** Phương án tốt nhất hiện ngay, các phương án khác nằm trong phần mở rộng. */
-export function RemedyList({ options, act, solve }: { options: Remedy[]; act: Act; solve: Solve }) {
+export function RemedyList({ options, act, solve, ...limits }: { options: Remedy[]; act: Act; solve: Solve } & Limits) {
   // Đang làm cách nào thì cách đó đứng đầu, dù cách khác nhanh hơn.
   const working = options.find((r) => r.status !== "PROPOSED" && r.status !== "REJECTED") ?? options[0];
   const others = options.filter((r) => r !== working);
   return (
     <div className="remedies" aria-label={R.best}>
-      <Option key={working.id} r={working} act={act} solve={solve} />
-      {others.length > 0 && <details><summary>{R.others(others.length)}</summary>{others.map((r) => <Option key={r.id} r={r} act={act} solve={solve} />)}</details>}
+      <Option key={working.id} r={working} act={act} solve={solve} {...limits} />
+      {others.length > 0 && <details><summary>{R.others(others.length)}</summary>{others.map((r) => <Option key={r.id} r={r} act={act} solve={solve} {...limits} />)}</details>}
     </div>
   );
 }

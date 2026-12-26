@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { NewTenderBar } from "../StepBar";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { ErrorNote, Icon, PageHead } from "../ui";
+import { ErrorNote, Icon } from "../ui";
 
 const T = TEXT.create;
 
 /** Gói không có trong danh sách tin: người dùng tự nhập tên và hạn nộp, rồi sang bước 2. */
-export default function NewTender() {
+export default function NewTender({ onCancel }: { onCancel: () => void }) {
   const { tenders, busy, run } = useWorkspace();
   const [draft, setDraft] = useState({ name: "", code: "", deadline: "", description: "" });
   const [created, setCreated] = useState<string | null>(null);
@@ -21,17 +20,16 @@ export default function NewTender() {
   }).then(setError);
   return (
     <>
-      <NewTenderBar />
-      <PageHead title={T.newTitle} sub={T.newSub} />
+      <p className="muted">{T.newSub}</p>
       <ErrorNote message={error} />
-      <form className="panel wizard" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="form">
           <label className="full">{T.name}<input required minLength={3} maxLength={200} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
           <label>{T.deadline}<input required type="date" value={draft.deadline} onChange={(e) => setDraft({ ...draft, deadline: e.target.value })} /></label>
           <label>{T.code}<input value={draft.code} maxLength={50} onChange={(e) => setDraft({ ...draft, code: e.target.value })} /></label>
           <label className="full">{T.description}<textarea rows={2} maxLength={1000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
         </div>
-        <div className="toolbar"><button className="primary" disabled={busy || created !== null}>{T.newSave}<Icon name="arrow" /></button><a className="button" href="#/mine">{TEXT.cancel}</a></div>
+        <div className="toolbar"><button className="primary" disabled={busy || created !== null}>{T.newSave}<Icon name="arrow" /></button><button type="button" onClick={onCancel}>{TEXT.cancel}</button></div>
       </form>
     </>
   );
