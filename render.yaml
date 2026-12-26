@@ -1,0 +1,23 @@
+# Render Blueprint: chạy cả demo (API và giao diện) trong một container.
+# Đổi `name` thì đổi luôn địa chỉ trong demo/app/web/vercel.json.
+services:
+  - type: web
+    name: bidscale-ftus
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./demo/Dockerfile
+    dockerContext: ./demo
+    healthCheckPath: /api/company
+    buildFilter:
+      paths:
+        - demo/**
+      ignoredPaths:
+        - demo/tests/**
+        - demo/**/*.md
+        - demo/app/web/vercel.json
+    envVars:
+      # Không bắt buộc. Bỏ trống thì dùng câu trả lời viết sẵn, luật và mẫu câu.
+      - key: AI_API_KEY
+        sync: false

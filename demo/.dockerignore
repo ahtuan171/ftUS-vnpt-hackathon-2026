@@ -1,0 +1,10 @@
+.venv
+.env
+.env.*
+.pytest_cache
+**/__pycache__
+**/node_modules
+app/web/dist
+data/ai_cache
+data/*.db*
+tests

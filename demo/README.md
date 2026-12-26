@@ -168,6 +168,29 @@ AI làm năm việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`
 - **Trợ lý:** `engine/copilot.py` nhận câu hỏi theo từ khóa và kết luận bằng luật, AI chỉ diễn đạt lại.
 - **Câu trả lời viết sẵn cho demo:** `data/ai_demo.json`, dùng khi không gọi được AI và chưa có bản lưu. Đây không phải kết quả app gọi AI; API trả `by: preset` và giao diện không gắn nhãn cho phần này. Chỉ khớp khi dữ liệu đúng như kịch bản T1–T3, còn lại dùng luật và mẫu. Nội dung nằm ở `app/make_ai_demo.py`.
 
+## Đưa lên mạng
+
+| Nơi | Chạy gì | Cấu hình |
+|---|---|---|
+| Render | Toàn bộ demo: API và giao diện, một container | [render.yaml](../render.yaml), [Dockerfile](Dockerfile) |
+| Vercel (không bắt buộc) | Chỉ giao diện; `/api` được chuyển tiếp sang Render | [vercel.json](app/web/vercel.json) |
+
+API không chạy trên Vercel được: trạng thái nằm trong bộ nhớ và SQLite, cần một tiến trình chạy liên tục.
+
+1. **Render trước:** New → Blueprint → chọn repo này. `AI_API_KEY` để trống được.
+2. Mở địa chỉ Render cấp. Nếu khác `https://bidscale-ftus.onrender.com` thì sửa `destination` trong `vercel.json` **trước khi** deploy Vercel, vì địa chỉ cũ có thể thuộc về người khác.
+3. **Vercel:** Add New → Project → chọn repo, đặt Root Directory là `demo/app/web`.
+
+Thử container trên máy:
+
+```bash
+docker build -t bidscale-demo . && docker run --rm -p 8000:8000 bidscale-demo
+```
+
+- **Chưa có đăng nhập, mọi người dùng chung một bộ dữ liệu.** Ai có link cũng sửa và đặt lại được. Chỉ dùng dữ liệu giả lập.
+- **Gói miễn phí của Render** ngủ sau 15 phút không có truy cập, lần mở đầu sẽ chậm. Dữ liệu về ban đầu mỗi khi app khởi động lại.
+- Container không có OCR nên bỏ qua trang scan.
+
 ## Còn phải làm
 
 - **B:** đo độ chính xác trích xuất trên HSMT thật.
