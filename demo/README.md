@@ -89,7 +89,7 @@ Trang "Tìm gói" lưu tin mời thầu trong `data/discovery.db` (SQLite, khôn
 AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`) và tìm việc trùng giữa các gói (`engine/reuse.py`). Cả hai gọi chung `engine/llm.py`, dùng API kiểu OpenAI nên đổi được giữa Gemini, Qwen và dịch vụ khác.
 
 1. Lấy khóa miễn phí ở https://aistudio.google.com/apikey.
-2. Chép `.env.example` thành `.env`, điền `AI_API_KEY`. Không cần khởi động lại server.
+2. Chép `.env.example` thành `.env`, điền `AI_API_KEY`. Dùng Claude qua OpenRouter thì đặt `AI_PROVIDER=openrouter` và `OPENROUTER_API_KEY`. Không cần khởi động lại server.
 3. Chạy `make ai-check`: gọi AI thật với 3 HSMT giả lập, so với yêu cầu soạn sẵn và lưu kết quả.
 
 - **AI không tự kết luận.** Câu gốc phải có thật trên đúng trang, mã yêu cầu phải có thật, và người dùng duyệt trước khi kết quả được tính.

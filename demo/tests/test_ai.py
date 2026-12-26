@@ -104,3 +104,17 @@ def test_reuse_without_ai_uses_rules_and_keeps_numbers(api):
     api.post("/api/reuse/apply", json={"approved": [g["id"] for g in found["groups"]]})
     assert api.get("/api/tasks").json()["shared_minutes"] == 3990
     assert reuse.apply([], [], set()) == [] and not llm.status()["connected"]
+
+
+def test_openrouter_settings(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "khoa")
+    sent = {}
+
+    def fake(request, timeout):
+        sent.update(json.loads(request.data), url=request.full_url)
+        raise OSError
+    monkeypatch.setattr(llm.urllib.request, "urlopen", fake)
+    with pytest.raises(llm.AIUnavailable):
+        llm.ask_json("a", "b")
+    assert sent["url"].startswith("https://openrouter.ai/") and "temperature" not in sent and sent["max_tokens"] == llm.MAX_TOKENS

@@ -18,6 +18,9 @@ ENV_FILE = DEMO_DIR / ".env"
 CACHE_DIR = DEMO_DIR / "data" / "ai_cache"
 DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 DEFAULT_MODEL = "gemini-flash-latest"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_MODEL = "anthropic/claude-opus-5.6"
+MAX_TOKENS = 16_000  # OpenRouter giữ trước tiền theo số này, để trống thì dễ bị báo thiếu tiền
 TIMEOUT_SECONDS = 80  # đường hầm chia sẻ demo cắt kết nối ở khoảng 100 giây
 
 
@@ -44,6 +47,9 @@ def _settings() -> dict:
             if sep and not name.lstrip().startswith("#"):
                 values[name.strip()] = value.strip().strip("\"'")
     get = lambda name, default="": os.environ.get(name) or values.get(name) or default
+    if get("AI_PROVIDER") == "openrouter":
+        return {"key": get("OPENROUTER_API_KEY"), "url": OPENROUTER_URL, "model": get("OPENROUTER_MODEL", OPENROUTER_MODEL),
+                "provider": "openrouter", "off": False}
     return {"key": get("AI_API_KEY"), "url": get("AI_BASE_URL", DEFAULT_URL).rstrip("/"), "model": get("AI_MODEL", DEFAULT_MODEL),
             "provider": get("AI_PROVIDER", "llm"), "off": get("AI_PROVIDER") == "off"}
 
@@ -59,7 +65,9 @@ def status() -> dict:
 
 
 def _call(s: dict, system: str, user: str) -> dict:
-    body = {"model": s["model"], "temperature": 0, "response_format": {"type": "json_object"},
+    # Claude qua OpenRouter không nhận `temperature`.
+    extra = {"max_tokens": MAX_TOKENS} if s["provider"] == "openrouter" else {"temperature": 0}
+    body = {"model": s["model"], **extra, "response_format": {"type": "json_object"},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     request = urllib.request.Request(f"{s['url']}/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json", "Authorization": f"Bearer {s['key']}"})
@@ -69,7 +77,7 @@ def _call(s: dict, system: str, user: str) -> dict:
         data = json.loads(content.strip().removeprefix("```json").removesuffix("```"))
     except urllib.error.HTTPError as e:
         # Không đưa nội dung lỗi của nhà cung cấp ra ngoài, vì có thể lặp lại một phần khóa.
-        reason = {400: "yêu cầu không hợp lệ hoặc khóa sai", 401: "khóa API sai", 403: "khóa API không có quyền",
+        reason = {400: "yêu cầu không hợp lệ hoặc khóa sai", 401: "khóa API sai", 402: "tài khoản AI hết tiền", 403: "khóa API không có quyền",
                   404: f"không có mô hình {s['model']}", 429: "hết lượt gọi, thử lại sau"}.get(e.code, "dịch vụ AI lỗi")
         raise AIUnavailable(f"{reason} (mã {e.code})") from None
     except (OSError, TimeoutError):
