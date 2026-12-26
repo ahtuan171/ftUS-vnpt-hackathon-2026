@@ -25,6 +25,8 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 | `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
 | `engine/extract/` | B | Đọc PDF (trang scan qua PaddleOCR-VL), gọi AI, kiểm tra trích dẫn |
 | `engine/match.py` | B | Ghép yêu cầu với minh chứng cùng thuộc tính |
+| `engine/discovery.py` | A | Lấy tin mời thầu từ World Bank hoặc CSV, lọc sơ bộ theo ngành hàng |
+| `app/server/feed.py` | A | Kho tin mời thầu (SQLite), tự cập nhật mỗi 6 giờ |
 | `engine/patterns.py` | A | Đọc HSMT và tài liệu công ty theo mẫu câu, dùng khi chưa có AI |
 | `engine/copilot.py` | A | Trợ lý demo: nhận dạng câu hỏi theo từ khóa, trả lời từ dữ liệu thật |
 | `data/` | B | Dữ liệu demo |
@@ -45,6 +47,14 @@ Giao diện gọi `POST /api/analyses/{id}/step` cho từng bước. Mỗi bư�
 | Tìm việc trùng | AI đề xuất, khi có khóa | Không có khóa: ghép theo loại yêu cầu. Trước khi bấm tìm: danh sách soạn sẵn |
 | Ghép minh chứng | Theo loại tài liệu với file tải lên | T1–T3 dùng kết quả ghép soạn sẵn |
 | Trợ lý AI | Tra dữ liệu thật | Chưa có mô hình ngôn ngữ |
+
+## Tìm gói thầu
+
+Trang "Tìm gói thầu" lưu tin mời thầu trong `data/discovery.db` (SQLite, không lên git). Kho này không mất khi khởi động lại hay "Đặt lại dữ liệu"; gói đã bấm "Theo dõi" thì vẫn nằm trong bộ nhớ như các gói khác.
+
+- **World Bank:** API công khai, dữ liệu theo giấy phép CC BY 4.0. Server tự lấy khi khởi động nếu dữ liệu cũ hơn 6 giờ, hoặc bấm "Cập nhật ngay". Tin trùng mã thì cập nhật, tin bị gỡ ở nguồn thì ẩn. Đặt `DISCOVERY_SYNC=off` để tắt tự cập nhật.
+- **Cổng đấu thầu quốc gia:** mỗi lượt tìm cần mã reCAPTCHA nên không lấy tự động. Tra cứu bằng tay rồi nhập CSV theo file mẫu trên trang; cột bắt buộc: Mã TBMT, Tên gói thầu, Hạn nộp.
+- **Gợi ý:** so tên gói với mặt hàng, thị trường và số ngày còn lại, luôn kèm lý do. Tiêu chí mặc định ở `data/discovery_profile.json`, sửa được trên trang. Đạt hay chưa đạt chỉ có sau khi phân tích HSMT.
 
 ## Nối AI
 
@@ -67,6 +77,8 @@ AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`)
 - **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
 - Chưa hỗ trợ: DOCX, lưu dữ liệu lâu dài, đăng nhập và phân quyền, tự lập giờ công cho gói mới.
+
+Máy chưa chạy `make setup-ocr` thì trang scan bị bỏ qua, và bước "Đọc chữ trong PDF" nêu rõ là trang nào. File chỉ toàn trang scan thì bị từ chối.
 
 Yêu cầu lấy từ trang scan luôn có nhãn "Cần xem lại": OCR có thể đọc sai số hoặc dấu, phải soát với ảnh gốc trong PDF.
 

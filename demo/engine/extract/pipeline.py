@@ -15,7 +15,7 @@ from typing import BinaryIO
 from pypdf import PdfReader
 
 from .normalize import normalize_attribute, normalize_quantity
-from .ocr import OcrText, fill_scanned_pages
+from .ocr import OcrNotReady, OcrText, UnreadScan, fill_scanned_pages
 from .provider import Provider, get_provider
 
 FIELDS = ("text", "type", "attribute", "operator", "value", "unit", "mandatory", "page", "quote")
@@ -32,6 +32,8 @@ def read_pages(source: BinaryIO | Path) -> list[str]:
     pdf = source.read_bytes() if isinstance(source, Path) else source.read()
     pages = fill_scanned_pages(pdf, [_join_marks(page.extract_text() or "") for page in PdfReader(BytesIO(pdf)).pages])
     if not any(p.strip() for p in pages):
+        if any(isinstance(p, UnreadScan) for p in pages):
+            raise OcrNotReady("PDF là bản scan, máy chủ chưa cài PaddleOCR (chạy `make setup-ocr`)")
         raise ValueError("không có chữ, kể cả sau khi OCR")
     return pages
 

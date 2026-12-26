@@ -117,7 +117,7 @@ export default function Opportunities() {
 
   return (
     <>
-      <PageHead title={T.title} sub={T.sub}><a className="button primary" href="#/new"><Icon name="upload" />{TEXT.nav.new}</a></PageHead>
+      <PageHead title={T.title} sub={T.sub}><a className="button" href="#/discover"><Icon name="search" />{T.find}</a><a className="button primary" href="#/new"><Icon name="upload" />{TEXT.nav.new}</a></PageHead>
       <section className="panel filters">
         <label className="search">{T.search}<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         {KEYS.map((key) => (
@@ -155,7 +155,7 @@ export default function Opportunities() {
                   return (
                     <Fragment key={id}>
                       <tr className="row" onClick={(e) => { if (!(e.target as Element).closest("button, a")) location.hash = `#/analysis/${id}`; }}>
-                        <td className="name"><a href={`#/analysis/${id}`}>{name}</a><span className="muted small">{id}{o.tender.is_synthetic && `, ${TEXT.synthetic}`}</span></td>
+                        <td className="name"><a href={`#/analysis/${id}`}>{name}</a><span className="muted small">{id}{o.tender.is_synthetic && `, ${TEXT.synthetic}`}{o.tender.source_url && <>, <a href={o.tender.source_url} target="_blank" rel="noreferrer">{T.source}</a></>}</span></td>
                         <td className="nowrap"><span>{dmy(deadline)}</span><span className="muted small">{TEXT.daysLeft(daysLeft(deadline))}</span></td>
                         <td><span className={`tone ${worstTone(o.fit)}`}><Score tally={o.fit} /></span><Pips tally={o.fit} /></td>
                         <td><span className={`tone ${worstTone(o.mandatory)}`}><Score tally={o.mandatory} /></span><Pips tally={o.mandatory} />

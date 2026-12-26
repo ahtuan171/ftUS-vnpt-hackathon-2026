@@ -4,7 +4,7 @@ export type Status = "MET" | "NOT_MET" | "UNVERIFIED";
 
 export interface Tender {
   id: string; name: string; deadline: string; priority: number; is_synthetic: boolean;
-  requirement_count: number; mandatory_count: number; code?: string | null; description?: string | null;
+  requirement_count: number; mandatory_count: number; code?: string | null; description?: string | null; source_url?: string | null;
 }
 export interface Requirement {
   id: string; tender_id: string; text: string; type: string; attribute: string;
@@ -63,6 +63,21 @@ export interface Compliance {
   package: { status: "DRAFT" | "READY" | "APPROVED"; approver: string | null };
 }
 
+export type Level = "high" | "medium" | "low";
+export interface Notice {
+  source: "world_bank" | "csv"; source_id: string; code: string | null; title: string; buyer: string | null; country: string | null;
+  kind: "goods" | "works" | "consulting" | "services" | null; language: string | null; budget: string | null;
+  published: string | null; deadline: string; url: string | null; summary: string | null; first_seen: string;
+  changes: { field: string; old: string | null; new: string | null }[]; is_new: boolean; tracked_as: string | null;
+  level: Level; reasons: { ok: boolean; text: string }[];
+}
+export interface DiscoveryProfile { products: string[]; related: string[]; markets: string[] }
+export interface Discovery {
+  items: Notice[]; profile: DiscoveryProfile; last_success: string | null; syncing: boolean;
+  last_sync: { at: string; ok: boolean; error: string | null } | null;
+}
+export interface Imported { added: number; changed: number; total: number; expired: number }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
   if (!res.ok) {
@@ -112,6 +127,16 @@ export const api = {
       xhr.send(form);
     }),
   addTender: (body: { name: string; code?: string; deadline: string; description?: string }) => post<Tender>("/tenders", body),
+  discovery: () => request<Discovery>("/discovery"),
+  syncNotices: () => post<{ added: number; changed: number; total: number }>("/discovery/sync"),
+  saveProfile: (body: DiscoveryProfile) => post<DiscoveryProfile>("/discovery/profile", body, "PUT"),
+  importNotices: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<Imported>("/discovery/import", { method: "POST", body });
+  },
+  track: (n: Notice) => post<Tender>(`/discovery/${n.source}/${encodeURIComponent(n.source_id)}/track`),
+  templateUrl: "/api/discovery/template",
   runs: () => request<Run[]>("/analyses"),
   activity: () => request<Activity[]>("/activity"),
   startRun: (body: { tender_id: string; file_ids: string[]; evidence_ids: string[]; skip: string[] }) => post<Run>("/analyses", body),

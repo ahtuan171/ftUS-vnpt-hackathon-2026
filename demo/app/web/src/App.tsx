@@ -3,6 +3,7 @@ import { useWorkspaceState, WorkspaceContext } from "./store";
 import { TEXT } from "./text";
 import { Confirm, ErrorNote, Icon, type IconName } from "./ui";
 import Overview from "./pages/Overview";
+import Discover from "./pages/Discover";
 import Opportunities from "./pages/Opportunities";
 import Analysis from "./pages/Analysis";
 import Resources from "./pages/Resources";
@@ -15,6 +16,7 @@ import Report from "./pages/Report";
 
 const PAGES = {
   overview: { icon: "home", group: "work" },
+  discover: { icon: "search", group: "work" },
   opportunities: { icon: "target", group: "work" },
   analysis: { icon: "document", group: "work" },
   resources: { icon: "optimize", group: "work" },
@@ -106,6 +108,7 @@ export default function App() {
           {workspace && current ? (
             <WorkspaceContext value={workspace}>
               {page === "overview" && <Overview />}
+              {page === "discover" && <Discover />}
               {page === "opportunities" && <Opportunities />}
               {page === "analysis" && <Analysis key={current} id={current} requirementId={sub} />}
               {page === "resources" && <Resources />}

@@ -190,6 +190,13 @@ tbody th { font-weight: 500; }
 .opps .link { margin-top: 6px; }
 .opps .quick td { border-top: 0; background: var(--subtle); padding-top: 14px; }
 .opps .quick td > * { display: grid; width: auto; }
+.opps.notices { table-layout: fixed; min-width: 960px; }
+.notices th:nth-child(1) { width: 38%; } .notices th:nth-child(2) { width: 18%; } .notices th:nth-child(3) { width: 130px; } .notices th:last-child { width: 140px; }
+.notices td { overflow-wrap: anywhere; }
+.notices .name .tag { margin: 4px 0 0; }
+.notices td > .reasons { display: grid; margin-top: 8px; }
+.notices .reasons li { font-size: 14px; }
+.more { padding: 14px 20px; border-top: 1px solid var(--line); text-align: center; }
 .alloc thead span { display: block; font-weight: 400; }
 .alloc td, .alloc thead th:not(:first-child) { text-align: center; padding-inline: 8px; }
 .heat { display: block; max-width: 110px; margin: auto; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
