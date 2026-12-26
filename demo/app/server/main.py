@@ -4,16 +4,13 @@ from datetime import date
 from io import BytesIO
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 from pydantic import BaseModel, Field
-from pypdf.errors import PyPdfError
 
 from engine import rules, solver
-from engine.extract.pipeline import extract, read_pages
-from engine.extract.provider import ProviderNotReady, get_provider
 
 from . import workflow
 from .state import DEMO_DIR, state
@@ -203,25 +200,6 @@ def get_export(tender_id: str):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="bang-dap-ung-{tender_id}.xlsx"'},
     )
-
-
-@app.post("/api/tenders/{tender_id}/extract")
-def post_extract(tender_id: str, file: UploadFile):
-    """F7: đọc 1 PDF và thêm yêu cầu trích được vào bảng."""
-    state.tender(tender_id)
-    if file.size is None or file.size > workflow.MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "File vượt quá 30 MB")
-    try:
-        rows = extract(read_pages(file.file), tender_id, file.filename or "upload.pdf", get_provider())
-    except ProviderNotReady as e:
-        raise HTTPException(503, str(e))
-    except (PyPdfError, ValueError) as e:
-        raise HTTPException(422, f"Không đọc được PDF: {e}")
-    # Tải lại thì thay kết quả lần trước của gói này.
-    new_ids = {r["id"] for r in rows}
-    state.requirements = [r for r in state.requirements if r["id"] not in new_ids] + rows
-    state.package.pop(tender_id, None)
-    return rows
 
 
 @app.post("/api/reset")

@@ -2,126 +2,126 @@
   {
     "requirement_id": "T1-R01",
     "evidence_id": "E01",
-    "score": 0.96
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R02",
     "evidence_id": "E06",
-    "score": 0.95
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R03",
     "evidence_id": "E02",
-    "score": 0.92
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R04",
     "evidence_id": "E08",
-    "score": 0.9
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R05",
     "evidence_id": "E09",
-    "score": 0.88
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R06",
     "evidence_id": "E03",
-    "score": 0.87
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R07",
     "evidence_id": "E04",
-    "score": 0.86
+    "score": 1.0
   },
   {
     "requirement_id": "T1-R08",
     "evidence_id": "E05",
-    "score": 0.91
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R01",
     "evidence_id": "E01",
-    "score": 0.96
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R02",
     "evidence_id": "E06",
-    "score": 0.95
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R03",
     "evidence_id": "E07",
-    "score": 0.94
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R04",
     "evidence_id": "E02",
-    "score": 0.92
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R05",
     "evidence_id": "E08",
-    "score": 0.9
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R06",
     "evidence_id": "E09",
-    "score": 0.88
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R07",
     "evidence_id": "E03",
-    "score": 0.87
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R08",
     "evidence_id": "E04",
-    "score": 0.86
+    "score": 1.0
   },
   {
     "requirement_id": "T2-R09",
     "evidence_id": "E05",
-    "score": 0.91
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R01",
     "evidence_id": "E01",
-    "score": 0.96
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R02",
     "evidence_id": "E06",
-    "score": 0.95
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R03",
     "evidence_id": "E02",
-    "score": 0.92
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R04",
     "evidence_id": "E08",
-    "score": 0.9
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R05",
     "evidence_id": "E09",
-    "score": 0.88
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R06",
     "evidence_id": "E03",
-    "score": 0.87
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R07",
     "evidence_id": "E04",
-    "score": 0.86
+    "score": 1.0
   },
   {
     "requirement_id": "T3-R08",
     "evidence_id": "E05",
-    "score": 0.91
+    "score": 1.0
   }
 ]

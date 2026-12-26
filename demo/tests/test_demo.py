@@ -141,10 +141,10 @@ def test_extract_flags_unverifiable_rows():
     assert [r["needs_review"] for r in rows] == [False, True, True, True, True]
 
 
-def test_upload_without_provider_reports_error(api):
+def test_unreadable_upload_reports_error(api):
     from pypdf import PdfWriter
     buf = BytesIO()
     w = PdfWriter(); w.add_blank_page(100, 100); w.write(buf)
-    up = lambda data: api.post("/api/tenders/T1/extract", files={"file": ("a.pdf", data)}).status_code
+    up = lambda data: api.post("/api/files", files={"file": ("a.pdf", data)}).status_code
     assert up(buf.getvalue()) == 422  # bản scan, không có chữ
     assert up(b"not a pdf") == 422

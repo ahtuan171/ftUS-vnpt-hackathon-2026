@@ -64,12 +64,14 @@ def _clean(row: dict) -> dict:
     text = lambda v: v.strip() if isinstance(v, str) and v.strip() else None
     attribute = next((a for a in ATTRIBUTES if a == row.get("attribute")), "other")
     exists = row.get("operator") == "exists"
+    # "exists" mà AI vẫn ghi giá trị thì giữ lại, để pipeline biết có thể đã bỏ sót ngưỡng.
+    value = row.get("value") if exists and row.get("value") != "" else number(row.get("value"))
     return {
         "quote": text(row.get("quote")), "text": text(row.get("text")) or text(row.get("quote")),
         "page": row.get("page") if type(row.get("page")) is int else None,
         "type": row.get("type") if row.get("type") in TYPES else ATTRIBUTES[attribute][0] if attribute != "other" else "technical",
         "attribute": attribute, "operator": row.get("operator") if isinstance(row.get("operator"), str) else None,
-        "value": None if exists else number(row.get("value")), "unit": None if exists else text(row.get("unit")),
+        "value": value, "unit": None if value is None and exists else text(row.get("unit")),
         "mandatory": row.get("mandatory") if isinstance(row.get("mandatory"), bool) else None,
     }
 

@@ -8,6 +8,7 @@ Cần `uv`, Node.js và `make`.
 
 ```bash
 make setup   # lần đầu
+make setup-ocr   # chỉ khi HSMT có trang scan: thêm PaddleOCR-VL, tải vài GB
 make dev     # phát triển: http://localhost:5173
 make start   # quay video: http://localhost:8000
 make ai-check # gọi AI thật, xem mục Nối AI
@@ -22,7 +23,8 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 | `app/web/` | A | Giao diện React;  chữ ở `text.ts`, luật khuyến nghị ở `decision.ts` |
 | `engine/rules.py` | B | Luật Đạt / Chưa đạt / Chưa xác minh, danh sách lỗi |
 | `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
-| `engine/extract/` | B | Đọc PDF, gọi AI, kiểm tra trích dẫn |
+| `engine/extract/` | B | Đọc PDF (trang scan qua PaddleOCR-VL), gọi AI, kiểm tra trích dẫn |
+| `engine/match.py` | B | Ghép yêu cầu với minh chứng cùng thuộc tính |
 | `engine/patterns.py` | A | Đọc HSMT và tài liệu công ty theo mẫu câu, dùng khi chưa có AI |
 | `engine/copilot.py` | A | Trợ lý demo: nhận dạng câu hỏi theo từ khóa, trả lời từ dữ liệu thật |
 | `data/` | B | Dữ liệu demo |
@@ -64,6 +66,10 @@ AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`)
 - **B:** đo độ chính xác trích xuất trên HSMT thật.
 - **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
-- Chưa hỗ trợ: PDF scan (OCR), DOCX, lưu dữ liệu lâu dài, đăng nhập và phân quyền, tự lập giờ công cho gói mới.
+- Chưa hỗ trợ: DOCX, lưu dữ liệu lâu dài, đăng nhập và phân quyền, tự lập giờ công cho gói mới.
+
+Yêu cầu lấy từ trang scan luôn có nhãn "Cần xem lại": OCR có thể đọc sai số hoặc dấu, phải soát với ảnh gốc trong PDF.
+
+Sửa `requirements.json` hoặc `company.json` thì chạy `uv run python -m engine.match` để ghép lại `matches.json`. Hai file này phải dùng chung tên `attribute` và đơn vị (`GB`, `tháng`, `tỷ VND`).
 
 Khởi động lại server hoặc bấm "Đặt lại dữ liệu" sẽ xóa file đã tải, lần phân tích và mọi xác nhận. Sửa file trong `data/` xong cũng bấm nút này để nạp lại.

@@ -53,6 +53,12 @@ def test_invented_or_broken_rows_need_review(ai):
     assert path == "/v1/chat/completions" and auth == "Bearer khoa-bi-mat" and "[TRANG 2]" in body["messages"][1]["content"]
 
 
+@pytest.mark.parametrize("value, unit, needs_review", [(32, "GB", True), ("32 GB", None, True), (None, None, False), ("", "", False)])
+def test_threshold_in_exists_row_needs_review(ai, value, unit, needs_review):
+    ai["reply"] = {"requirements": [ram(operator="exists", value=value, unit=unit)]}
+    assert extract([QUOTE], "T9", "a.pdf", LLMProvider())[0]["needs_review"] is needs_review
+
+
 def test_upload_read_by_ai_then_replayed_without_key(api, ai, monkeypatch):
     quote = "Có chứng chỉ ISO 27001 còn hiệu lực đến thời điểm đóng thầu"
     ai["reply"] = {"requirements": [ram(quote=quote, page=14, text=quote, type="certificate", attribute="iso_27001", operator="exists", value=None, unit=None)]}

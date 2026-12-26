@@ -12,6 +12,10 @@ _COMPARE = {
 }
 
 
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def _dmy(iso: str) -> str:
     return date.fromisoformat(iso).strftime("%d/%m/%Y")
 
@@ -26,7 +30,7 @@ def _evaluate(req: dict, ev: dict, deadline: str) -> tuple[str, str, bool]:
     if req["operator"] == "exists":
         return MET, ev["name"], True
     have, need = ev["value"], req["value"]
-    if have is None or need is None or ev["unit"] != req["unit"]:
+    if not _is_number(have) or not _is_number(need) or ev["unit"] != req["unit"]:
         return UNVERIFIED, "Không so sánh được", True
     satisfied, sign = _COMPARE[req["operator"]]
     if satisfied(have, need):

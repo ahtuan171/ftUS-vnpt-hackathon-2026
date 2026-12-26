@@ -1,8 +1,12 @@
-.PHONY: setup dev start test ai-check
+.PHONY: setup setup-ocr dev start test ai-check
 
 setup:
 	uv sync
 	cd app/web && npm ci
+
+# Chỉ cần khi HSMT có trang scan. Tải vài GB; nên có GPU NVIDIA.
+setup-ocr:
+	uv sync --group ocr
 
 # Khi phát triển: API ở cổng 8000, giao diện ở http://localhost:5173
 dev:
