@@ -10,7 +10,7 @@ export default function Products() {
   const partner = (id: string) => catalog.partners.find((n) => n.id === id)?.name ?? "–";
   return (
     <>
-      <PageHead title={T.productsTitle} sub={T.productsSub} />
+      <PageHead title={TEXT.nav.company} sub={T.productsSub} />
       <CompanyTabs page="products" />
       <section className="panel">
         <div className="scroll">

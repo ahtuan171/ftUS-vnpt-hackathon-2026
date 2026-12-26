@@ -12,7 +12,7 @@ export default function Staff() {
   const spent = staff.reduce((n, s) => n + used(s.id), 0);
   return (
     <>
-      <PageHead title={T.staffTitle} sub={T.staffSub}><a className="button" href="#/resources">{T.editHours}</a></PageHead>
+      <PageHead title={TEXT.nav.company} sub={T.staffSub}><a className="button" href="#/resources">{T.editHours}</a></PageHead>
       <CompanyTabs page="staff" />
       <dl className="kpis">
         <Kpi label={TEXT.resources.kpi.staff} value={staff.length} unit={TEXT.resources.people} />

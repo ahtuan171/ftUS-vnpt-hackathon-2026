@@ -47,7 +47,16 @@ make samples # tạo lại file giả lập trong data/samples
 
 Sơ đồ đầy đủ từ tìm gói tới kho tri thức: [WORKFLOW.md](../docs/demo/WORKFLOW.md).
 
-Menu có 7 mục: Việc cần làm, Tìm gói, Gói của tôi, Danh mục và nguồn lực, Chuẩn bị hồ sơ, Công ty, Hiệu quả. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
+Menu có 4 mục:
+
+- **Tổng quan:** việc nên làm tiếp theo, các việc đang chờ, bảng gói đang theo dõi, số liệu hiệu quả và nút dựng sẵn kịch bản demo.
+- **Cơ hội thầu:** gói đang theo dõi, tìm gói mới, tối ưu danh mục (`#/portfolio/plan`).
+- **Không gian dự thầu:** ba bước Gom việc (`#/portfolio/shared`), Thực hiện (`#/portfolio/work`), Hoàn thiện hồ sơ (`#/bid/T1`). Kế hoạch được duyệt ở cuối bước Gom việc.
+- **Năng lực công ty:** tài liệu, sản phẩm, nhân sự, kho tri thức.
+
+Vai đang dùng chọn một lần ở góc dưới menu, áp dụng cho mọi trang. Nhấn Ctrl K để tìm nhanh gói, trang hoặc tài liệu.
+
+Trợ lý là khung nổi ở góc phải, có ở mọi trang. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
 
 | Bước | Trang | Xong khi |
 |---|---|---|
@@ -99,7 +108,7 @@ Bước 4 đề xuất cách bù cho từng yêu cầu chưa đạt. Toàn bộ 
 - **Sản phẩm:** mỗi gói chào một sản phẩm, không ghép RAM của máy này với SSD của máy khác. Đổi sản phẩm thì khảo sát cấu hình và cam kết bảo hành phải làm riêng, nên giờ công tăng và phê duyệt cũ hết hiệu lực.
 - Sản phẩm, đối tác, thời gian gia hạn nằm ở `data/catalog.json`. Số ngày là số giả định.
 
-Bước 5 vẫn xét cả gói chưa đủ điều kiện. Kế hoạch chính ở mục "Danh mục và nguồn lực" chỉ lấy gói đã đủ điều kiện.
+Bước 5 vẫn xét cả gói chưa đủ điều kiện. Kế hoạch chính ở tab "Tối ưu danh mục" chỉ lấy gói đã đủ điều kiện.
 
 ## Từ danh mục tới hồ sơ
 
@@ -130,7 +139,7 @@ Phần đơn giản hóa hoặc giả lập:
 - Bản nháp đầu và kết quả chung ghép theo mẫu từ minh chứng, không dùng AI.
 - Đơn giá, nội dung chuyên gia và giờ thực tế trong kịch bản dựng sẵn là giả lập, có ghi nhãn.
 - Lịch giả định 4 giờ mỗi người mỗi ngày (`DAY_MINUTES`), xếp lần lượt, không phải lịch tối ưu.
-- Quyền theo vai được chọn trên trang, chưa có đăng nhập.
+- Quyền theo vai được chọn ở góc dưới menu, chưa có đăng nhập.
 - Hệ thống không nộp thầu. Mã xác nhận nộp do người dùng nhập.
 
 ## Tìm gói thầu

@@ -5,7 +5,7 @@ import { StepDone, StepHead } from "../StepBar";
 import { waitingOf } from "../steps";
 import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, dmy, ErrorNote, Icon, QualificationBadge, useLoad } from "../ui";
+import { Badge, dmy, ErrorNote, Icon, useLoad } from "../ui";
 import AddDocument from "./AddDocument";
 import { RemedyList } from "./Remedies";
 
@@ -40,7 +40,7 @@ export default function Fix({ o }: { o: Opportunity }) {
         <div>
           <b>{TEXT.why.failed(r.text, row.reason)}</b>
           <p>{issue && `${T.fix(issue.fix)}.`} <span className="muted">{T.impact[risk]}</span></p>
-          {options.length > 0 && <RemedyList options={options} act={act} solve={solve} />}
+          {options.length > 0 && <RemedyList options={options} act={act} solve={solve} due={plan?.due} deadline={o.tender.deadline} />}
         </div>
         <div className="actions">
           {issue?.renewable_evidence_id && row.evidence?.origin === "sample" && (
@@ -60,8 +60,7 @@ export default function Fix({ o }: { o: Opportunity }) {
       <ErrorNote message={error} />
       {o.rows.length > 0 && (
         <section className="panel pad">
-          <p className="meta"><QualificationBadge value={o.qualification} />
-            <span>{R.product}: <a className="text-link" href="#/products">{catalog.products.find((p) => p.id === o.tender.offered_product_id)?.name}</a></span></p>
+          <p className="meta"><span>{R.product}: <a className="text-link" href="#/products">{catalog.products.find((p) => p.id === o.tender.offered_product_id)?.name}</a></span></p>
           {plan && (must.length > 0 || optional.length > 0) && <p className="muted small">{R.due(dmy(plan.due), plan.review_days)} {R.note}</p>}
         </section>
       )}

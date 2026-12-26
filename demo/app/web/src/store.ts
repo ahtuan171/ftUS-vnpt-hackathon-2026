@@ -17,7 +17,7 @@ async function loadAll() {
   return { tenders, staff, tasks, company, files, runs, activity, ai, reuse, catalog, checks };
 }
 
-export interface Message { from: "user" | "bot"; text: string; answer?: Answer }
+export interface Message { from: "user" | "bot"; text: string; answer?: Answer; tenderId?: string }
 
 export interface Workspace {
   chats: Record<string, Message[]>; // theo gói, còn nguyên khi chuyển trang
@@ -35,6 +35,8 @@ export interface Workspace {
   runs: Run[]; // mới nhất trước
   activity: Activity[];
   planned: Tender[]; // các gói đã có danh sách việc, tức là bộ tối ưu xét được
+  who: string; // vai đang làm việc, chọn một lần ở góc menu; server vẫn kiểm tra quyền
+  setWho: (id: string) => void;
   reload: () => void;
   opportunities: Opportunity[]; // đã xếp theo khuyến nghị rồi độ ưu tiên
   hours: Record<string, number>;
@@ -58,6 +60,7 @@ export function useWorkspaceState() {
   const [solved, setSolved] = useState<{ key: string; plans: Workspace["plans"] } | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [who, setWho] = useState("NV1");
   const [chats, setChats] = useState<Record<string, Message[]>>({});
   const [toast, setToast] = useState<{ text: string } | null>(null);
   useEffect(() => {
@@ -103,10 +106,10 @@ export function useWorkspaceState() {
     }
   }
 
-  const reset = () => run(async () => { await api.reset(); setEdited({}); setSharing(true); setChats({}); }, TEXT.resetDone);
+  const reset = () => run(async () => { await api.reset(); setEdited({}); setSharing(true); setChats({}); setWho("NV1"); }, TEXT.resetDone);
 
   const workspace: Workspace | null = data && hours && {
-    ...data, chats, notify: (text) => setToast({ text }),
+    ...data, who, setWho, chats, notify: (text) => setToast({ text }),
     addMessage: (id, m) => setChats((c) => ({ ...c, [id]: [...(c[id] ?? []), m] })),
     clearChat: (id) => setChats((c) => ({ ...c, [id]: [] })),
     reload, planned: data.tenders.filter((t) => hasTasks(data.tasks, t)), opportunities, hours, sharing, setSharing, plans, plan, planError, busy, run,

@@ -3,8 +3,9 @@ import { api, type DiscoveryProfile, type Level, type Notice } from "../api";
 import { daysLeft } from "../decision";
 import { nextStep, stepHref } from "../steps";
 import { useWorkspace } from "../store";
+import { OppHead } from "../Hub";
 import { TEXT } from "../text";
-import { clock, Dialog, dmy, ErrorNote, Icon, PageHead, plain, useLoad } from "../ui";
+import { clock, Dialog, dmy, ErrorNote, Icon, plain, useLoad } from "../ui";
 
 const T = TEXT.discover;
 const PAGE = 30;
@@ -66,7 +67,7 @@ export default function Discover() {
   }
   const track = (n: Notice) => act(() => api.track(n), (t) => { reloadWorkspace(); return T.tracked(t.id); });
 
-  if (!data) return <><PageHead title={T.title} sub={T.sub} />{error ? <ErrorNote message={error} /> : <p className="muted">{TEXT.loading}</p>}</>;
+  if (!data) return <><OppHead tab="discover" />{error ? <ErrorNote message={error} /> : <p className="muted">{TEXT.loading}</p>}</>;
 
   const found = data.items.filter((n) => plain(`${n.title} ${n.buyer ?? ""} ${n.code ?? ""}`).includes(plain(query.trim()))
     && (!source || n.source === source) && (!country || n.country === country));
@@ -102,13 +103,13 @@ export default function Discover() {
 
   return (
     <>
-      <PageHead title={T.title} sub={T.sub}>
+      <OppHead tab="discover">
         <a className="button" href="#/new">{T.manual}</a>
         <button disabled={busy} onClick={() => input.current?.click()}><Icon name="upload" />{T.import}</button>
         <button className="outline" disabled={syncing} onClick={() => act(api.syncNotices, (r) => T.synced(r.added, r.changed))}><Icon name="reset" />{syncing ? T.syncing : T.sync}</button>
         <input ref={input} type="file" accept=".csv,text/csv" hidden aria-label={T.import}
           onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) act(() => api.importNotices(file), (r) => T.imported(r.added, r.changed, r.expired)); }} />
-      </PageHead>
+      </OppHead>
       <ErrorNote message={failure || error} />
       {last && !last.ok && <p className="notice"><Icon name="warn" />{T.failed(clock(last.at), last.error ?? "")}</p>}
       <section className="panel" aria-label={T.setup}>

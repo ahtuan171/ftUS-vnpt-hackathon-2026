@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { api, type Bid as BidData, type BidStatus, type OutcomeKey, type Quote, type Stage } from "../api";
 import { viewOf, type Opportunity } from "../decision";
 import { useWorkspace } from "../store";
+import { SpaceHead } from "../Hub";
 import { TEXT } from "../text";
-import { Badge, clock, dmy, ErrorNote, Icon, PageHead, QualificationBadge, threshold, useLoad, ViewBadge, type Tone } from "../ui";
-import { RoleSelect, Table } from "./Portfolio";
+import { Tid, Badge, clock, dmy, ErrorNote, Icon, QualificationBadge, threshold, useLoad, ViewBadge, type Tone } from "../ui";
+import { Table } from "./Portfolio";
 
 const T = TEXT.bid;
 type Tab = keyof typeof T.tabs;
@@ -65,10 +66,10 @@ function QuoteTab({ id, bid, locked, act }: { id: string; bid: BidData; locked: 
 
 /** Có minh chứng, đã làm và đã kiểm tra là ba mức khác nhau. */
 function Checklist({ id, bid, locked, act }: { id: string; bid: BidData; locked: boolean; act: Act }) {
-  const [who, setWho] = useState("NV1");
+  const { who } = useWorkspace();
   return (
     <section className="panel">
-      <div className="pad line"><p>{T.checklistNote(bid.checklist.filter((c) => c.done).length, bid.checklist.length)}</p>{!locked && bid.checklist.some((c) => c.manual) && <RoleSelect value={who} onChange={setWho} />}</div>
+      <div className="pad line"><p>{T.checklistNote(bid.checklist.filter((c) => c.done).length, bid.checklist.length)}</p></div>
       <Table head={[TEXT.requirement, T.trail, T.ready, TEXT.analysis.cols.action]}>{bid.checklist.map((c) => (
         <tr key={c.requirement_id}><td className="wide"><a className="text-link" href={`#/confirm/${id}/${c.requirement_id}`}>{c.text}</a><span className="muted small block">{TEXT.analysis.page(c.page)}, {(c.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional).toLowerCase()}</span></td>
           <td>{c.document && <span className="block">{c.document}</span>}{c.work && <>{c.work.tender_ids.length > 1 ? <a className="text-link" href={`#/portfolio/work/${id}`}>{c.work.name}</a> : c.work.name}
@@ -95,12 +96,12 @@ function OutcomeForm({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
 function Lessons({ id }: { id: string }) {
   const list = (useLoad(api.lessons, [id]).data ?? []).filter((l) => l.tender_id !== id);
   return list.length > 0 && (
-    <details className="panel"><summary>{T.lessons(list.length)}</summary><ul className="feed">{list.map((l) => <li key={l.tender_id}><div><span className="id">{l.tender_id}</span> {l.name}<p>{l.lesson}</p></div><span className="muted small">{T.outcome[l.outcome]}</span></li>)}</ul></details>
+    <details className="panel"><summary>{T.lessons(list.length)}</summary><ul className="feed">{list.map((l) => <li key={l.tender_id}><div><Tid id={l.tender_id} /> {l.name}<p>{l.lesson}</p></div><span className="muted small">{T.outcome[l.outcome]}</span></li>)}</ul></details>
   );
 }
 
 function CheckTab({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
-  const [who, setWho] = useState("NV1");
+  const { who } = useWorkspace();
   const [receipt, setReceipt] = useState("");
   const bad = bid.findings.filter((f) => f.blocking && f.status !== "PASS");
   return (
@@ -113,7 +114,7 @@ function CheckTab({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
         {bid.submission ? <p className="tone ok wrap"><Icon name="ok" />{T.submitted(bid.submission.receipt, clock(bid.submission.at))}</p>
           : <p className={`notice ${bad.length ? "" : "done"}`}><Icon name={bad.length ? "warn" : "ok"} />{bad.length ? T.blocked(bad.length) : T.clear}</p>}
         {bid.final && <p>{T.approved(bid.final.approver, bid.final.revision, clock(bid.final.at))}</p>}
-        {!bid.submission && bid.status !== "READY_FOR_SUBMISSION" && <div className="toolbar"><RoleSelect value={who} onChange={setWho} /><button className="primary" disabled={bad.length > 0} onClick={() => act(() => api.approveBid(id, who), T.approveDone)}><Icon name="verified" />{T.approve}</button></div>}
+        {!bid.submission && bid.status !== "READY_FOR_SUBMISSION" && <div className="toolbar"><button className="primary" disabled={bad.length > 0} onClick={() => act(() => api.approveBid(id, who), T.approveDone)}><Icon name="verified" />{T.approve}</button></div>}
         <div className="toolbar"><a className="button" href={api.bidFileUrl(id, "docx")}><Icon name="download" />{T.docx}</a><a className="button" href={api.bidFileUrl(id, "xlsx")}><Icon name="download" />{T.xlsx}</a></div>
         {bid.status === "READY_FOR_SUBMISSION" && (
           <form className="toolbar" onSubmit={(e) => { e.preventDefault(); act(() => api.recordSubmission(id, who, receipt)); }}>
@@ -127,7 +128,7 @@ function CheckTab({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
 
 /** Kết quả đã duyệt ở gói cũ, đã được luật kiểm tra lại với yêu cầu của gói này. */
 function Suggestions({ id, act }: { id: string; act: Act }) {
-  const { opportunities } = useWorkspace();
+  const { opportunities, who } = useWorkspace();
   const list = useLoad(() => api.suggestions(id), [id, opportunities]).data ?? [];
   if (list.length === 0) return null;
   return (
@@ -138,8 +139,8 @@ function Suggestions({ id, act }: { id: string; act: Act }) {
           <li key={s.id}><div><b>{s.name}</b> <span className="muted small">{T.from(TEXT.list(s.tender_ids), s.version)}</span>
             <ul className="reasons">{s.use.checks.map((c) => <li key={c.requirement_id}><span className={`tone ${c.ok ? "ok" : "bad"}`}><Icon name={c.ok ? "ok" : "bad"} /></span>{c.text}: {c.reason}</li>)}</ul>{s.rejected && <p className="muted small">{s.rejected}</p>}</div>
             {s.use.status === "PASS" ? <Badge tone="ok">{T.accepted}</Badge> : !usable && s.use.status !== "STALE" ? <Badge tone="bad">{T.cannot}</Badge>
-              : <span className="toolbar"><button className="outline" onClick={() => act(() => api.reuseOutput(id, s.id, true, "NV1"), T.reused)}>{T.accept}</button>
-                {!s.rejected && <button onClick={() => act(() => api.reuseOutput(id, s.id, false, "NV1", T.rejectReason))}>{T.reject}</button>}</span>}</li>
+              : <span className="toolbar"><button className="outline" onClick={() => act(() => api.reuseOutput(id, s.id, true, who), T.reused)}>{T.accept}</button>
+                {!s.rejected && <button onClick={() => act(() => api.reuseOutput(id, s.id, false, who, T.rejectReason))}>{T.reject}</button>}</span>}</li>
         );
       })}</ul></details>
   );
@@ -157,7 +158,7 @@ function BidView({ id, tab }: { id: string; tab: Tab }) {
   const stale = bid.findings.some((f) => f.code === "FRESH" && f.status !== "PASS");
   return (
     <>
-      <section className="panel pad line"><div><p className="tender-name"><span className="id">{id}</span>{o.tender.name}</p>
+      <section className="panel pad line"><div><p className="tender-name"><Tid id={id} />{o.tender.name}</p>
         <p className="meta"><Badge tone={TONE[bid.status]}>{T.status[bid.status]}</Badge>{bid.revision > 0 && <span>{T.revision(bid.revision)}</span>}<QualificationBadge value={o.qualification} /><span className="muted">{TEXT.deadline} {dmy(o.tender.deadline)}</span></p></div>
         {!locked && o.rows.length > 0 && <button className={bid.status === "NONE" || stale ? "primary" : ""} disabled={busy} onClick={() => act(() => api.generateBid(id), T.generated)}>{bid.status === "NONE" ? T.generate : T.again}</button>}</section>
       <ErrorNote message={error} />
@@ -167,7 +168,7 @@ function BidView({ id, tab }: { id: string; tab: Tab }) {
           {!locked && <Lessons id={id} />}
           {bid.status === "NONE" ? <section className="panel pad"><p>{T.none}</p></section> : (
             <>
-              <div className="segments start" role="group" aria-label={T.title}>{(Object.keys(T.tabs) as Tab[]).map((k) => <a key={k} href={`#/bid/${id}/${k}`} aria-current={k === tab ? "true" : undefined}>{T.tabs[k]}</a>)}</div>
+              <div className="segments soft" role="group" aria-label={T.title}>{(Object.keys(T.tabs) as Tab[]).map((k) => <a key={k} href={`#/bid/${id}/${k}`} aria-current={k === tab ? "true" : undefined}>{T.tabs[k]}</a>)}</div>
               {tab === "checklist" && <Checklist id={id} bid={bid} locked={locked} act={act} />}
               {tab === "matrix" && <section className="panel"><Table head={[TEXT.analysis.chain.source, TEXT.requirement, TEXT.analysis.compare.have, TEXT.analysis.cols.evidence, TEXT.analysis.cols.result]}>{(bid.submission ? o.rows : bid.matrix).map((r) => (
                 <tr key={r.requirement.id}><td className="nowrap">{TEXT.analysis.page(r.requirement.page)}</td><td>{r.requirement.text}<span className="muted small block">{threshold(r.requirement)}</span></td><td>{r.evidence?.value != null ? `${r.evidence.value} ${r.evidence.unit}` : "–"}</td>
@@ -194,7 +195,8 @@ export default function Bid({ id, tab }: { id?: string; tab?: string }) {
   const chosen = bidTender(list, id);
   return (
     <>
-      <PageHead title={T.title} sub={T.sub}><label className="role">{T.choose}<select value={chosen.tender.id} onChange={(e) => { location.hash = `#/bid/${e.target.value}`; }}>{list.map((o) => <option key={o.tender.id} value={o.tender.id}>{TEXT.tenderTitle(o.tender.id, o.tender.name)}</option>)}</select></label></PageHead>
+      <SpaceHead step="bid" />
+      <div className="page-head bid-pick"><div><h1>{T.title}</h1><p className="muted">{T.sub}</p></div><label className="role">{T.choose}<select value={chosen.tender.id} onChange={(e) => { location.hash = `#/bid/${e.target.value}`; }}>{list.map((o) => <option key={o.tender.id} value={o.tender.id}>{TEXT.tenderTitle(o.tender.id, o.tender.name)}</option>)}</select></label></div>
       <BidView key={chosen.tender.id} id={chosen.tender.id} tab={(tab && tab in T.tabs ? tab : "checklist") as Tab} />
     </>
   );

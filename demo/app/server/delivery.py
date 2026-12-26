@@ -100,7 +100,10 @@ def _overview(hours: dict, objective: str = "count") -> dict:
     value = {t["id"]: state.profits.get(t["id"], 0) // 10**6 for t in state.tenders} if objective == "profit" else None
     shared = _plan(main, approved, hours, True, kinds, value)
     missing, delivery = cluster.missing_efforts(shared["selected"]), _delivery(shared["selected"])
+    potential = _plan(main, state.tasks, hours, True, kinds, value) if main else shared
     return {"main": {"shared": shared, "separate": _plan(main, approved, hours, False, kinds, value)}, "objective": objective,
+            # Mô phỏng trước khi gom: coi như duyệt mọi nhóm. Chỉ để xem trước, không dùng để giao việc.
+            "potential": potential, "potential_delivery": _delivery(potential["selected"]),
             "profits": {i: state.profits.get(i) for i in ids}, "delivery": delivery, "warnings": _warnings(missing, delivery),
             # Mô phỏng coi như mọi việc có định mức đều làm chung được, nên không dùng để giao việc.
             "conditional": _plan(main + conditional, state.tasks, hours, True, kinds) if conditional else None,

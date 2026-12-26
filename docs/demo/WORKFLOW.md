@@ -15,8 +15,8 @@ flowchart TD
         Q1 -->|"Rồi"| B5["5. Xếp nguồn lực<br/>đội có kịp không"]
         B5 --> B6["6. Quyết định<br/>duyệt tham gia"]
     end
-    subgraph P2["Cả đội: Danh mục và nguồn lực"]
-        G1["Tách yêu cầu thành việc"] --> G2["Tìm nhóm việc<br/>dùng chung"]
+    subgraph P2["Cả đội: Tối ưu danh mục, Gom việc, Thực hiện"]
+        G0["Tối ưu danh mục<br/>mô phỏng gói kịp làm"] --> G1["Tách yêu cầu thành việc"] --> G2["Tìm nhóm việc<br/>dùng chung"]
         G2 --> G3["Luật kiểm tra<br/>từng gói trong nhóm"]
         G3 --> G4["Duyệt nhóm"]
         G4 --> D1["Kế hoạch chung<br/>chọn gói, xếp lịch"]
@@ -24,14 +24,14 @@ flowchart TD
         D2 --> D3["Làm việc chung một lần"]
         D3 --> D4["Kiểm tra riêng<br/>cho từng gói"]
     end
-    subgraph P3["Từng gói: Chuẩn bị hồ sơ"]
+    subgraph P3["Từng gói: Hoàn thiện hồ sơ"]
         H1["Tạo checklist, ma trận,<br/>bản nháp, báo giá"] --> Q2{"Còn lỗi chặn?"}
         Q2 -->|"Còn"| H2["Sửa hồ sơ"]
         H2 --> Q2
         Q2 -->|"Hết"| H3["Duyệt để nộp<br/>xuất Word, Excel"]
         H3 --> H4["Người dùng tự nộp<br/>ghi mã và kết quả"]
     end
-    Q1 -->|"Rồi"| G1
+    Q1 -->|"Rồi"| G0
     B6 --> H1
     D4 --> H1
     D4 --> K["Kho tri thức"]
@@ -50,13 +50,13 @@ Hai nhánh sau khi gói đủ điều kiện chạy độc lập: **duyệt tham
 | 4. Xử lý thiếu sót | `#/fix/T1` | Yêu cầu chưa đạt | Cách bù, email, minh chứng mới | Mọi điều kiện bắt buộc đã đạt |
 | 5. Xếp nguồn lực | `#/resources/T1` | Việc, giờ công, giờ của đội | Đội có kịp không, việc nào làm chung | Đội đủ giờ |
 | 6. Quyết định | `#/decide/T1` | Kết quả các bước trên | Duyệt tham gia, báo cáo | Đã duyệt tham gia |
-| Việc dùng chung | `#/portfolio/shared` | Yêu cầu của các gói được chọn | Nhóm việc kèm kiểm tra từng gói, việc còn thiếu giờ công | Đã duyệt các nhóm muốn làm chung |
-| Kế hoạch | `#/portfolio/plan` | Mọi gói đủ điều kiện, tồn kho và sức lắp đặt | Gói được chọn, lịch, 6 kiểm tra độc lập, khả năng giao hàng | Đã duyệt kế hoạch; còn cảnh báo thì phải ghi lý do |
+| Tối ưu danh mục | `#/portfolio/plan` | Mọi gói đủ điều kiện, giờ của đội, tồn kho và sức lắp đặt | Gói đề xuất, lịch, 6 kiểm tra độc lập, khả năng giao hàng. Chưa duyệt đủ nhóm thì số là mô phỏng | Đã xem gói đề xuất |
+| Gom việc | `#/portfolio/shared` | Yêu cầu của các gói được chọn | Nhóm việc kèm kiểm tra từng gói, việc còn thiếu giờ công | Đã duyệt nhóm và duyệt kế hoạch; còn cảnh báo thì phải ghi lý do |
 | Thực hiện | `#/portfolio/work` | Kế hoạch đã duyệt | Kết quả chung, kiểm tra riêng từng gói | Mọi việc đã xác minh |
-| Chuẩn bị hồ sơ | `#/bid/T1` | Yêu cầu, minh chứng, kết quả chung | Checklist, ma trận, bản nháp, báo giá | Đã duyệt để nộp |
+| Hoàn thiện hồ sơ | `#/bid/T1` | Yêu cầu, minh chứng, kết quả chung | Checklist, ma trận, bản nháp, báo giá | Đã duyệt để nộp |
 | Kho tri thức | `#/knowledge` | Kết quả chung đã dùng cho ít nhất một gói | Kết quả dùng lại được | Không áp dụng |
 | Bài học | `#/knowledge`, `#/bid/T1` | Kết quả thầu và ghi chú của người dùng | Ghi chú đọc lại được ở gói sau | Không áp dụng |
-| Hiệu quả | `#/impact` | Dữ liệu của mọi chặng | Số liệu tổng hợp | Không áp dụng |
+| Hiệu quả (trong Tổng quan) | `#/impact` | Dữ liệu của mọi chặng | Số liệu tổng hợp | Không áp dụng |
 
 Bước 5 tính cả gói còn thiếu điều kiện và có ghi chú trên trang. Kế hoạch chính chỉ lấy gói đủ điều kiện; gói còn thiếu nằm trong kịch bản mô phỏng.
 
@@ -75,7 +75,9 @@ Hệ thống ghép nhóm theo loại yêu cầu và sản phẩm chào. Câu ch�
 | Xác nhận yêu cầu, duyệt kết quả, duyệt tham gia, duyệt kế hoạch, duyệt để nộp | Người |
 | Nộp thầu | Người, ngoài hệ thống |
 
-Khung trợ lý nằm cạnh cả 6 bước và trang hồ sơ. Trợ lý chỉ đề xuất, người dùng bấm áp dụng thì dữ liệu mới đổi.
+Vai đang dùng chọn một lần ở góc dưới menu, áp dụng cho mọi trang. Nhấn Ctrl K để tìm nhanh gói, trang hoặc tài liệu.
+
+Trợ lý là khung nổi ở góc phải, có ở mọi trang; công cụ của bước đang làm nằm trên cùng. Trợ lý chỉ đề xuất, người dùng bấm áp dụng thì dữ liệu mới đổi.
 
 **Trong bản quay demo chưa có khóa API.** Email, việc trùng, bản viết lại và câu trả lời gợi ý của T1–T3 là nội dung viết sẵn trong `demo/data/ai_demo.json`. Ngoài kịch bản đó, hệ thống dùng luật và mẫu.
 
@@ -128,7 +130,7 @@ Mục **chưa kiểm tra** cũng chặn duyệt như mục lỗi.
 
 Khi cả ba đủ điều kiện, làm riêng chỉ kịp T1 và T2. Duyệt 5 nhóm việc chung rồi thì kịp cả ba, tổng giờ công từ 90 còn 66,5 giờ. Đây là giờ giả định, chưa phải số đo thực tế.
 
-Trang "Hiệu quả" có 4 nút dựng sẵn, mỗi nút xóa dữ liệu hiện tại rồi chạy tới một mốc:
+Phần "Khám phá demo nhanh" ở cuối trang Tổng quan có 4 nút dựng sẵn, mỗi nút xóa dữ liệu hiện tại rồi chạy tới một mốc:
 1. T2, T3 đã đủ điều kiện.
 2. Đã duyệt kế hoạch.
 3. Đã làm xong việc.
@@ -137,7 +139,7 @@ Trang "Hiệu quả" có 4 nút dựng sẵn, mỗi nút xóa dữ liệu hiện
 ## 7. Giới hạn hiện tại
 
 - HSMT T1–T3, dữ liệu công ty và đơn giá đều là giả lập.
-- Chưa có đăng nhập; quyền theo vai được chọn trên trang.
+- Chưa có đăng nhập; quyền theo vai được chọn ở góc dưới menu.
 - Chưa xử lý HSMT sửa đổi.
 - Khả năng giao hàng dùng số giả lập và coi như các gói ký hợp đồng cùng ngày. Hệ thống cảnh báo, chưa tự đổi gói được chọn theo khả năng giao.
 - Đổi giờ của đội sau khi duyệt chưa làm kế hoạch hết hiệu lực.

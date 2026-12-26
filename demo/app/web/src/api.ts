@@ -141,7 +141,7 @@ export interface Actual extends Spent { jobs: number; estimate: number; minutes:
 export interface Overview {
   same_set: { tender_ids: string[]; separate_minutes: number; shared_minutes: number }; groups: { approved: number; total: number }; missing_efforts: { work_id: string; name: string; tender_ids: string[] }[];
   objective: Objective; profits: Record<string, number | null>; delivery: Delivery[]; warnings: string[];
-  main: { shared: Plan; separate: Plan }; conditional: Plan | null; outside: { tender_id: string; reason: string }[]; tasks: PlannedTask[]; day_hours: number;
+  main: { shared: Plan; separate: Plan }; potential: Plan; potential_delivery: Delivery[]; conditional: Plan | null; outside: { tender_id: string; reason: string }[]; tasks: PlannedTask[]; day_hours: number;
 }
 export interface OutputLine { evidence_id: string; evidence_version: number; name: string; source: string; file_id: string | null; value: string; valid_until: string | null; needs: Record<string, string> }
 export interface Output { id: string; name: string; version: number; status: string; note: string; reviewer: string | null; created_at: string; lines: OutputLine[]; tender_ids: string[] }

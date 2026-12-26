@@ -3,7 +3,7 @@ import { api, type Evidence } from "../api";
 import { daysLeft, viewOf } from "../decision";
 import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, Dialog, dmy, ErrorNote, Icon, Kpi, PageHead, PdfDialog, plain, ViewBadge, type Tone } from "../ui";
+import { Tid, Badge, Dialog, dmy, ErrorNote, Icon, Kpi, PageHead, PdfDialog, plain, ViewBadge, type Tone } from "../ui";
 import AddDocument, { EvidenceForm } from "./AddDocument";
 
 const T = TEXT.company;
@@ -11,12 +11,12 @@ type State = keyof typeof T.states;
 const TONE: Record<State, Tone> = { ok: "ok", expired: "bad", early: "bad", none: "wait" };
 
 export const CompanyTabs = ({ page }: { page: "company" | "products" | "staff" | "knowledge" }) => (
-  <div className="segments start" role="group" aria-label={TEXT.nav.company}>
-    <a href="#/company" aria-current={page === "company" ? "true" : undefined}>{T.title}</a>
-    <a href="#/products" aria-current={page === "products" ? "true" : undefined}>{T.productsTitle}</a>
-    <a href="#/staff" aria-current={page === "staff" ? "true" : undefined}>{T.staffTitle}</a>
-    <a href="#/knowledge" aria-current={page === "knowledge" ? "true" : undefined}>{TEXT.knowledge.title}</a>
-  </div>
+  <nav className="segments tabs" aria-label={TEXT.nav.company}>
+    <a href="#/company" aria-current={page === "company" ? "page" : undefined}>{T.title}</a>
+    <a href="#/products" aria-current={page === "products" ? "page" : undefined}>{T.productsTitle}</a>
+    <a href="#/staff" aria-current={page === "staff" ? "page" : undefined}>{T.staffTitle}</a>
+    <a href="#/knowledge" aria-current={page === "knowledge" ? "page" : undefined}>{TEXT.knowledge.title}</a>
+  </nav>
 );
 
 export default function Company({ id }: { id?: string }) {
@@ -50,7 +50,7 @@ export default function Company({ id }: { id?: string }) {
 
   return (
     <>
-      <PageHead title={T.title} sub={`${company.name}. ${T.sub}`}>
+      <PageHead title={TEXT.nav.company} sub={`${company.name}. ${T.sub}`}>
         <button className="primary" onClick={() => setAdding(true)}><Icon name="upload" />{T.upload}</button>
       </PageHead>
       <CompanyTabs page="company" />
@@ -119,7 +119,7 @@ export default function Company({ id }: { id?: string }) {
               {related.length === 0 && <p className="muted">{T.notUsed}</p>}
               <ul className="related">
                 {related.map((r) => (
-                  <li key={r.requirement.id}><a href={`#/confirm/${r.requirement.tender_id}/${r.requirement.id}`}><span className="id">{r.requirement.tender_id}</span><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
+                  <li key={r.requirement.id}><a href={`#/confirm/${r.requirement.tender_id}/${r.requirement.id}`}><Tid id={r.requirement.tender_id} /><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
                 ))}
               </ul>
             </section>
@@ -130,7 +130,7 @@ export default function Company({ id }: { id?: string }) {
             <ul>
               {gaps.map(({ requirement: r }) => (
                 <li key={r.id} className="warn">
-                  <div className="line"><span className="muted small">{r.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}, {TEXT.analysis.page(r.page).toLowerCase()}</span><span className="id">{r.tender_id}</span></div>
+                  <div className="line"><span className="muted small">{r.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}, {TEXT.analysis.page(r.page).toLowerCase()}</span><Tid id={r.tender_id} /></div>
                   <b>{r.text}</b>
                   <a className="text-link" href={`#/confirm/${r.tender_id}/${r.id}`}>{TEXT.analysis.seeEvidence}<Icon name="arrow" size={15} /></a>
                 </li>

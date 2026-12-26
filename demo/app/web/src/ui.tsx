@@ -1,7 +1,7 @@
 import {
-  ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, BriefcaseBusiness, Building2, ChartNoAxesCombined, ChevronLeft, ChevronRight,
-  CircleCheck, CircleX, Clock, Download, FileCheck, FileSearch, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, RotateCcw,
-  Search, Send, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Upload, Users, X,
+  ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, BriefcaseBusiness, Building2, ChartNoAxesCombined, ChevronLeft, ChevronRight,
+  CircleCheck, CircleX, Clock, Download, FileCheck, FileSearch, House, Layers, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, RotateCcw,
+  Search, Send, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Upload, Users, Workflow, X,
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type DependencyList, type ReactNode } from "react";
 import { api, type Qualification, type Requirement } from "./api";
@@ -10,6 +10,10 @@ import { TEXT } from "./text";
 
 export const hours = (minutes: number) =>
   (minutes / 60).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+export const shortCompany = (name: string) => name.replace(/^công ty\s+/i, "").replace(/^(giả lập|tnhh|cp|cổ phần)\s+/i, "");
+/** Mỗi gói một màu, giống nhau ở mọi trang: T1 xanh, T2 cam, T3 vàng, rồi lặp lại sau sáu màu. */
+export const hue = (id: string) => (Math.max(1, Number(/\d+$/.exec(id)?.[0] ?? 1)) - 1) % 6;
+export const Tid = ({ id, big }: { id: string; big?: boolean }) => <span className={`${big ? "tile-id" : "id"} c${hue(id)}`}>{id}</span>;
 export const dmy = (iso: string) => iso.split("-").reverse().join("/");
 
 const SIGN = { gte: "≥", lte: "≤", eq: "=", exists: "" };
@@ -17,10 +21,11 @@ export const threshold = (r: Requirement) =>
   r.operator === "exists" ? (r.mandatory ? TEXT.mustHave : TEXT.niceToHave) : r.value === null ? TEXT.unknown : `${SIGN[r.operator]} ${r.value} ${r.unit ?? ""}`;
 
 const ICONS = {
-  home: LayoutDashboard, target: BriefcaseBusiness, document: FileSearch, optimize: ChartNoAxesCombined,
+  home: House, target: BriefcaseBusiness, document: FileSearch, optimize: ChartNoAxesCombined, layers: Layers,
   vault: FileCheck, people: Users, company: Building2, risk: ShieldAlert, verified: ShieldCheck, reset: RotateCcw,
   arrow: ArrowRight, back: ChevronLeft, next: ChevronRight, up: ArrowUp, down: ArrowDown, sort: ArrowUpDown,
   spark: Sparkles, send: Send, close: X, search: Search, upload: Upload, download: Download, menu: Menu, collapse: PanelLeftClose, expand: PanelLeftOpen,
+  chat: MessageCircle, share: ArrowLeftRight, flow: Workflow,
   ok: CircleCheck, bad: CircleX, warn: TriangleAlert, wait: Clock,
 };
 export type IconName = keyof typeof ICONS;
@@ -70,7 +75,7 @@ export function Confirm({ title, body, action, onConfirm, onClose }: {
 
 export function Dialog({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
+  useEffect(() => { ref.current?.showModal(); ref.current?.querySelector<HTMLElement>("[data-focus]")?.focus(); }, []);
   return (
     <dialog ref={ref} className={wide ? "wide" : undefined} onClose={onClose} aria-labelledby="dialog-title">
       <div className="line dialog-head"><h2 id="dialog-title">{title}</h2><button className="square" aria-label={TEXT.close} onClick={onClose}><Icon name="close" /></button></div>
@@ -122,7 +127,7 @@ export const Deadline = ({ o }: { o: Opportunity }) => (
   <span className="muted">{TEXT.deadline} {dmy(o.tender.deadline)}, {TEXT.daysLeft(daysLeft(o.tender.deadline))}</span>
 );
 
-/** Be Vietnam Pro không có số đều nhau, nên đặt mỗi chữ số trong một ô cùng độ rộng. */
+/** Đặt mỗi chữ số trong một ô cùng độ rộng. */
 export function Num({ children }: { children: string | number }) {
   return <>{[...String(children)].map((c, i) => (/\d/.test(c) ? <span key={i} className="digit">{c}</span> : <Fragment key={i}>{c}</Fragment>))}</>;
 }

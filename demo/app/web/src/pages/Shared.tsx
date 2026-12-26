@@ -2,8 +2,8 @@ import { useState } from "react";
 import { api, type Analysis, type StepHint, type TaskGroup } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, dmy, ErrorNote, hours, Icon, useLoad, type Tone } from "../ui";
-import { RoleSelect } from "./Portfolio";
+import { Num, PageHead, Tid, Badge, dmy, ErrorNote, hours, Icon, useLoad, type Tone } from "../ui";
+import { Sheets } from "../Sheets";
 
 const T = TEXT.shared;
 const KIND: Record<TaskGroup["reuse_type"], Tone> = { FULL: "ok", PARTIAL: "warn", UNIQUE: "wait", REVIEW: "warn", BLOCKED: "bad" };
@@ -26,13 +26,13 @@ function BeforeAfter({ data }: { data: Analysis }) {
   return (
     <div className="flow-pair">
       <div><h3>{T.before}</h3>{ids.map((t) => (
-        <div key={t} className="flow-row"><span className="id">{t}</span><div className="tiles">
+        <div key={t} className="flow-row"><Tid id={t} /><div className="tiles">
           {joined(t).map((g) => <span key={g.id} className="tile dup">{g.name}</span>)}
           {[...single(t), ...own(t)].map((s) => <span key={s.id} className="tile">{s.name}</span>)}</div></div>
       ))}</div>
       <div><h3>{T.after}</h3>
-        {live.map((g) => <div key={g.id} className="flow-row"><span>{g.tender_ids.map((t) => <span key={t} className="id">{t}</span>)}</span><div className="tiles"><span className="tile once">{g.name}</span></div></div>)}
-        {ids.map((t) => <div key={t} className="flow-row"><span className="id">{t}</span><div className="tiles">{alone(t).map((n) => <span key={n} className="tile">{n}</span>)}</div></div>)}
+        {live.map((g) => <div key={g.id} className="flow-row"><span>{g.tender_ids.map((t) => <Tid key={t} id={t} />)}</span><div className="tiles"><span className="tile once">{g.name}</span></div></div>)}
+        {ids.map((t) => <div key={t} className="flow-row"><Tid id={t} /><div className="tiles">{alone(t).map((n) => <span key={n} className="tile">{n}</span>)}</div></div>)}
       </div>
     </div>
   );
@@ -47,10 +47,11 @@ function Group({ g, who, act, start }: { g: TaskGroup; who: string; act: Act; st
   const version = { [g.id]: g.version };
   const minutes = Math.round(Number(core.replace(",", ".")) * 60);
   return (
-    <details className="panel job" open={start}>
-      <summary><span className="line"><span><b>{g.name}</b> {g.tender_ids.map((t) => <span key={t} className="id">{t}</span>)}
-        <span className="muted small block">{g.separate_minutes !== null && g.shared_minutes !== null ? T.effort(hours(g.separate_minutes), hours(g.shared_minutes)) : T.noHours}</span></span>
-        <span className="toolbar"><Badge tone={KIND[g.reuse_type]}>{T.type[g.reuse_type]}</Badge><Badge tone={STATE[g.status]}>{T.status[g.status]}</Badge></span></span></summary>
+    <details className="job group-row" open={start}>
+      <summary><span className="group-line"><span><b>{g.name}</b><span className={`small block tone ${KIND[g.reuse_type]}`}>{T.type[g.reuse_type]}</span><span className="ids">{g.tender_ids.map((t) => <Tid key={t} id={t} />)}</span></span>
+        <span>{g.separate_minutes !== null && g.shared_minutes !== null ? <><span className="sr">{T.effort(hours(g.separate_minutes), hours(g.shared_minutes))}</span><span aria-hidden="true">{hours(g.separate_minutes)} → <b>{hours(g.shared_minutes)}</b> {TEXT.hour}</span></> : T.noHours}</span>
+        <span className="toolbar">{!g.problem && (g.status === "READY" || g.status === "STALE") && <button className="small" disabled={busy} aria-label={`${T.quick}: ${g.name}`} onClick={(e) => { e.preventDefault(); act(() => api.decideGroups(who, version, true), T.approved(1)); }}>{T.quick}</button>}
+          {(g.problem || g.status !== "READY") && <Badge tone={STATE[g.status]}>{g.problem ? T.type.BLOCKED : T.status[g.status]}</Badge>}</span></span></summary>
       <div className="pad stack tight">
         {g.problem && <p className="notice"><Icon name="warn" />{g.problem}.</p>}
         {g.status === "STALE" && !g.problem && <p className="notice"><Icon name="warn" />{T.stale}</p>}
@@ -59,7 +60,7 @@ function Group({ g, who, act, start }: { g: TaskGroup; who: string; act: Act; st
         <div className="scroll"><table>
           <thead><tr><th>{T.cols.tender}</th><th>{T.cols.need}</th><th>{T.cols.evidence}</th><th>{T.cols.gates}</th><th /></tr></thead>
           <tbody>{g.members.map((m) => (
-            <tr key={m.tender_id}><td><span className="id">{m.tender_id}</span></td>
+            <tr key={m.tender_id}><td><Tid id={m.tender_id} /></td>
               <td>{m.rows.map((r) => <span key={r.requirement_id} className="block">{r.text} ({quote(m.tender_id, { id: r.requirement_id, page: r.page, text: r.text })})</span>)}</td>
               <td>{[...new Map(m.rows.filter((r) => r.evidence).map((r) => [r.evidence!.id, r.evidence!])).values()].map((e) => (
                 <span key={e.id} className="block">{e.file_id ? <a className="text-link" href={api.fileUrl(e.file_id)} target="_blank" rel="noreferrer">{e.name}</a> : `${e.name}, ${T.noFile}`}, {TEXT.work.version(e.version)}</span>))}</td>
@@ -89,7 +90,7 @@ function NewWork({ s, act }: { s: Analysis["single"][number]; act: Act }) {
   const [hint, setHint] = useState<StepHint | null>(null);
   const minutes = Math.round(Number(text.replace(",", ".")) * 60);
   return (
-    <li><div><b>{s.name}</b> <span className="id">{s.tender_id}</span> {!s.mandatory && <span className="tag">{TEXT.analysis.optional}</span>}
+    <li><div><b>{s.name}</b> <Tid id={s.tender_id} /> {!s.mandatory && <span className="tag">{TEXT.analysis.optional}</span>}
       <span className="muted small block">{s.requirements.map((r) => <span key={r.id}>{r.text} ({quote(s.tender_id, r)}) </span>)}</span>
       {hint ? <div className="doc stack tight"><b>{T.hintSteps}</b><ol>{hint.steps.map((x) => <li key={x}>{x}</li>)}</ol><p><b>{T.hintOutput}:</b> {hint.output}</p><p className="muted small">{T.hintNote}</p></div>
         : <button className="link small" disabled={busy} onClick={() => run(async () => setHint(await api.stepHint(s.work_id)))}><Icon name="spark" size={16} />{T.hint}</button>}</div>
@@ -109,11 +110,10 @@ function Near({ n, done }: { n: Analysis["near"][number]; done: (a: Analysis) =>
 }
 
 export default function Shared({ focus }: { focus?: string }) {
-  const { planned, opportunities, busy, run } = useWorkspace();
+  const { planned, opportunities, busy, run, who } = useWorkspace();
   const loaded = useLoad(() => api.analysis().then((view) => ({ view })), []);
   const [fresh, setFresh] = useState<Analysis | null>(null);
   const [picked, setPicked] = useState<Set<string> | null>(null);
-  const [who, setWho] = useState("NV1");
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
   if (!loaded.data) return <><ErrorNote message={loaded.error} /><p className="muted">{TEXT.loading}</p></>;
@@ -127,40 +127,44 @@ export default function Shared({ focus }: { focus?: string }) {
   // Việc đang làm riêng ở từ hai gói trở lên thì cho gom tay.
   const loose = [...new Set(data?.single.map((s) => s.work_id))].map((id) => data!.single.filter((s) => s.work_id === id)).filter((l) => l.length > 1);
   const conditional = [...scope].filter((id) => opportunities.find((o) => o.tender.id === id)?.qualification !== "QUALIFIED").sort();
+  const live = data?.groups.filter((g) => !g.problem && g.status !== "REJECTED") ?? [];
+  const found = data?.groups.filter((g) => !g.problem).length;
   return (
     <>
       <ErrorNote message={error} />
-      <section className="panel pad stack tight">
-        <h2>{T.title}</h2><p className="muted">{T.intro}</p>
-        <div className="toolbar">{planned.map((t) => <label key={t.id} className="check"><input type="checkbox" checked={scope.has(t.id)} onChange={() => toggle(t.id)} />{t.id}</label>)}
-          <button className={data ? "" : "primary"} disabled={busy || scope.size === 0} onClick={() => act(() => api.analyse([...scope]), T.analysed)}><Icon name="spark" />{data ? T.again : T.start}</button></div>
-        {conditional.length > 0 && <p className="notice"><Icon name="warn" /><span>{T.conditional(TEXT.list(conditional))}</span></p>}
-        {data?.run.stale && <p className="notice"><Icon name="warn" />{T.runStale}</p>}
-        {data && <p className="muted small">{T.method[data.run.method]} {T.coverage(data.coverage.ready, data.coverage.total)}</p>}
-      </section>
+      <PageHead title={found ? T.once(found) : T.title} sub={T.intro} />
+      <div className="toolbar">{planned.map((t) => <label key={t.id} className="check chip" title={t.name}><input type="checkbox" checked={scope.has(t.id)} onChange={() => toggle(t.id)} /><Tid id={t.id} /><span>{t.name}</span></label>)}
+        <button className={data ? "" : "primary"} disabled={busy || scope.size === 0} onClick={() => act(() => api.analyse([...scope]), T.analysed)}><Icon name="spark" />{data ? T.again : T.start}</button></div>
+      {conditional.length > 0 && <p className="notice"><Icon name="warn" /><span>{T.conditional(TEXT.list(conditional))}</span></p>}
+      {data?.run.stale && <p className="notice"><Icon name="warn" />{T.runStale}</p>}
       {data && (
         <>
-          <section className="panel pad stack tight">
-            <div className="plans three">
-              <div className="plan"><b>{T.total.separate}</b><span className="answer">{hours(data.totals.separate)} {TEXT.hour}</span></div>
-              <div className="plan"><b>{T.total.possible}</b><span className="answer">{hours(data.totals.possible)} {TEXT.hour}</span></div>
-              <div className="plan on"><b>{T.total.approved}</b><span className="answer">{hours(data.totals.approved)} {TEXT.hour}</span></div>
-            </div>
-            <p className="muted small">{T.totalNote(TEXT.list(data.run.tender_ids))}</p>
-            <details><summary>{T.compare}</summary><BeforeAfter data={data} /></details>
-          </section>
-          <div className="line"><div className="segments start" role="group" aria-label={T.filter}>{FILTERS.map((f) => <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>{T.filters[f]}</button>)}</div>
-            <span className="toolbar"><RoleSelect value={who} onChange={setWho} />
-              <button className="primary" disabled={busy || ready.length === 0} onClick={() => act(() => api.decideGroups(who, Object.fromEntries(ready.map((g) => [g.id, g.version])), true), T.approved(ready.length))}><Icon name="verified" />{T.approveAll(ready.length)}</button>
-              <a className="button" href="#/portfolio/plan">{T.toPlan}<Icon name="arrow" /></a></span></div>
-          {data.groups.length === 0 && <section className="panel state small"><p>{T.none}</p></section>}
-          <div className="stack tight">{data.groups.filter(shown).map((g) => <Group key={g.id} g={g} who={who} act={act} start={g.id === focus} />)}</div>
-          {loose.length > 0 && <section className="panel"><h2 className="panel-title">{T.manualTitle}</h2><p className="pad muted">{T.manualNote}</p><ul className="feed">{loose.map((l) => (
-            <li key={l[0].work_id}><div><b>{l[0].name}</b> {l.map((s) => <span key={s.id} className="id">{s.tender_id}</span>)}</div>
+          <div className="split">
+            <section>
+              <div className="line"><div><h2>{T.review}</h2><p className="muted">{T.reviewNote(data.groups.filter((g) => g.status === "APPROVED").length, data.groups.length)}</p></div>
+                {ready.length > 0 && <button disabled={busy} onClick={() => act(() => api.decideGroups(who, Object.fromEntries(ready.map((g) => [g.id, g.version])), true), T.approved(ready.length))}><Icon name="verified" />{T.approveAll(ready.length)}</button>}</div>
+              <div className="segments soft" role="group" aria-label={T.filter}>{FILTERS.map((f) => <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>{T.filters[f]}</button>)}</div>
+              {data.groups.length === 0 && <p>{T.none}</p>}
+              <div className="group-line group-head" aria-hidden="true"><span>{T.head.name}</span><span>{T.head.hours}</span><span /></div>
+              <div className="group-rows">{data.groups.filter(shown).map((g) => <Group key={g.id} g={g} who={who} act={act} start={g.id === focus} />)}</div>
+            </section>
+            <aside className="scene"><i /><i />
+              <Sheets tenders={data.run.tender_ids} blocks={live.map((g) => ({ ids: g.tender_ids, on: g.status === "APPROVED" }))} label={T.picture(live.filter((g) => g.status === "APPROVED").length, live.length)} />
+              <div className="glass meter" aria-live="polite"><p className="line"><span>{T.total.approved}</span><span className="small">{T.alone(hours(data.totals.separate))}</span></p>
+                <p className="big"><Num>{hours(data.totals.approved)}</Num> {TEXT.hour}</p>
+                <div className="gauge"><i style={{ width: `${data.totals.separate ? (data.totals.approved / data.totals.separate) * 100 : 0}%` }} /></div>
+                <p className="small">{T.possible(hours(data.totals.possible))}</p></div>
+            </aside>
+          </div>
+          <details className="panel"><summary>{T.compare}</summary><div className="pad stack tight"><BeforeAfter data={data} /><p className="muted small">{T.method[data.run.method]} {T.coverage(data.coverage.ready, data.coverage.total)} {T.totalNote(TEXT.list(data.run.tender_ids))}</p></div></details>
+          {loose.length + fresher.length + data.near.length > 0 && <details id="advanced" className="panel"><summary>{T.advanced} ({loose.length + fresher.length + data.near.length})</summary>
+          {loose.length > 0 && <section className="sub-section"><h2 className="panel-title">{T.manualTitle}</h2><p className="pad muted">{T.manualNote}</p><ul className="feed">{loose.map((l) => (
+            <li key={l[0].work_id}><div><b>{l[0].name}</b> {l.map((s) => <Tid key={s.id} id={s.tender_id} />)}</div>
               <button disabled={busy} onClick={() => act(() => api.createGroup(l[0].work_id, l.map((s) => s.tender_id)), T.grouped)}>{T.group(l[0].name, TEXT.list(l.map((s) => s.tender_id)))}</button></li>))}</ul></section>}
-          {fresher.length > 0 && <section className="panel"><h2 className="panel-title">{T.newTitle}</h2><p className="pad muted">{T.newNote}</p><ul className="feed">{fresher.map((s) => <NewWork key={s.id} s={s} act={act} />)}</ul></section>}
-          {data.near.length > 0 && <section className="panel"><h2 className="panel-title">{T.nearTitle}</h2><p className="pad muted">{T.nearNote}</p>
+          {fresher.length > 0 && <section className="sub-section"><h2 className="panel-title">{T.newTitle}</h2><p className="pad muted">{T.newNote}</p><ul className="feed">{fresher.map((s) => <NewWork key={s.id} s={s} act={act} />)}</ul></section>}
+          {data.near.length > 0 && <section className="sub-section"><h2 className="panel-title">{T.nearTitle}</h2><p className="pad muted">{T.nearNote}</p>
             <ul className="feed">{data.near.map((n) => <Near key={n.a.id + n.b.id} n={n} done={setFresh} />)}</ul></section>}
+          </details>}
         </>
       )}
     </>

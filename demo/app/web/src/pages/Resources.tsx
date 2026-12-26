@@ -5,7 +5,7 @@ import { TEXT } from "../text";
 import type { Opportunity } from "../decision";
 import { StepDone, StepHead } from "../StepBar";
 import WorklistPanel from "./Worklist";
-import { Badge, ErrorNote, hours, Icon, Num, useLoad } from "../ui";
+import { Badge, ErrorNote, hours, Icon, Num, useLoad, Tid } from "../ui";
 
 const T = TEXT.resources;
 const pct = (part: number, whole: number) => `${whole ? (part / whole) * 100 : 0}%`;
@@ -145,7 +145,7 @@ export function ReusePanel() {
             {reuse.groups.map((g) => (
               <li key={g.id}>
                 <div>
-                  <p className="line"><b>{g.name}</b><span>{g.tender_ids.map((t) => <span key={t} className="id">{t}</span>)}</span></p>
+                  <p className="line"><b>{g.name}</b><span>{g.tender_ids.map((t) => <Tid key={t} id={t} />)}</span></p>
                   {g.reasons.map((r) => <p key={r}>{r}</p>)}
                   {g.differences.map((d) => <p key={d} className="muted">{R.check}: {d}</p>)}
                   <details><summary>{R.quotes(g.requirement_ids.length)}</summary>
