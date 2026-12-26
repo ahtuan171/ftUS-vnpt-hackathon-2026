@@ -1,0 +1,26 @@
+[project]
+name = "bidscale-ai-worker"
+version = "0.1.0"
+description = "BidScale AI: worker gRPC cho backend"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "grpcio",
+  "protobuf",
+  "ortools",
+  "httpx",
+  "pypdf",
+  "pypdfium2>=5",
+  "pillow",
+]
+
+[dependency-groups]
+dev = ["pytest", "grpcio-tools"]
+# Chỉ cần khi HSMT có trang scan; nặng vì kèm PyTorch.
+ocr = ["paddleocr>=3.8", "paddlex[ocr]", "torch", "torchvision", "transformers", "accelerate"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../demo"]
+testpaths = ["tests"]
