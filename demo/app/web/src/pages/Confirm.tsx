@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { api, type MatchRow } from "../api";
 import { isExpired, viewOf, type Opportunity } from "../decision";
 import { StepDone, StepHead } from "../StepBar";
 import { waitingOf } from "../steps";
-import { useWorkspace } from "../store";
+import { OpenAssistContext, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { dmy, ErrorNote, Icon, PdfDialog, threshold, useLoad, VIEW_TONE, ViewBadge } from "../ui";
 
@@ -53,6 +53,7 @@ function Check({ row, o, act, busy, onReviewed }: {
   row: MatchRow; o: Opportunity; act: (a: () => Promise<unknown>, done: string) => Promise<boolean>; busy: boolean; onReviewed: () => void;
 }) {
   const r = row.requirement;
+  const openAssist = useContext(OpenAssistContext);
   const [pdf, setPdf] = useState(false);
   const [draft, setDraft] = useState<{ text: string; value: number | null; mandatory: boolean } | null>(null);
   const review = async (d: "confirmed" | "rejected" | "none") => { if (await act(() => api.review(r.id, d), T.reviewDone) && d !== "none") onReviewed(); };
@@ -93,7 +94,7 @@ function Check({ row, o, act, busy, onReviewed }: {
           <button onClick={() => setPdf(true)}><Icon name="document" />{T.openPdf(r.page)}</button></details>
       )}
       <details><summary>{C.verdict}</summary><Verdict row={row} deadline={o.tender.deadline} />
-        <a className="text-link" href={`#/copilot/${o.tender.id}/${r.id}`}><Icon name="spark" size={16} />{T.askWhy}</a></details>
+        <button className="link" onClick={openAssist}>{T.askWhy}</button></details>
       {pdf && r.file_id && <PdfDialog fileId={r.file_id} name={r.document} page={r.page} onClose={() => setPdf(false)} />}
     </div>
   );
@@ -123,14 +124,14 @@ export default function Confirm({ o, requirementId }: { o: Opportunity; requirem
       </StepHead>
       <ErrorNote message={error} />
       {waiting.length > 0 ? <p className="notice"><Icon name="warn" />{T.waiting(waiting.length)}</p>
-        : <StepDone o={o} step="confirm" text={o.rows.every((r) => r.requirement.origin === "sample") ? C.sample : C.done} />}
+        : <StepDone text={o.rows.every((r) => r.requirement.origin === "sample") ? C.sample : C.done} />}
       <section className="panel checker">
         <ul className="reqs" aria-label={C.list}>
           {rows.map((r) => {
             const q = r.requirement;
             const tone = q.needs_review ? "warn" : r.review === "rejected" ? "bad" : "ok";
             return (
-              <li key={q.id}><button aria-pressed={r === selected} onClick={() => setPicked(q.id)}>
+              <li key={q.id}><button aria-pressed={r === selected} onClick={() => { location.replace(`#/confirm/${id}/${q.id}`); setPicked(q.id); }}>
                 <span className={`tone ${tone}`}><Icon name={q.needs_review ? "wait" : tone} /></span>
                 <span>{q.text}<span className="muted small">{q.needs_review ? C.waiting : r.review ? T.reviewed[r.review] : T.origin[q.origin]}, {T.page(q.page).toLowerCase()}</span></span>
               </button></li>

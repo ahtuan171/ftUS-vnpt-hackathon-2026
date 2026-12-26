@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { OpenAssistContext, useWorkspaceState, WorkspaceContext } from "./store";
 import { TEXT } from "./text";
 import { Confirm, Dialog, ErrorNote, hue, Icon, shortCompany, type IconName } from "./ui";
+import { Sheet, TenderPanel, type TenderTab } from "./Panel";
 import { TenderBar } from "./StepBar";
-import { nextStep, stepHref, type StepKey } from "./steps";
+import { tenderHref, type StepKey } from "./steps";
 import Find from "./Find";
 import Todo from "./pages/Todo";
 import Discover from "./pages/Discover";
@@ -28,36 +29,42 @@ type Menu = keyof typeof TEXT.nav;
 const MENU: Record<Menu, IconName> = { home: "home", opps: "search", work: "layers", company: "company" };
 const HOME: Record<Menu, string> = { home: "#/todo", opps: "#/mine", work: "#/portfolio", company: "#/company" };
 
-/** Mỗi trang thuộc một mục menu. Trang có `step` nằm trong một gói thầu và hiện thanh 6 bước; null là trang của gói nhưng không thuộc bước nào. */
+/** Mỗi trang thuộc một mục menu. Trang có `step` nằm trong một gói thầu; trang có `drawer` mở thành khung bên phải, trang đang xem ở phía sau giữ nguyên. */
 const PAGES = {
   todo: { menu: "home" }, impact: { menu: "home" }, discover: { menu: "opps" }, mine: { menu: "opps" }, company: { menu: "company" }, staff: { menu: "company" }, products: { menu: "company" }, knowledge: { menu: "company" },
   portfolio: { menu: "work" }, bid: { menu: "work" },
-  run: { menu: "opps" },
-  new: { menu: "opps", step: "upload" }, confirm: { menu: "opps", step: "confirm" }, fix: { menu: "opps", step: "fix" },
-  resources: { menu: "opps", step: "resources" }, decide: { menu: "opps", step: "decide" }, report: { menu: "opps", step: "decide" },
-} satisfies Record<string, { menu: Menu; step?: StepKey | null }>;
+  run: { menu: "opps", step: "upload", drawer: "new" }, new: { menu: "opps", step: "upload", drawer: "new" }, confirm: { menu: "opps", step: "confirm", drawer: "confirm" },
+  fix: { menu: "opps", step: "fix", drawer: "fix" }, decide: { menu: "opps", step: "decide", drawer: "decide" },
+  resources: { menu: "opps", step: "resources" }, report: { menu: "opps", step: "decide" },
+} satisfies Record<string, { menu: Menu; step?: StepKey; drawer?: TenderTab }>;
 type Page = keyof typeof PAGES;
-const stepOf = (page: Page) => ("step" in PAGES[page] ? (PAGES[page] as { step: StepKey | null }).step : undefined);
+const info = (page: Page): { menu: Menu; step?: StepKey; drawer?: TenderTab } => PAGES[page];
 const OLD: Record<string, Page> = { overview: "todo", opportunities: "mine", analysis: "confirm", copilot: "decide" }; // liên kết cũ vẫn mở được
 
-/** Đường dẫn dạng #/confirm/T2/T2-R03, để nút quay lại của trình duyệt hoạt động. */
+interface Route { page: Page; id?: string; sub?: string; hash: string }
+
+/** Đường dẫn dạng #/confirm/T2/T2-R03, để nút quay lại của trình duyệt hoạt động. `base` là trang nằm sau khung gói thầu. */
 function useRoute() {
-  const read = () => {
+  const read = (): Route => {
     const [name, id, sub] = location.hash.replace(/^#\//, "").split("/");
-    const page = OLD[name] ?? ((name in PAGES ? name : "todo") as Page);
-    return { page, id, sub, tenderId: stepOf(page) !== undefined ? id : undefined };
+    return { page: OLD[name] ?? ((name in PAGES ? name : "todo") as Page), id, sub, hash: location.hash };
   };
-  const [route, setRoute] = useState(read);
+  const [routes, setRoutes] = useState(() => {
+    const route = read();
+    return { route, base: info(route.page).drawer ? { page: "mine" as Page, hash: "#/mine" } as Route : route };
+  });
   useEffect(() => {
-    const update = () => setRoute(read());
+    const update = () => { const route = read(); setRoutes((r) => ({ route, base: info(route.page).drawer ? r.base : route })); };
     addEventListener("hashchange", update);
     return () => removeEventListener("hashchange", update);
   }, []);
-  return route;
+  return routes;
 }
 
 export default function App() {
-  const { page, id, sub, tenderId } = useRoute();
+  const { route, base } = useRoute();
+  const { page, id, sub } = base;
+  const drawer = info(route.page).drawer;
   const { workspace, error, reload, reset, toast } = useWorkspaceState();
   const [resetError, setResetError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -66,31 +73,30 @@ export default function App() {
   const [assist, setAssist] = useState(false);
   const [finding, setFinding] = useState(false);
   const [explaining, setExplaining] = useState(false);
-  const [lastTender, setLastTender] = useState<string | undefined>(tenderId);
+  const [lastTender, setLastTender] = useState<string | undefined>();
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setFinding(true); } };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
+  const menu: Menu = page === "portfolio" && id === "plan" ? "opps" : info(page).menu;
+  const step = info(route.page).step;
+  const adding = route.page === "new" && !route.id;
+  // Trang tiến trình mang mã lần chạy, nên tra ra gói của lần chạy đó.
+  const tenderId = route.page === "run" ? workspace?.runs.find((r) => r.id === route.id)?.tender_id : step ? route.id : undefined;
   useEffect(() => { if (tenderId) setLastTender(tenderId); }, [tenderId]);
-  useEffect(() => {
-    setMenuOpen(false);
-    scrollTo(0, 0);
-    document.title = `${tenderId ? `${tenderId} · ` : ""}${TEXT.nav[page === "portfolio" && id === "plan" ? "opps" : PAGES[page].menu]} · ${TEXT.brand}`;
-  }, [page, id, sub]);
-
-  const menu: Menu = page === "portfolio" && id === "plan" ? "opps" : PAGES[page].menu;
-  const step = stepOf(page);
-  const adding = page === "new" && !id;
+  useEffect(() => { scrollTo(0, 0); }, [page, id, sub]); // mở hay đóng khung gói thầu thì trang phía sau đứng yên
+  useEffect(() => { setMenuOpen(false); setFinding(false); document.title = `${tenderId ? `${tenderId} · ` : ""}${TEXT.nav[menu]} · ${TEXT.brand}`; }, [route.hash, tenderId]);
+  const close = () => location.replace(base.hash || "#/todo");
   // Mở trang của gói mà không kèm mã thì dùng gói vừa xem.
   const wanted = tenderId || lastTender;
   const list = workspace?.opportunities ?? [];
   const o = step === undefined || adding ? undefined : wanted ? list.find((x) => x.tender.id === wanted) : list[0];
 
   const followed = [...list].sort((a, b) => a.tender.id.localeCompare(b.tender.id, undefined, { numeric: true }));
-  const openId = page === "bid" ? bidTender(list, id)?.tender.id : o?.tender.id;
-  const assistStep: AssistStep = page === "discover" ? "find" : page === "bid" ? "bid" : page !== "report" && o && step ? step : "general";
-  const assistFor = page === "bid" ? bidTender(list, id) : o;
+  const openId = o?.tender.id ?? (page === "bid" ? bidTender(list, id)?.tender.id : undefined);
+  const assistStep: AssistStep = route.page !== "report" && o && step ? step : page === "discover" ? "find" : page === "bid" ? "bid" : "general";
+  const assistFor = o ?? (page === "bid" ? bidTender(list, id) : undefined);
 
   return (
     <div className={`shell ${collapsed ? "collapsed" : ""} ${menuOpen ? "menu-open" : ""}`}>
@@ -105,7 +111,7 @@ export default function App() {
         </nav>
         {followed.length > 0 && <nav className="tree" aria-label={TEXT.following}>
           <p className="nav-label">{TEXT.following}</p>
-          {followed.map((x) => <a key={x.tender.id} className="nav" href={stepHref(nextStep(x) ?? "decide", x.tender.id)} title={x.tender.name} aria-current={x.tender.id === openId ? "true" : undefined}><i className={`dot c${hue(x.tender.id)}`} /><span>{x.tender.id} · {TEXT.shortName[x.tender.name] ?? x.tender.name}</span></a>)}
+          {followed.map((x) => <a key={x.tender.id} className="nav" href={tenderHref(x.tender.id)} title={x.tender.name} aria-current={x.tender.id === openId ? "true" : undefined}><i className={`dot c${hue(x.tender.id)}`} /><span>{x.tender.id} · {TEXT.shortName[x.tender.name] ?? x.tender.name}</span></a>)}
         </nav>}
         <div className="side-foot">
           <div className="side-tools">
@@ -123,7 +129,7 @@ export default function App() {
           <ErrorNote message={(workspace && error) || resetError || workspace?.planError || null} />
           {workspace ? (
             <WorkspaceContext value={workspace}><OpenAssistContext value={() => setAssist(true)}>
-              {o && <TenderBar o={o} viewing={step ?? null} />}
+              {o && !drawer && <TenderBar o={o} />}
               <div className="stack">
               {(page === "todo" || page === "impact") && <Todo key={page} showImpact={page === "impact"} />}
               {page === "discover" && <Discover />}
@@ -134,22 +140,20 @@ export default function App() {
               {page === "knowledge" && <Knowledge />}
               {page === "portfolio" && <Portfolio tab={id} focus={sub} />}
               {page === "bid" && <Bid id={id} tab={sub} />}
-              {page === "run" && <RunView key={id} id={id} />}
-              {adding && <NewTender />}
-              {o ? (
-                <Fragment key={o.tender.id}>
-                  {page === "new" && <UploadStep o={o} />}
-                  {page === "confirm" && <ConfirmStep o={o} requirementId={sub} />}
-                  {page === "fix" && <Fix o={o} />}
-                  {page === "resources" && <Resources o={o} />}
-                  {page === "decide" && <Decide o={o} />}
-                  {page === "report" && <Report id={o.tender.id} kind={sub} />}
-                </Fragment>
-              ) : step !== undefined && !adding && (
-                <section className="panel state small"><Icon name="search" size={32} /><p>{TEXT.noTender}</p><a className="button primary" href="#/mine">{TEXT.mine.title}</a></section>
-              )}
+              {!drawer && step && (o ? (page === "resources" ? <Resources key={o.tender.id} o={o} /> : <Report key={o.tender.id} id={o.tender.id} kind={sub} />)
+                : <section className="panel state small"><Icon name="search" size={32} /><p>{TEXT.noTender}</p><a className="button primary" href="#/mine">{TEXT.mine.title}</a></section>)}
               </div>
-              {assist && <Assist key={`${assistStep}-${assistFor?.tender.id}`} step={assistStep} o={assistStep === "general" ? undefined : assistFor} requirementId={page === "confirm" ? sub : undefined} onClose={() => setAssist(false)} />}
+              {drawer && (adding ? <Sheet title={TEXT.create.newTitle} onClose={close}><NewTender onCancel={close} /></Sheet>
+                : o ? (
+                  <TenderPanel key={o.tender.id} o={o} tab={drawer} running={route.page === "run"} onClose={close}>
+                    {route.page === "run" && <RunView key={route.id} id={route.id} />}
+                    {route.page === "new" && <UploadStep o={o} />}
+                    {route.page === "confirm" && <ConfirmStep o={o} requirementId={route.sub} />}
+                    {route.page === "fix" && <Fix o={o} />}
+                    {route.page === "decide" && <Decide o={o} />}
+                  </TenderPanel>
+                ) : <Sheet title={TEXT.panel.label} onClose={close}><p>{TEXT.noTender}</p></Sheet>)}
+              {assist && <Assist key={`${assistStep}-${assistFor?.tender.id}`} step={assistStep} o={assistStep === "general" ? undefined : assistFor} requirementId={route.page === "confirm" ? route.sub : undefined} onClose={() => setAssist(false)} />}
               <button className="chat-launch glass no-print" aria-label={TEXT.assist.name} aria-expanded={assist} aria-controls="assist" onClick={() => setAssist(!assist)}><Icon name={assist ? "close" : "chat"} size={20} /><span>{TEXT.assist.ask}</span></button>
               {finding && <Find onClose={() => setFinding(false)} />}
             </OpenAssistContext></WorkspaceContext>

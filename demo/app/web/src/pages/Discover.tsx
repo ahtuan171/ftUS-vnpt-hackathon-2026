@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type DiscoveryProfile, type Level, type Notice } from "../api";
 import { daysLeft } from "../decision";
-import { nextStep, stepHref } from "../steps";
+import { tenderHref } from "../steps";
 import { useWorkspace } from "../store";
 import { OppHead } from "../Hub";
+import { Sheet } from "../Panel";
 import { TEXT } from "../text";
 import { clock, Dialog, dmy, ErrorNote, Icon, plain, useLoad } from "../ui";
 
@@ -33,7 +34,7 @@ function ProfileDialog({ profile, onSaved, onClose }: { profile: DiscoveryProfil
 }
 
 export default function Discover() {
-  const { notify, opportunities, reload: reloadWorkspace } = useWorkspace();
+  const { notify, reload: reloadWorkspace } = useWorkspace();
   const { data, error, reload } = useLoad(api.discovery, []);
   const [others, setOthers] = useState(false); // tin ngoài ngành hàng, chỉ hiện khi bấm
   const [query, setQuery] = useState("");
@@ -42,6 +43,7 @@ export default function Discover() {
   const [limit, setLimit] = useState(PAGE);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const syncing = busy || Boolean(data?.syncing);
@@ -77,29 +79,24 @@ export default function Discover() {
   const last = data.last_sync;
   const searching = query.trim() !== ""; // đang tìm thì hiện cả tin ngoài ngành hàng, để không tưởng là không có
 
+  const meta = (n: Notice) => `${[n.buyer ?? T.noBuyer, n.country].filter(Boolean).join(", ")}. ${TEXT.deadline} ${dmy(n.deadline)}, ${TEXT.daysLeft(daysLeft(n.deadline))}`;
+  const follow = (n: Notice, style: string) => n.tracked_as ? <a className={`button ${style === "primary" ? "primary" : ""}`} href={tenderHref(n.tracked_as)}>{T.open(n.tracked_as)}</a>
+    : <button className={style} disabled={busy} aria-label={`${T.track}: ${n.title}`} onClick={() => track(n)}>{T.track}</button>;
   const card = (n: Notice) => {
     // Nhóm "Cần cân nhắc" nêu điểm vướng trước, vì đó là điều người dùng phải nghĩ.
     const main = (n.level === "high" ? undefined : n.reasons.find((r) => !r.ok)) ?? n.reasons[0];
-    const rest = n.reasons.filter((r) => r !== main);
-    const mine = opportunities.find((o) => o.tender.id === n.tracked_as);
     return (
       <li key={keyOf(n)}>
         <div>
-          <b>{n.title}</b> {n.changes.length > 0 ? <span className="tag">{T.changed(n.changes.map((c) => c.field).join(", "))}</span> : n.is_new && <span className="tag blue">{T.fresh}</span>}
-          <p className="muted small">{[n.buyer ?? T.noBuyer, n.country].filter(Boolean).join(", ")}. {TEXT.deadline} {dmy(n.deadline)}, {TEXT.daysLeft(daysLeft(n.deadline))}</p>
+          <button className="plain" onClick={() => setOpenKey(keyOf(n))}>{n.title}</button> {n.changes.length > 0 ? <span className="tag">{T.changed(n.changes.map((c) => c.field).join(", "))}</span> : n.is_new && <span className="tag blue">{T.fresh}</span>}
+          <p className="muted small">{meta(n)}</p>
           {main && <p className={`tone wrap ${main.ok ? "ok" : "warn"}`}><Icon name={main.ok ? "ok" : "warn"} size={16} />{main.text}</p>}
-          <details><summary>{T.show}</summary>
-            <ul className="reasons">{rest.map((r) => <li key={r.text}><span className={`tone ${r.ok ? "ok" : "warn"}`}><Icon name={r.ok ? "ok" : "warn"} size={16} /></span>{r.text}</li>)}</ul>
-            <p className="muted small">{[n.code, n.kind && T.kind[n.kind], n.budget && T.budget(n.budget), T.sources[n.source]].filter(Boolean).join(", ")}</p>
-            <p>{n.summary ? `${n.summary}…` : T.noSummary}</p>
-            {n.url && <a className="inline-link" href={n.url} target="_blank" rel="noreferrer">{T.original}</a>}
-          </details>
         </div>
-        {n.tracked_as ? <a className="button" href={mine ? stepHref(nextStep(mine) ?? "decide", n.tracked_as) : `#/new/${n.tracked_as}`}>{T.open(n.tracked_as)}</a>
-          : <button className="outline" disabled={busy} aria-label={`${T.track}: ${n.title}`} onClick={() => track(n)}>{T.track}</button>}
+        {follow(n, "outline")}
       </li>
     );
   };
+  const opened = data.items.find((n) => keyOf(n) === openKey);
 
   return (
     <>
@@ -133,6 +130,14 @@ export default function Discover() {
       )}
       <p className="muted small">{T.noteShort}</p>
       <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a><a className="inline-link" href={api.sampleUrl("goi-thau_gia-lap.csv")} download="goi-thau_gia-lap.csv">{T.sample}</a> {T.note}</p>
+      {opened && (
+        <Sheet title={opened.title} onClose={() => setOpenKey(null)} foot={<><p className="muted">{T.noteShort}</p>{follow(opened, "primary")}</>}>
+          <p>{meta(opened)}</p>
+          <p className="muted small">{[opened.code, opened.kind && T.kind[opened.kind], opened.budget && T.budget(opened.budget), T.sources[opened.source]].filter(Boolean).join(", ")}</p>
+          <section className="panel pad stack tight"><h3>{T.whyShown}</h3><ul className="reasons">{opened.reasons.map((r) => <li key={r.text}><span className={`tone ${r.ok ? "ok" : "warn"}`}><Icon name={r.ok ? "ok" : "warn"} size={16} /></span>{r.text}</li>)}</ul></section>
+          <section className="stack tight"><h3>{T.content}</h3><p>{opened.summary ? `${opened.summary}…` : T.noSummary}</p>
+            {opened.url && <a className="text-link" href={opened.url} target="_blank" rel="noreferrer">{T.original}</a>}</section>
+        </Sheet>)}
       {editing && <ProfileDialog profile={data.profile} onSaved={() => { notify(T.saved); reload(); }} onClose={() => setEditing(false)} />}
     </>
   );

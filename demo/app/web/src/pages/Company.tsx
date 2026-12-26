@@ -4,6 +4,7 @@ import { daysLeft, viewOf } from "../decision";
 import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Tid, Badge, Dialog, dmy, ErrorNote, Icon, Kpi, PageHead, PdfDialog, plain, ViewBadge, type Tone } from "../ui";
+import { Sheet } from "../Panel";
 import AddDocument, { EvidenceForm } from "./AddDocument";
 
 const T = TEXT.company;
@@ -42,8 +43,9 @@ export default function Company({ id }: { id?: string }) {
   const gaps = rows.filter((r) => viewOf(r) === "MISSING").sort((a, b) => Number(b.requirement.mandatory) - Number(a.requirement.mandatory));
   const docs = company.evidence.filter((e) => plain(`${e.name} ${e.source}`).includes(plain(query.trim()))
     && (!type || e.type === type) && (!validity || (validity === "action" ? invalid.includes(e) : stateOf(e) === validity)));
-  // Mặc định mở tài liệu đang có vấn đề, vì đó là thứ cần xử lý.
-  const selected = docs.find((e) => e.id === picked) ?? docs.find((e) => invalid.includes(e)) ?? docs[0];
+  const selected = company.evidence.find((e) => e.id === picked);
+  // Mở từ liên kết #/company/E07 thì khi đóng phải bỏ mã khỏi đường dẫn, để bấm lại liên kết đó vẫn mở được.
+  const shut = () => { setPicked(null); if (id) location.replace("#/company"); };
   const types = [...new Set(company.evidence.map((e) => e.type))];
   const typeName = (t: string) => T.group[t] ?? T.other;
   const related = selected ? uses(selected) : [];
@@ -96,9 +98,7 @@ export default function Company({ id }: { id?: string }) {
 
         <div className="stack">
           {selected && (
-            <section className="panel pad detail" aria-live="polite">
-              <h2>{T.detail}</h2>
-              <p><b>{selected.name}</b></p>
+            <Sheet title={selected.name} onClose={shut}>
               <dl className="facts">
                 <div><dt>{T.value}</dt><dd>{selected.value !== null ? `${selected.value} ${selected.unit ?? ""}` : "–"}</dd></div>
                 <div><dt>{T.until}</dt><dd>{selected.valid_until ? dmy(selected.valid_until) : "–"}</dd></div>
@@ -122,7 +122,7 @@ export default function Company({ id }: { id?: string }) {
                   <li key={r.requirement.id}><a href={`#/confirm/${r.requirement.tender_id}/${r.requirement.id}`}><Tid id={r.requirement.tender_id} /><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
                 ))}
               </ul>
-            </section>
+            </Sheet>
           )}
           <section className="panel attention">
             <h2 className="panel-title">{T.gaps}</h2>

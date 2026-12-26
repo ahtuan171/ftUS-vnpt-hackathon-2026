@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { api, type WorkJob } from "../api";
 import { viewOf, type Opportunity } from "../decision";
-import { byDeadline, nextAction, nextStep, stepHref, stepNo, STEPS, stepStates } from "../steps";
+import { byDeadline, nextAction, nextStep, stepHref, tenderHref } from "../steps";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { daysLeft } from "../decision";
 import { FootBar, OppHead } from "../Hub";
-import { dmy, hours, Icon, Kpi, plain, QualificationBadge, threshold, hue, Tid, useLoad, VIEW_TONE } from "../ui";
+import { dmy, hours, Icon, Kpi, plain, QualificationBadge, threshold, Tid, useLoad, VIEW_TONE } from "../ui";
 
 const T = TEXT.mine;
 const TYPES = ["legal", "certificate", "financial", "experience", "technical"];
@@ -64,17 +64,15 @@ function Comparison({ list }: { list: Opportunity[] }) {
 function Row({ o, jobs }: { o: Opportunity; jobs: WorkJob[] }) {
   const { tender: t } = o;
   const action = nextAction(o, hours);
-  const states = stepStates(o);
   const finished = nextStep(o) === null;
   return (
     <li><Tid big id={t.id} />
-      <div><h3><a href={stepHref(action.step, t.id)}>{t.name}</a></h3>
-        <p className="muted small">{TEXT.deadline} {dmy(t.deadline)}, {TEXT.daysLeft(daysLeft(t.deadline))}{t.is_synthetic && ` · ${TEXT.synthetic}`}{t.source_url && <> · <a className="text-link" href={t.source_url} target="_blank" rel="noreferrer">{T.source}</a></>}</p>
-        <p className="small">{finished ? TEXT.todo.finished : <><b>{TEXT.todo.step(stepNo(action.step), TEXT.steps.name[action.step])}.</b> {action.text}</>}</p>
-        <div className={`step-pips c${hue(t.id)}`} aria-hidden="true">{STEPS.map((s) => <i key={s} className={states[s]} />)}</div>
+      <div><h3><a href={tenderHref(t.id)}>{t.name}</a></h3>
+        <p className="muted small">{TEXT.deadline} {dmy(t.deadline)}, {TEXT.daysLeft(daysLeft(t.deadline))}{t.is_synthetic && ` · ${TEXT.synthetic}`}</p>
+        <p className="small">{finished ? TEXT.todo.finished : action.text}</p>
         {jobs.length > 0 && <p className="small"><a className="text-link" href={`#/portfolio/work/${t.id}`}>{T.work(jobs.filter((j) => j.status === "VERIFIED").length, jobs.length, jobs.filter((j) => j.kind === "shared").length)}</a></p>}</div>
       <QualificationBadge value={o.qualification} />
-      <a className={finished ? "button" : "button primary"} href={stepHref(action.step, t.id)}>{finished ? T.view : action.button}</a>
+      <a className={finished ? "button" : "button outline"} href={finished ? tenderHref(t.id) : stepHref(action.step, t.id)}>{finished ? T.view : action.button}</a>
     </li>
   );
 }
@@ -95,7 +93,7 @@ export default function Mine() {
         <Kpi label={T.kpi.rest} value={opportunities.length - qualified} note={T.kpi.restNote} />
       </dl>
       <section className="panel pad">
-        <div className="line"><h2>{T.title}</h2><div className="toolbar">
+        <div className="line"><h2>{T.title}</h2><div className="toolbar find-add">
           {opportunities.length > 5 && <input type="search" className="narrow" placeholder={T.search} aria-label={T.search} value={query} onChange={(e) => setQuery(e.target.value)} />}
           <a className="button" href="#/new"><Icon name="upload" />{T.add}</a></div></div>
         {rows.length === 0 ? <p className="muted">{T.empty}</p> : <ul className="rows">{rows.map((o) => <Row key={o.tender.id} o={o} jobs={work?.jobs.filter((j) => j.tender_ids.includes(o.tender.id)) ?? []} />)}</ul>}

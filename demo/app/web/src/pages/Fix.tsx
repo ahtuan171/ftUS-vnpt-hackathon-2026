@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, type MatchRow, type Remedy } from "../api";
 import { riskOf, RISKS, viewOf, type Opportunity, type Risk } from "../decision";
-import { StepDone, StepHead } from "../StepBar";
+import { StepDone } from "../StepBar";
 import { waitingOf } from "../steps";
 import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
@@ -14,7 +14,8 @@ const F = TEXT.fix;
 const R = TEXT.remedy;
 
 export default function Fix({ o }: { o: Opportunity }) {
-  const { busy, run, catalog } = useWorkspace();
+  const { busy, run, catalog, files } = useWorkspace();
+  const F2 = TEXT.panel.facts;
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = o.tender.id;
@@ -56,24 +57,26 @@ export default function Fix({ o }: { o: Opportunity }) {
 
   return (
     <>
-      <StepHead step="fix" />
       <ErrorNote message={error} />
-      {o.rows.length > 0 && (
-        <section className="panel pad">
-          <p className="meta"><span>{R.product}: <a className="text-link" href="#/products">{catalog.products.find((p) => p.id === o.tender.offered_product_id)?.name}</a></span></p>
-          {plan && (must.length > 0 || optional.length > 0) && <p className="muted small">{R.due(dmy(plan.due), plan.review_days)} {R.note}</p>}
-        </section>
-      )}
+      <dl className="facts-grid">
+        {o.tender.code && <div><dt>{F2.code}</dt><dd>{o.tender.code}</dd></div>}
+        <div><dt>{F2.hsmt}</dt><dd>{(o.rows[0]?.requirement.document || files.find((f) => f.tender_id === id)?.name) ?? F2.noHsmt}</dd></div>
+        {o.rows.length > 0 && <>
+          <div><dt>{F2.met}</dt><dd>{TEXT.panel.ofAll(met.length, o.rows.length)}</dd></div>
+          <div><dt>{F2.mandatory}</dt><dd>{TEXT.panel.ofAll(o.mandatory.met, o.mandatory.total)}</dd></div>
+          <div><dt>{R.product}</dt><dd>{catalog.products.find((p) => p.id === o.tender.offered_product_id)?.name ?? TEXT.unknown}</dd></div></>}
+        <div><dt>{F2.state}</dt><dd>{TEXT.package[o.pack.status]}</dd></div>
+        {o.tender.source_url && <div><dt>{F2.source}</dt><dd><a className="text-link" href={o.tender.source_url} target="_blank" rel="noreferrer">{TEXT.mine.source}</a></dd></div>}
+      </dl>
       {(waiting > 0 || o.rows.length === 0) && (
-        <div className="notice line"><span><Icon name="warn" />{waiting ? F.confirmFirst(waiting) : TEXT.confirm.empty}</span>
-          <a className="button outline" href={`#/${waiting ? "confirm" : "new"}/${id}`}>{TEXT.steps.button[waiting ? "confirm" : "upload"]}</a></div>
+        <p className="notice"><Icon name="warn" />{waiting ? F.confirmFirst(waiting) : TEXT.confirm.empty}</p>
       )}
-      {o.rows.length > 0 && waiting === 0 && must.length === 0 && <StepDone o={o} step="fix" text={F.done(o.mandatory.total)} />}
-      {must.length > 0 && <section className="panel"><h2 className="panel-title">{F.must(must.length)}</h2><ul className="todo">{must.map(item)}</ul></section>}
+      {o.rows.length > 0 && waiting === 0 && must.length === 0 && <StepDone text={F.done(o.mandatory.total)} />}
+      {must.length > 0 && <section className="panel"><div className="panel-title"><h2>{F.must(must.length)}</h2>{plan && <p className="muted small">{R.due(dmy(plan.due), plan.review_days)} {R.note}</p>}</div><ul className="todo">{must.map(item)}</ul></section>}
       {optional.length > 0 && <details className="panel"><summary>{F.optional(optional.length)}</summary><ul className="todo">{optional.map(item)}</ul></details>}
       {met.length > 0 && (
-        <details className="panel"><summary>{F.met(met.length)}</summary>
-          <ul className="feed">{met.map((row) => <li key={row.requirement.id}><div>{row.requirement.text}<p className="muted small">{row.evidence?.name}</p></div><a className="text-link" href={`#/confirm/${id}/${row.requirement.id}`}>{T.seeEvidence}</a></li>)}</ul></details>
+        <details className="panel" open={must.length === 0}><summary>{F.met(met.length)}</summary>
+          <ul className="feed">{met.map((row) => <li key={row.requirement.id}><div>{row.requirement.text}<p className="muted small">{row.evidence?.name}{row.evidence?.value != null && `: ${row.evidence.value} ${row.evidence.unit ?? ""}`}</p></div><a className="text-link" href={`#/confirm/${id}/${row.requirement.id}`}>{T.seeEvidence}</a></li>)}</ul></details>
       )}
       {plan && plan.verified.length > 0 && (
         <section className="panel"><h2 className="panel-title">{R.verified(plan.verified.length)}</h2>

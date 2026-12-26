@@ -36,6 +36,12 @@ export const TEXT = {
     pages: [["Tổng quan", "#/todo"], ["Gói đang theo dõi", "#/mine"], ["Tìm gói mới", "#/discover"], ["Tối ưu danh mục", "#/portfolio/plan"], ["Gom việc", "#/portfolio/shared"], ["Thực hiện", "#/portfolio/work"], ["Hoàn thiện hồ sơ", "#/bid"],
       ["Tài liệu công ty", "#/company"], ["Sản phẩm", "#/products"], ["Nhân sự", "#/staff"], ["Kho tri thức", "#/knowledge"], ["Hiệu quả đấu thầu", "#/impact"]] as [string, string][],
   },
+  panel: {
+    label: "Thông tin gói thầu", open: "Mở thông tin gói", next: "Việc tiếp theo", toPlan: "Tối ưu danh mục", afterApprove: "Chọn danh mục để bắt đầu dự thầu.",
+    tabs: { fix: "Tổng quan", confirm: "Yêu cầu và minh chứng", new: "HSMT và tài liệu", decide: "Quyết định và báo cáo" },
+    facts: { met: "Yêu cầu đã đạt", mandatory: "Điều kiện bắt buộc", hsmt: "Hồ sơ mời thầu", noHsmt: "Chưa có", state: "Quyết định", code: "Mã thông báo", source: "Tin gốc" }, ofAll: (n: number, all: number) => `${n}/${all}`,
+    resources: "Xem phân bổ nguồn lực",
+  },
   following: "Gói đang theo dõi", today: "Hôm nay",
   noTender: "Không tìm thấy gói này. Có thể dữ liệu đã được đặt lại.",
   collapse: "Thu gọn menu", expand: "Mở rộng menu", menu: "Mở menu",
@@ -111,7 +117,7 @@ export const TEXT = {
     ifSeparate: "Nếu làm riêng", ifShared: "Nếu dùng chung", saving: "Giờ công có thể tiết kiệm", savingNote: "So cùng tập gói đề xuất", hoursOnly: (h: string) => `${h} giờ`,
     capacity: "Nguồn lực khả dụng", adjust: "Điều chỉnh giờ từng người", before: "Kiểm tra trước khi chọn", beforeNote: "Chỉ xét gói đã đủ điều kiện và còn hạn nộp.", allIn: "Mọi gói đang theo dõi đều được xét.",
     considered: "Các gói được xem xét", consideredCols: { tender: "Gói thầu", alone: "Làm riêng", profit: "Lợi nhuận nếu trúng (triệu ₫)", result: "Đề xuất" }, picked: "Đề xuất chọn", notPicked: "Không chọn", fits: "Vừa giờ của đội",
-    toShared: "Chọn danh mục và gom việc", toSharedNote: "Bước tiếp theo: kiểm tra và duyệt các nhóm việc làm chung.", method: "Lịch dự kiến và kiểm tra độc lập",
+    toShared: "Xác nhận danh mục", toSharedNote: "Xác nhận xong, hệ thống tự tìm việc làm chung giữa các gói.", confirmTitle: "Xác nhận danh mục", confirmNote: "Hệ thống sẽ ghi nhận duyệt tham gia các gói này rồi tìm việc làm chung. Chưa giao việc cho ai: bạn duyệt nhóm và kế hoạch ở bước sau.", confirmGo: "Xác nhận và gom việc", confirmed: "Đã xác nhận danh mục", method: "Lịch dự kiến và kiểm tra độc lập",
     approveTitle: (n: number, h: string) => `${n} gói · ${h} giờ theo nhóm đã duyệt`, approveNote: (ids: string) => `Kế hoạch gồm ${ids}. Nhóm chưa duyệt vẫn tính như làm riêng.`, left: (ids: string) => `Chưa đủ giờ cho ${ids}. Duyệt thêm nhóm việc hoặc điều chỉnh danh mục.`,
     main: "Kế hoạch chính", mainNote: "Chỉ gồm gói đã đủ điều kiện.", none: "Chưa có gói nào đủ điều kiện.",
     conditional: "Nếu bổ sung xong các điều kiện còn thiếu", conditionalNote: "Kịch bản mô phỏng, chưa tính là gói làm được.",
@@ -156,7 +162,7 @@ export const TEXT = {
     noFile: "chưa có file nguồn", remove: (id: string) => `Bỏ ${id}`, restore: "Đưa lại các gói đã bỏ",
     formula: (core: string, review: string, total: string) => `Phần chung ${core} giờ + kiểm tra riêng ${review} giờ = ${total} giờ.`, assumed: "Định mức giả định, sửa được bên dưới.",
     decided: (state: string, who: string, at: string) => `${state}, ${who} lúc ${at}`, stale: "Căn cứ đã đổi sau khi duyệt, nên nhóm này không còn được tính vào kế hoạch. Xem lại rồi duyệt lại.",
-    approve: "Duyệt nhóm", approveAll: (n: number) => `Duyệt ${n} nhóm hợp lệ`, approved: (n: number) => `Đã duyệt ${n} nhóm`, reason: "Lý do giữ làm riêng", separate: "Giữ làm riêng", kept: "Đã giữ làm riêng",
+    detail: "Chi tiết", running: "Đang tách việc và tìm phần làm chung…", nextGroup: "Nhóm tiếp theo", edit: "Điều chỉnh giờ hoặc giữ làm riêng", approve: "Duyệt nhóm", approveAll: (n: number) => `Duyệt ${n} nhóm hợp lệ`, approved: (n: number) => `Đã duyệt ${n} nhóm`, reason: "Lý do giữ làm riêng", separate: "Giữ làm riêng", kept: "Đã giữ làm riêng",
     core: "Giờ phần chung", saveHours: "Lưu giờ", edited: "Đã cập nhật, giờ công đã tính lại", hoursFor: (name: string) => `Giờ công cho ${name}`,
     none: "Chưa có việc nào dùng chung được giữa các gói đã chọn.",
     newTitle: "Việc chưa có định mức giờ", newNote: "Các yêu cầu này nằm ngoài danh mục việc có sẵn. Hãy ước tính giờ; khi chưa nhập, kế hoạch sẽ báo còn thiếu.",
@@ -173,6 +179,7 @@ export const TEXT = {
     summary: (ids: string, est: string, spent: string) => `${ids} · ${est} giờ ước tính · ${spent} giờ đã ghi nhận`, sharedTitle: "Việc dùng chung", sharedNote: "Làm một lần, kiểm tra riêng cho từng gói.", ownTitle: "Việc riêng từng gói", ownNote: "Phần cần chuyên môn hoặc chỉ một gói cần.",
     ownOf: (n: number, all: number) => `${n}/${all} việc đã xác minh`, readyBids: (n: number, all: number) => `${n}/${all} gói đã xong hết việc`, footNote: "Mở hồ sơ để xem tiến độ bất cứ lúc nào.", openBids: "Mở hồ sơ từng gói",
     reviewFor: (id: string) => `Kiểm tra cho ${id}`, checked: (n: number, all: number) => `đã kiểm tra ${n}/${all} gói`,
+    open: { start: "Chuẩn bị", check: "Kiểm tra", view: "Xem" }, nextJob: "Việc tiếp theo", perTender: "Kiểm tra riêng cho từng gói",
     all: "Tất cả", todo: "Cần làm", filter: "Hiện", filterTitle: "Lọc công việc", tender: "Gói",
     create: "Tạo kết quả", recreate: "Tạo lại", approve: "Duyệt kết quả", useFor: (id: string) => `Xác nhận dùng cho ${id}`, submit: "Gửi kết quả",
     result: "Phần việc đã làm", resultHint: "Mô tả hoặc dán nội dung chuyên gia đã soạn", noteLabel: "Ghi chú điểm cần sửa",
@@ -184,7 +191,7 @@ export const TEXT = {
   },
   bid: {
     title: "Hồ sơ dự thầu", sub: "Chọn gói. Kết quả đã xác minh được liên kết sẵn vào hồ sơ.", open: "Hoàn thiện hồ sơ", choose: "Gói thầu",
-    tabs: { checklist: "Checklist", matrix: "Ma trận đáp ứng", draft: "Bản nháp", quote: "Báo giá", check: "Kiểm tra và duyệt" },
+    tabs: { checklist: "Checklist và minh chứng", draft: "Bản nháp", quote: "Báo giá" }, matrix: "Ma trận đáp ứng", final: "Kiểm tra và duyệt cuối", findings: (ok: number, all: number) => `Xem mọi mục kiểm tra, ${ok}/${all} đạt`,
     status: { NONE: "Chưa tạo", IN_PREPARATION: "Đang chuẩn bị", READY_FOR_REVIEW: "Chờ duyệt", READY_FOR_SUBMISSION: "Sẵn sàng nộp", STALE: "Cần duyệt lại", SUBMITTED: "Đã nộp" } as Record<BidStatus, string>,
     generate: "Tạo hồ sơ", again: "Tạo lại từ dữ liệu mới", revision: (n: number) => `Bản ${n}`, generated: "Đã tạo hồ sơ",
     none: "Chưa có hồ sơ cho gói này. Hệ thống sẽ lập ba tài liệu từ yêu cầu và minh chứng đã xác nhận.",
@@ -269,18 +276,16 @@ export const TEXT = {
 
   steps: {
     label: "Sáu bước của gói thầu",
-    name: { find: "Tìm gói", upload: "Tải HSMT", confirm: "Xác nhận", fix: "Xử lý thiếu sót", resources: "Xếp nguồn lực", decide: "Quyết định" },
+    name: { find: "Tìm gói", upload: "Tải HSMT", confirm: "Xác nhận", fix: "Xử lý thiếu sót", resources: "Lập danh sách việc", decide: "Quyết định" },
     newTender: "Gói thầu mới", enter: "Nhập gói",
-    state: { done: "Xong", next: "Làm tiếp", todo: "Chưa tới", skipped: "Chưa có giờ công" },
-    title: (n: number, name: string) => `Bước ${n}: ${name}`,
+    state: { done: "Xong", next: "Làm tiếp", todo: "Chưa tới" },
     guide: {
       find: "", upload: "Chọn file hồ sơ mời thầu rồi bấm chạy. Máy đọc và lập danh sách yêu cầu.",
-      confirm: "So từng yêu cầu máy đọc được với câu gốc trong HSMT.",
+      confirm: "Bấm một yêu cầu để so với câu gốc trong HSMT.",
       fix: "Những yêu cầu công ty chưa đạt và cách xử lý.",
       resources: "Đội có kịp làm gói này cùng các gói khác không.",
       decide: "Xem khuyến nghị, phê duyệt và xuất báo cáo.",
     },
-    go: (n: number, name: string) => `Sang bước ${n}: ${name}`,
     action: {
       upload: "Tải hồ sơ mời thầu để máy đọc yêu cầu",
       confirm: (n: number) => `Xác nhận ${n} yêu cầu do máy đọc`,
@@ -288,7 +293,7 @@ export const TEXT = {
       plan: "Lập danh sách việc và giờ công cho gói",
       decide: "Đủ điều kiện, chờ bạn duyệt tham gia", approved: "Đã duyệt tham gia, sang chuẩn bị hồ sơ",
     },
-    button: { find: "Tìm gói", upload: "Tải HSMT", confirm: "Xác nhận", fix: "Xử lý", resources: "Xem nguồn lực", plan: "Lập danh sách việc", decide: "Quyết định", approved: "Chuẩn bị hồ sơ" },
+    button: { find: "Tìm gói", upload: "Tải HSMT", confirm: "Xác nhận", fix: "Xử lý", resources: "Lập danh sách việc", decide: "Quyết định", approved: "Chuẩn bị hồ sơ" },
   },
 
   confirm: {
@@ -320,6 +325,7 @@ export const TEXT = {
   discover: {
     title: "Tìm gói",
     sub: "Hệ thống lấy tin và gợi ý. Bấm Theo dõi gói bạn muốn làm.",
+    whyShown: "Vì sao được gợi ý", content: "Nội dung thông báo",
     manual: "Tự thêm gói", setup: "Tìm kiếm và lọc tin", noBuyer: "Chưa rõ bên mời thầu",
     showLow: (n: number) => `Xem ${n} tin ngoài ngành hàng`, hideLow: "Ẩn tin ngoài ngành hàng",
     noteShort: "Lọc sơ bộ theo tên gói, chưa đọc HSMT nên chưa biết công ty có đạt hay không.",

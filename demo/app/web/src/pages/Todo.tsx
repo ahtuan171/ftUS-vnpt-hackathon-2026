@@ -1,5 +1,5 @@
 import { api } from "../api";
-import { byDeadline, nextAction, nextStep, stepHref, STEPS, stepStates } from "../steps";
+import { byDeadline, nextAction, nextStep, stepHref, STEPS, stepStates, tenderHref } from "../steps";
 import { daysLeft } from "../decision";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
@@ -55,7 +55,7 @@ export default function Todo({ showImpact }: { showImpact: boolean }) {
         <div className="scroll"><table className="clean">
           <thead><tr>{T.cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>{[...opportunities].sort(byDeadline).map((o) => { const { tender: t } = o; const step = nextStep(o); const states = stepStates(o); return (
-            <tr key={t.id}><th scope="row"><a href={stepHref(step ?? "decide", t.id)}><Tid id={t.id} /><span>{t.name}</span></a></th>
+            <tr key={t.id}><th scope="row"><a href={tenderHref(t.id)}><Tid id={t.id} /><span>{t.name}</span></a></th>
               <td><div className={`step-pips c${hue(t.id)}`} aria-hidden="true">{STEPS.map((k) => <i key={k} className={states[k]} />)}</div><span className="muted small">{step ? TEXT.steps.name[step] : T.finished}</span></td>
               <td className="nowrap">{dmy(t.deadline)}<span className="muted small block">{TEXT.daysLeft(daysLeft(t.deadline))}</span></td>
               <td><QualificationBadge value={o.qualification} /></td></tr>); })}</tbody></table></div></section>

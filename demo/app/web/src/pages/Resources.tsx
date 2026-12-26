@@ -3,7 +3,7 @@ import { api, type Portfolio, type Reuse, type Task } from "../api";
 import { OpenAssistContext, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import type { Opportunity } from "../decision";
-import { StepDone, StepHead } from "../StepBar";
+import { StepDone } from "../StepBar";
 import WorklistPanel from "./Worklist";
 import { Badge, ErrorNote, hours, Icon, Num, useLoad, Tid } from "../ui";
 
@@ -192,11 +192,11 @@ export default function Resources({ o }: { o: Opportunity }) {
 
   return (
     <div className={`stack ${w.computing && plans ? "dimmed" : ""}`} aria-busy={w.computing}>
-      <StepHead step="resources" />
-      {!o.planned && <StepDone o={o} step="resources" tone="warn" text={T.unplannedHere(o.tender.id)} />}
+      <div className="page-head"><div><h2>{TEXT.panel.resources}</h2><p className="muted">{TEXT.steps.guide.resources}</p></div></div>
+      {!o.planned && <StepDone tone="warn" text={T.unplannedHere(o.tender.id)} />}
       <WorklistPanel o={o} />
       {groups && <p className="notice line"><span>{TEXT.shared.step5(groups.approved, groups.total)}</span><a className="button" href="#/portfolio/shared">{TEXT.shared.open}<Icon name="arrow" /></a></p>}
-      {o.feasible === true && <StepDone o={o} step="resources" text={T.fitsHere(o.tender.id)} />}
+      {o.feasible === true && <StepDone text={T.fitsHere(o.tender.id)} />}
       {plan && (
         <section className="panel pad stack tight" aria-live="polite">
           <h2 className="answer">{T.headline(plan.selected.length, tenders.length)}</h2>

@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Delivery, type Objective, type Overview, type Plan } from "../api";
-import { useWorkspace } from "../store";
+import { APPROVER, useWorkspace } from "../store";
 import { FootBar, OppHead, SpaceHead } from "../Hub";
+import { Sheet } from "../Panel";
+import { tenderHref } from "../steps";
 import { TEXT } from "../text";
-import { Badge, clock, dmy, ErrorNote, hours, Icon, Kpi, useLoad } from "../ui";
+import { Badge, clock, dmy, ErrorNote, hours, Icon, Kpi, QualificationBadge, Tid, useLoad } from "../ui";
 import Shared from "./Shared";
 import WorkBoard from "./Work";
 
@@ -83,8 +85,9 @@ interface TabProps { data: Overview; objective: Objective; setObjective: (o: Obj
 
 /** Chọn tập gói trước khi dự thầu. Chưa duyệt nhóm thì số ở đây là mô phỏng và được ghi rõ. */
 function PlanTab({ data, objective, setObjective, reload }: TabProps) {
-  const { run, opportunities, hours: cap } = useWorkspace();
+  const { run, busy, opportunities, hours: cap } = useWorkspace();
   const work = useLoad(api.work, [data]).data;
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const act: Act = (action) => { run(action, TEXT.done).then((e) => { setError(e); reload(); }); };
   const { shared, separate } = data.main;
@@ -93,6 +96,10 @@ function PlanTab({ data, objective, setObjective, reload }: TabProps) {
   const total = Object.values(cap).reduce((n, h) => n + h, 0);
   const worth = (ids: string[]) => { const known = ids.map((id) => data.profits[id]).filter((v) => v != null); return known.length > 0 && objective === "profit" ? `${T.money(known.reduce((n, v) => n + v, 0))} · ` : ""; };
   const alone = (id: string) => data.tasks.filter((t) => t.tender_ids.includes(id)).reduce((n, t) => n + t.minutes, 0);
+  const commit = () => run(async () => {
+    for (const id of p.selected) if (opportunities.find((o) => o.tender.id === id)?.pack.status !== "APPROVED") await api.approve(id, APPROVER);
+    await api.analyse(p.selected);
+  }, T.confirmed).then((e) => { setError(e); if (!e) location.hash = "#/portfolio/shared"; });
   const problems = p.checks.filter((c) => !c.ok);
   const delivery = simulated ? data.potential_delivery : data.delivery;
   const short = delivery.filter((d) => !d.ok);
@@ -130,7 +137,7 @@ function PlanTab({ data, objective, setObjective, reload }: TabProps) {
           <Table head={Object.values(T.consideredCols)}>{Object.entries(data.profits).map(([id, v]) => {
             const out = p.excluded.find((e) => e.tender_id === id);
             const on = p.selected.includes(id);
-            return <tr key={`${id}${v}`}><td><a className="text-link" href={`#/decide/${id}`}>{id}</a><span className="block">{opportunities.find((o) => o.tender.id === id)?.tender.name}</span></td><td className="nowrap">{hours(alone(id))} {TEXT.hour}</td><td><ProfitInput id={id} value={v} act={act} /></td>
+            return <tr key={`${id}${v}`}><td><a className="text-link" href={tenderHref(id)}>{id}</a><span className="block">{opportunities.find((o) => o.tender.id === id)?.tender.name}</span></td><td className="nowrap">{hours(alone(id))} {TEXT.hour}</td><td><ProfitInput id={id} value={v} act={act} /></td>
               <td><Badge tone={on ? "ok" : "warn"}>{on ? T.picked : T.notPicked}</Badge><span className="muted small block">{on ? T.fits : out && TEXT.why.shortage(out, hours)}</span></td></tr>;
           })}</Table></section>
       )}
@@ -139,7 +146,14 @@ function PlanTab({ data, objective, setObjective, reload }: TabProps) {
       {p.jobs.length > 0 && <details className="panel"><summary>{T.method}</summary><div className="pad stack tight"><p className="muted small">{T.scheduleNote(String(data.day_hours))}</p><Gantt plan={p} /><h3>{T.checks}</h3><p className="muted small">{T.checkNote}</p><Checks plan={p} /></div></details>}
       <FootBar title={`${worth(p.selected)}${T.packs(p.selected.length)}`} note={work ? T.approved(work.approver, clock(work.approved_at)) : T.toSharedNote}>
         {work && !work.stale ? <><a className="button" href="#/portfolio/shared">{TEXT.space.steps.shared}</a><a className="button primary" href="#/portfolio/work">{T.go}<Icon name="arrow" /></a></>
-          : <a className="button primary" href="#/portfolio/shared">{T.toShared}<Icon name="arrow" /></a>}</FootBar>
+          : <button className="primary" disabled={busy || p.selected.length === 0} onClick={() => setConfirming(true)}>{T.toShared}<Icon name="arrow" /></button>}</FootBar>
+      {confirming && (
+        <Sheet title={T.confirmTitle} onClose={() => setConfirming(false)} foot={<><p className="muted">{T.heroNote(p.selected.join(" · "), hours(p.optimized_minutes), String(total))}</p><button className="primary" disabled={busy} onClick={commit}>{T.confirmGo}<Icon name="arrow" /></button></>}>
+          <ErrorNote message={error} />
+          <p>{T.confirmNote}</p>
+          <ul className="rows">{p.selected.map((id) => { const o = opportunities.find((x) => x.tender.id === id)!; return (
+            <li key={id}><Tid big id={id} /><div><b>{o.tender.name}</b><p className="muted small">{TEXT.deadline} {dmy(o.tender.deadline)} · {hours(alone(id))} {TEXT.hour}{data.profits[id] != null && ` · ${T.money(data.profits[id]!)}`}</p></div><QualificationBadge value={o.qualification} /></li>); })}</ul>
+        </Sheet>)}
     </>
   );
 }

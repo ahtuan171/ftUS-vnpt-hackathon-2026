@@ -12,7 +12,7 @@ flowchart TD
         B3 --> Q1{"Đủ điều kiện<br/>bắt buộc?"}
         Q1 -->|"Chưa"| B4["4. Xử lý thiếu sót<br/>gia hạn, xin giấy, đổi sản phẩm"]
         B4 -->|"Có minh chứng mới"| Q1
-        Q1 -->|"Rồi"| B5["5. Xếp nguồn lực<br/>đội có kịp không"]
+        Q1 -->|"Rồi"| B5["5. Lập danh sách việc<br/>việc và giờ công"]
         B5 --> B6["6. Quyết định<br/>duyệt tham gia"]
     end
     subgraph P2["Cả đội: Tối ưu danh mục, Gom việc, Thực hiện"]
@@ -42,15 +42,17 @@ Hai nhánh sau khi gói đủ điều kiện chạy độc lập: **duyệt tham
 
 ## 2. Từng chặng
 
+Bước 2 đến 6 của một gói mở trong khung bên phải, trang đang xem ở phía sau giữ nguyên.
+
 | Chặng | Trang | Đầu vào | Kết quả | Xong khi |
 |---|---|---|---|---|
 | 1. Tìm gói | `#/discover` | Tin World Bank, CSV hoặc tự nhập | Gói được theo dõi | Đã bấm "Theo dõi" hoặc tự thêm |
 | 2. Tải HSMT | `#/new/T1` | File PDF | Yêu cầu kèm câu gốc và số trang | Gói có danh sách yêu cầu |
 | 3. Xác nhận | `#/confirm/T1` | Yêu cầu máy đọc | Yêu cầu đã được người kiểm tra | Không còn yêu cầu chờ xác nhận |
 | 4. Xử lý thiếu sót | `#/fix/T1` | Yêu cầu chưa đạt | Cách bù, email, minh chứng mới | Mọi điều kiện bắt buộc đã đạt |
-| 5. Xếp nguồn lực | `#/resources/T1` | Việc, giờ công, giờ của đội | Đội có kịp không, việc nào làm chung | Đội đủ giờ |
+| 5. Lập danh sách việc | `#/decide/T1` | Yêu cầu của gói | Việc và giờ công của gói; T1–T3 có sẵn | Gói có danh sách việc |
 | 6. Quyết định | `#/decide/T1` | Kết quả các bước trên | Duyệt tham gia, báo cáo | Đã duyệt tham gia |
-| Tối ưu danh mục | `#/portfolio/plan` | Mọi gói đủ điều kiện, giờ của đội, tồn kho và sức lắp đặt | Gói đề xuất, lịch, 6 kiểm tra độc lập, khả năng giao hàng. Chưa duyệt đủ nhóm thì số là mô phỏng | Đã xem gói đề xuất |
+| Tối ưu danh mục | `#/portfolio/plan` | Mọi gói đủ điều kiện, giờ của đội, tồn kho và sức lắp đặt | Gói đề xuất, lịch, 6 kiểm tra độc lập, khả năng giao hàng. Chưa duyệt đủ nhóm thì số là mô phỏng | Đã xác nhận danh mục: các gói được ghi nhận duyệt tham gia và hệ thống tự tìm nhóm việc |
 | Gom việc | `#/portfolio/shared` | Yêu cầu của các gói được chọn | Nhóm việc kèm kiểm tra từng gói, việc còn thiếu giờ công | Đã duyệt nhóm và duyệt kế hoạch; còn cảnh báo thì phải ghi lý do |
 | Thực hiện | `#/portfolio/work` | Kế hoạch đã duyệt | Kết quả chung, kiểm tra riêng từng gói | Mọi việc đã xác minh |
 | Hoàn thiện hồ sơ | `#/bid/T1` | Yêu cầu, minh chứng, kết quả chung | Checklist, ma trận, bản nháp, báo giá | Đã duyệt để nộp |
@@ -58,9 +60,9 @@ Hai nhánh sau khi gói đủ điều kiện chạy độc lập: **duyệt tham
 | Bài học | `#/knowledge`, `#/bid/T1` | Kết quả thầu và ghi chú của người dùng | Ghi chú đọc lại được ở gói sau | Không áp dụng |
 | Hiệu quả (trong Tổng quan) | `#/impact` | Dữ liệu của mọi chặng | Số liệu tổng hợp | Không áp dụng |
 
-Bước 5 tính cả gói còn thiếu điều kiện và có ghi chú trên trang. Kế hoạch chính chỉ lấy gói đủ điều kiện; gói còn thiếu nằm trong kịch bản mô phỏng.
+Thiếu giờ không chặn quyết định của từng gói; việc đó xử lý ở Tối ưu danh mục và Gom việc. Trang phân bổ nguồn lực (`#/resources/T1`) tính cả gói còn thiếu điều kiện và có ghi chú trên trang. Kế hoạch chính chỉ lấy gói đủ điều kiện; gói còn thiếu nằm trong kịch bản mô phỏng.
 
-**Nhóm việc chưa duyệt thì chưa được tính tiết kiệm vào kế hoạch chính.** Số giờ ở bước 5 là mô phỏng, coi như mọi việc trùng đều làm chung.
+**Nhóm việc chưa duyệt thì chưa được tính tiết kiệm vào kế hoạch chính.** Số giờ ở trang phân bổ nguồn lực là mô phỏng, coi như mọi việc trùng đều làm chung.
 
 Hệ thống ghép nhóm theo loại yêu cầu và sản phẩm chào. Câu chữ giống nhau chỉ để nêu cặp cần xem, không đủ để gom: ISO 9001 và ISO 27001 giống tới 95% nhưng là hai chứng chỉ khác nhau. Yêu cầu ngoài danh mục việc có sẵn thành việc mới và chờ người dùng nhập giờ, không tính là 0 giờ.
 
@@ -77,7 +79,7 @@ Hệ thống ghép nhóm theo loại yêu cầu và sản phẩm chào. Câu ch�
 
 Vai đang dùng chọn một lần ở góc dưới menu, áp dụng cho mọi trang. Nhấn Ctrl K để tìm nhanh gói, trang hoặc tài liệu.
 
-Trợ lý là khung nổi ở góc phải, có ở mọi trang; công cụ của bước đang làm nằm trên cùng. Trợ lý chỉ đề xuất, người dùng bấm áp dụng thì dữ liệu mới đổi.
+Trợ lý mở bằng nút "Hỏi trợ lý", có ở mọi trang; công cụ của bước đang làm nằm trên cùng. Trợ lý chỉ đề xuất, người dùng bấm áp dụng thì dữ liệu mới đổi.
 
 **Trong bản quay demo chưa có khóa API.** Email, việc trùng, bản viết lại và câu trả lời gợi ý của T1–T3 là nội dung viết sẵn trong `demo/data/ai_demo.json`. Ngoài kịch bản đó, hệ thống dùng luật và mẫu.
 

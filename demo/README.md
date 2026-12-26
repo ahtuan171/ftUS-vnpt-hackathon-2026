@@ -56,18 +56,20 @@ Menu có 4 mục:
 
 Vai đang dùng chọn một lần ở góc dưới menu, áp dụng cho mọi trang. Nhấn Ctrl K để tìm nhanh gói, trang hoặc tài liệu.
 
-Trợ lý là khung nổi ở góc phải, có ở mọi trang. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
+Bấm vào một gói ở bất cứ đâu thì thông tin gói mở trong khung bên phải, trang đang xem ở phía sau giữ nguyên. Khung có bốn thẻ (Tổng quan, Yêu cầu và minh chứng, HSMT và tài liệu, Quyết định và báo cáo) và một nút cho việc tiếp theo ở cuối. Nhóm việc, công việc, tin thầu và tài liệu công ty cũng mở trong khung này. Bấm ra ngoài, nhấn Esc hoặc nút quay lại để đóng.
 
-| Bước | Trang | Xong khi |
+Trợ lý mở bằng nút "Hỏi trợ lý", có ở mọi trang. Mỗi gói đi qua 6 bước:
+
+| Bước | Đường dẫn | Xong khi |
 |---|---|---|
 | 1 Tìm gói | `#/discover` | Đã bấm "Theo dõi" hoặc tự thêm gói |
 | 2 Tải HSMT | `#/new/T1`, `#/run/<mã>` | Gói có danh sách yêu cầu |
 | 3 Xác nhận | `#/confirm/T1` | Không còn yêu cầu nào chờ xác nhận |
 | 4 Xử lý thiếu sót | `#/fix/T1` | Mọi điều kiện bắt buộc đã đạt |
-| 5 Xếp nguồn lực | `#/resources/T1` | Đội đủ giờ; gói tự thêm thì lập danh sách việc và giờ công trước |
+| 5 Lập danh sách việc | `#/decide/T1` | Gói có việc và giờ công; T1–T3 có sẵn. Phân bổ giờ của đội xem ở `#/resources/T1` |
 | 6 Quyết định | `#/decide/T1`, `#/report/T1` | Đã duyệt tham gia |
 
-Khung **Trợ lý AI** nằm cạnh nội dung của từng bước và trang hồ sơ (`app/web/src/Assist.tsx`), bật tắt bằng nút ở đầu trang. Màn hình hẹp hơn 1281px thì khung phủ từ dưới lên. Gói đang ở bước nào và việc cần làm tiếp được suy ra ở `app/web/src/steps.ts`.
+Khung **Trợ lý AI** (`app/web/src/Assist.tsx`) đứng cạnh khung gói thầu; màn hình hẹp hơn 1240px thì đè lên khung. Gói đang ở bước nào và việc cần làm tiếp được suy ra ở `app/web/src/steps.ts`.
 
 Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 8 công đoạn của bước 2. Mỗi công đoạn chạy rất nhanh nên giao diện giữ ít nhất 0,5 giây để đọc kịp.
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { stepHref, nextStep } from "./steps";
+import { tenderHref } from "./steps";
 import { useWorkspace } from "./store";
 import { TEXT } from "./text";
 import { Dialog, Icon, plain, Tid, type IconName } from "./ui";
@@ -13,7 +13,7 @@ export default function Find({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [at, setAt] = useState(0);
   const all: Hit[] = [
-    ...[...opportunities].sort((a, b) => a.tender.id.localeCompare(b.tender.id, undefined, { numeric: true })).map((o) => ({ key: o.tender.id, tender: o.tender.id, name: o.tender.name, note: T.tender, href: stepHref(nextStep(o) ?? "decide", o.tender.id) })),
+    ...[...opportunities].sort((a, b) => a.tender.id.localeCompare(b.tender.id, undefined, { numeric: true })).map((o) => ({ key: o.tender.id, tender: o.tender.id, name: o.tender.name, note: T.tender, href: tenderHref(o.tender.id) })),
     ...T.pages.map(([name, href]) => ({ key: href, name, note: T.page, href, icon: "next" as const })),
     ...company.evidence.map((e) => ({ key: e.id, name: e.name, note: T.document, href: `#/company/${e.id}`, icon: "vault" as const })),
   ];

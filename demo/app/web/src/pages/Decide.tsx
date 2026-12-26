@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { api } from "../api";
 import { riskOf, viewOf, type Opportunity } from "../decision";
-import { StepHead } from "../StepBar";
-import { nextStep, stepHref, stepNo, waitingOf } from "../steps";
+import { waitingOf } from "../steps";
 import { APPROVER, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Confirm, ErrorNote, Icon, Reasons, RecBadge, threshold, ViewBadge } from "../ui";
+import WorklistPanel from "./Worklist";
 
 const T = TEXT.analysis;
 
@@ -30,12 +30,10 @@ export default function Decide({ o }: { o: Opportunity }) {
   const id = o.tender.id;
   const { status, approver } = o.pack;
   const blocked = o.blockers.length > 0 || o.criticalCount > 0 || o.rows.length === 0;
-  const next = nextStep(o);
   const waiting = waitingOf(o).length;
   const act = (action: () => Promise<unknown>, done: string) => run(action, done).then(setError);
   return (
     <>
-      <StepHead step="decide" />
       <ErrorNote message={error} />
       <section className="panel pad decision">
         <div className="line"><h2>{TEXT.decide.recommend}</h2><RecBadge value={o.recommendation} /></div>
@@ -45,17 +43,16 @@ export default function Decide({ o }: { o: Opportunity }) {
         {waiting > 0 && <p className="notice"><Icon name="warn" />{T.waiting(waiting)}</p>}
         {status === "DRAFT" && o.pack.stale_reason && <p className="notice"><Icon name="warn" />{TEXT.decide.stale(o.pack.stale_reason)}</p>}
         <p><b>{TEXT.package[status]}</b>{approver && ` ${T.approvedBy(approver)}`}</p>
-        {blocked && next && (
-          <div className="notice line"><span><Icon name="warn" />{o.rows.length ? T.blocked(o.blockers.length) : TEXT.confirm.empty}</span>
-            <a className="button outline" href={stepHref(next, id)}>{TEXT.steps.go(stepNo(next), TEXT.steps.name[next])}</a></div>
-        )}
+        {blocked && <p className="notice"><Icon name="warn" />{o.rows.length ? T.blocked(o.blockers.length) : TEXT.confirm.empty}</p>}
         <div className="toolbar">
           <button className="primary" disabled={busy || blocked || status === "APPROVED"} onClick={() => setApproving(true)}><Icon name="verified" />{T.approve}</button>
           {status === "APPROVED" && <a className="button outline" href={`#/bid/${id}`}><Icon name="document" />{TEXT.bid.open}</a>}
           <a className="button" href={`#/report/${id}`}><Icon name="download" />{TEXT.decide.report}</a>
+          {o.planned && <a className="text-link" href={`#/resources/${id}`}>{TEXT.panel.resources}</a>}
         </div>
         <p className="muted small">{TEXT.decide.note}</p>
       </section>
+      {o.rows.length > 0 && !o.planned && <WorklistPanel o={o} />}
       {o.rows.length > 0 && <Strengths o={o} />}
       {o.rows.length > 0 && (
         <details className="panel"><summary>{T.table} ({o.rows.length})</summary>
