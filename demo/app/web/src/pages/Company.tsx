@@ -136,7 +136,7 @@ export default function Company({ id }: { id?: string }) {
           </section>
         </div>
       </div>
-      <p className="muted small">{T.samples} {["giay-uy-quyen_gia-lap.pdf", "iso27001-moi_gia-lap.pdf"].map((f) => <a key={f} className="inline-link" href={`/api/samples/${f}`} download>{f}</a>)}</p>
+      <p className="muted small">{T.samples} {["giay-uy-quyen_gia-lap.pdf", "iso27001-moi_gia-lap.pdf"].map((f) => <a key={f} className="inline-link" href={api.sampleUrl(f)} download>{f}</a>)}</p>
       {adding && <AddDocument onClose={() => setAdding(false)} onAdded={(e) => setPicked(e.id)} />}
       {viewing?.file_id && <PdfDialog fileId={viewing.file_id} name={viewing.name} onClose={() => setViewing(null)} />}
       {editing && (

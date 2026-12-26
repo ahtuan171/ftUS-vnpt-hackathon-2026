@@ -121,7 +121,7 @@ export default function Discover() {
         </div>
         <div className="pad stack tight">
           <button onClick={() => setEditing(true)}><Icon name="target" />{T.profile}</button>
-          <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a></p>
+          <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a><a className="inline-link" href={api.sampleUrl("goi-thau_gia-lap.csv")} download="goi-thau_gia-lap.csv">{T.sample}</a></p>
           <p className="muted small">{T.note}</p>
         </div>
       </details>

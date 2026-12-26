@@ -105,10 +105,15 @@ def get_file_page(file_id: str, number: int):
     return {"page": number, "total": len(pages), "text": " ".join(pages[number - 1].split())}
 
 
+SAMPLES = {p.name: p for p in (DATA_DIR / "samples").iterdir() if p.is_file()}
+
+
 @router.get("/samples/{name}")
-def get_sample(name: Literal["giay-uy-quyen_gia-lap.pdf", "iso27001-moi_gia-lap.pdf"]):
-    """File giả lập để người xem demo tải về rồi thử bước thêm tài liệu."""
-    return Response((DATA_DIR / "samples" / name).read_bytes(), media_type="application/pdf")
+def get_sample(name: str):
+    """File giả lập để người xem demo tải về rồi thử. Chỉ nhận đúng tên có trong thư mục."""
+    if name not in SAMPLES:
+        raise HTTPException(404, "Không có file giả lập này")
+    return Response(SAMPLES[name].read_bytes(), media_type="text/csv; charset=utf-8" if name.endswith(".csv") else "application/pdf")
 
 
 # ---------- Gói thầu ----------

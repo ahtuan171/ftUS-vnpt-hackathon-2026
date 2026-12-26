@@ -13,6 +13,7 @@ make dev     # phát triển: http://localhost:5173
 make start   # quay video: http://localhost:8000
 make ai-check # gọi AI thật, xem mục Nối AI
 make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
+make samples # tạo lại file giả lập trong data/samples
 ```
 
 ## Ai giữ phần nào
@@ -30,7 +31,7 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 | `engine/patterns.py` | A | Đọc HSMT và tài liệu công ty theo mẫu câu, dùng khi chưa có AI |
 | `engine/copilot.py` | A | Trợ lý demo: nhận dạng câu hỏi theo từ khóa, trả lời từ dữ liệu thật |
 | `data/` | B | Dữ liệu demo |
-| `data/samples/` | A | PDF giả lập để thử luồng tải file |
+| `data/samples/` | A | File giả lập để thử, sinh từ `engine/make_samples.py` |
 
 ## Luồng chính
 
@@ -58,6 +59,22 @@ Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 
 | Tìm việc trùng | AI đề xuất, khi có khóa | Không có khóa: ghép theo loại yêu cầu. Trước khi bấm tìm: danh sách soạn sẵn |
 | Ghép minh chứng | Theo loại tài liệu với file tải lên | T1–T3 dùng kết quả ghép soạn sẵn |
 | Trợ lý AI | Tra dữ liệu thật | Chưa có mô hình ngôn ngữ |
+
+## File giả lập để thử
+
+Mọi tên, mã và số liệu đều bịa; mỗi trang PDF ghi rõ là tài liệu giả lập. Tất cả nằm trong `data/samples/`.
+
+| File | Dùng ở | Kết quả đúng |
+|---|---|---|
+| `goi-thau_gia-lap.csv` | Bước 1, "Nhập CSV" | 8 gói: 3 nên xem, 3 cần cân nhắc, 2 ngoài ngành hàng |
+| `goi-thau-loi_gia-lap.csv` | Bước 1, "Nhập CSV" | Bị từ chối, nêu rõ dòng 2 và dòng 3 sai gì |
+| `HSMT_T1`, `HSMT_T2`, `HSMT_T3` | Bước 2, gói mẫu | 8, 10, 9 yêu cầu |
+| `HSMT_GL-2026-001` | Bước 2, gói cùng mã trong CSV | 9 yêu cầu, công ty đạt đủ điều kiện bắt buộc |
+| `HSMT_GL-2026-002` | Bước 2, gói cùng mã trong CSV | 9 yêu cầu, chưa đạt 5: ISO 27001, doanh thu, hợp đồng, RAM, SSD |
+| `giay-uy-quyen`, `iso27001-moi` | Bước 4, "Bổ sung tài liệu" | Gỡ điều kiện chặn của T3 và T2 |
+| `cong-ty/*.pdf` | Mục Công ty, "Mở file" | 7 file gốc của 9 tài liệu công ty |
+
+Sửa nội dung trong `engine/make_samples.py` rồi chạy `make samples` (cần phông Liberation Serif). Script dừng nếu bộ đọc theo mẫu câu hoặc `requirements.json` không còn khớp với PDF.
 
 ## Tìm gói thầu
 

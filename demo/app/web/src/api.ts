@@ -136,6 +136,7 @@ export const api = {
     return request<Imported>("/discovery/import", { method: "POST", body });
   },
   track: (n: Notice) => post<Tender>(`/discovery/${n.source}/${encodeURIComponent(n.source_id)}/track`),
+  sampleUrl: (name: string) => `/api/samples/${name}`,
   templateUrl: "/api/discovery/template",
   runs: () => request<Run[]>("/analyses"),
   activity: () => request<Activity[]>("/activity"),

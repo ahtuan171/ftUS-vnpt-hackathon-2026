@@ -9,6 +9,7 @@ import AddDocument from "./AddDocument";
 
 const T = TEXT.create;
 interface Upload { key: number; name: string; size: number; percent: number; stored?: StoredFile; error?: string }
+const SAMPLE_CODES = ["GL-2026-001", "GL-2026-002"]; // gói trong goi-thau_gia-lap.csv có kèm HSMT
 const OPTIONAL = ["risk", "resource"] as const;
 let nextKey = 0;
 
@@ -28,6 +29,9 @@ export default function UploadStep({ o }: { o: Opportunity }) {
 
   const { deadline } = tender;
   const sample = files.find((f) => f.sample && f.tender_id === tender.id);
+  // Gói lấy từ CSV giả lập thì chỉ gợi ý đúng HSMT của gói đó.
+  const own = SAMPLE_CODES.find((c) => c === tender.code);
+  const trySamples = own ? [`HSMT_${own}_gia-lap.pdf`] : ["T1", "T2", "T3", ...SAMPLE_CODES].map((c) => `HSMT_${c}_gia-lap.pdf`);
   const ready = uploads.filter((u) => u.stored);
   const useSample = Boolean(sample) && sampleOn && ready.length === 0;
   const docs = company.evidence.filter((e) => e.confirmed);
@@ -99,7 +103,7 @@ export default function UploadStep({ o }: { o: Opportunity }) {
                 <span><b>{T.useSample(tender.id)}</b><span className="muted">{T.sampleNote}</span></span></label>
             )}
             {tender.requirement_count > 0 && ready.length > 0 && <p className="tone warn wrap"><Icon name="warn" />{T.replaceNote(tender.id)}</p>}
-            {!sample && <p className="muted">{T.trySample} {files.filter((f) => f.sample).map((f) => <a key={f.id} className="inline-link" href={api.fileUrl(f.id)} download={f.name}>{f.name}</a>)}</p>}
+            {!sample && <p className="muted">{T.trySample} {trySamples.map((f) => <a key={f} className="inline-link" href={api.sampleUrl(f)} download={f}>{f}</a>)}</p>}
         <p className="muted small">{T.aiNote(ai)}</p>
         <div className="toolbar">
           <button className={o.rows.length > 0 && ready.length === 0 ? "outline" : "primary"} disabled={!canStart || starting} onClick={start}><Icon name="spark" />{starting ? T.starting : o.rows.length > 0 ? T.restart : T.start}</button>

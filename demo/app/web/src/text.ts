@@ -149,7 +149,7 @@ export const TEXT = {
     never: "Chưa lấy được tin từ World Bank.",
     firstSync: "Đang lấy tin lần đầu…",
     failed: (at: string, why: string) => `Lần cập nhật lúc ${at} bị lỗi: ${why}. Đang hiện dữ liệu cũ.`,
-    import: "Nhập CSV", template: "Tải file mẫu",
+    import: "Nhập CSV", template: "Tải mẫu trống", sample: "Tải CSV giả lập để thử",
     importNote: "Cổng đấu thầu quốc gia yêu cầu xác minh reCAPTCHA khi tìm kiếm nên không lấy tự động. Bạn tra cứu ở đó rồi nhập gói bằng file CSV.",
     imported: (added: number, changed: number, expired: number) =>
       `Đã nhập ${added} gói mới, ${changed} gói thay đổi${expired ? `. ${expired} gói đã hết hạn nên không hiện` : ""}`,
