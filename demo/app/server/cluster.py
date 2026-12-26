@@ -190,9 +190,9 @@ def post_merge(body: Merge):
             raise HTTPException(409, "Không gộp được: hai loại tài liệu khác nhau, tài liệu này không thay được tài liệu kia" if both
                                 else "Không gộp được: một yêu cầu chưa rõ loại tài liệu. Sửa loại của yêu cầu đó ở bước 3 trước")
         b["work"] = work_id = reuse.work_key(a)
-        group = next((g for g in state.clusters["groups"] if g["work_id"] == work_id and a["tender_id"] in g["tender_ids"]), None)
+        group = next((g for g in state.clusters["groups"] if g["work_id"] == work_id and {a["tender_id"], b["tender_id"]} & set(g["tender_ids"])), None)
         if group:  # thêm gói vào nhóm sẵn có thì phải duyệt lại
-            joined = sorted({*group["tender_ids"], b["tender_id"]})
+            joined = sorted({*group["tender_ids"], a["tender_id"], b["tender_id"]})
             group |= {"tender_ids": joined, "proposed": joined, "version": group["version"] + 1, "status": "READY", "approver": None, "at": None, "signature": None, "note": ""}
         else:
             _add_group(work_id, [a["tender_id"], b["tender_id"]])

@@ -181,6 +181,17 @@ def test_merge_unknown_requirements_still_needs_evidence(api):
     assert next(g for g in view["groups"] if g["work_id"] == "N_T1_X1")["reuse_type"] == "REVIEW"
 
 
+def test_merge_never_puts_a_tender_in_two_groups_of_one_work(api):
+    """Gói đã nằm trong nhóm của việc đó thì gộp vào chính nhóm ấy, nếu không giờ sẽ tính hai lần."""
+    for t in ("T1", "T2", "T3"):
+        state.requirements.append(state.requirement(f"{t}-R01") | {"id": f"{t}-X1", "attribute": "other", "text": "Có cam kết môi trường", "quote": None, "work": "N_env"})
+    state.requirements.append(state.requirement("T2-R01") | {"id": "T2-X2", "attribute": "other", "text": "Có cam kết xử lý rác thải", "quote": None})
+    group = next(g for g in analyse(api)["groups"] if g["work_id"] == "N_env")
+    api.patch(f"/api/reuse-groups/{group['id']}", json={"version": group["version"], "tender_ids": ["T2", "T3"]})
+    view = api.post("/api/reuse-groups/merge", json={"requirement_ids": ["T1-X1", "T2-X2"]}).json()
+    assert [g["tender_ids"] for g in view["groups"] if g["work_id"] == "N_env"] == [["T1", "T2", "T3"]]
+
+
 # ---------- Gợi ý, mục tiêu, bài học ----------
 
 def test_step_hints_have_no_hours(api, monkeypatch):
