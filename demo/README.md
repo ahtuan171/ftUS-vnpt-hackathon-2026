@@ -20,7 +20,7 @@ make samples # tạo lại file giả lập trong data/samples
 
 | Thư mục | Người | Nội dung |
 |---|---|---|
-| `app/server/` | A | API (`main.py`), luồng tải file và phân tích (`workflow.py`), trạng thái trong bộ nhớ (`state.py`) |
+| `app/server/` | A | API (`main.py`), luồng tải file và phân tích (`workflow.py`), trạng thái (`state.py`), lưu xuống SQLite (`persist.py`), xử lý thiếu sót (`remedies.py`), danh mục tới hồ sơ (`delivery.py`), dựng sẵn kịch bản (`demo.py`) |
 | `app/web/` | A | Giao diện React;  chữ ở `text.ts`, luật khuyến nghị ở `decision.ts` |
 | `engine/rules.py` | B | Luật Đạt / Chưa đạt / Chưa xác minh, danh sách lỗi |
 | `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
@@ -28,6 +28,10 @@ make samples # tạo lại file giả lập trong data/samples
 | `engine/match.py` | B | Ghép yêu cầu với minh chứng cùng thuộc tính |
 | `engine/discovery.py` | A | Lấy tin mời thầu từ World Bank hoặc CSV, lọc sơ bộ theo ngành hàng |
 | `app/server/feed.py` | A | Kho tin mời thầu (SQLite), tự cập nhật mỗi 6 giờ |
+| `engine/remedy.py` | A | Đề xuất cách bù điều kiện thiếu, tính kịp hạn, trạng thái đủ điều kiện |
+| `engine/planning.py` | A | Phân loại việc dùng chung, xếp lịch, kiểm tra độc lập kế hoạch |
+| `engine/execution.py` | A | Kết quả chung, kiểm tra dùng được cho từng gói |
+| `engine/bidfile.py` | A | Checklist, bản nháp, báo giá và các mục kiểm tra trước khi nộp |
 | `engine/patterns.py` | A | Đọc HSMT và tài liệu công ty theo mẫu câu, dùng khi chưa có AI |
 | `engine/copilot.py` | A | Trợ lý demo: nhận dạng câu hỏi theo từ khóa, trả lời từ dữ liệu thật |
 | `data/` | B | Dữ liệu demo |
@@ -35,7 +39,7 @@ make samples # tạo lại file giả lập trong data/samples
 
 ## Luồng chính
 
-Menu có 4 mục: Việc cần làm, Tìm gói, Gói của tôi, Công ty. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
+Menu có 7 mục: Việc cần làm, Tìm gói, Gói của tôi, Danh mục và nguồn lực, Chuẩn bị hồ sơ, Công ty, Hiệu quả. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
 
 | Bước | Trang | Xong khi |
 |---|---|---|
@@ -43,8 +47,8 @@ Menu có 4 mục: Việc cần làm, Tìm gói, Gói của tôi, Công ty. Mỗi
 | 2 Tải HSMT | `#/new/T1`, `#/run/<mã>` | Gói có danh sách yêu cầu |
 | 3 Xác nhận | `#/confirm/T1` | Không còn yêu cầu nào chờ xác nhận |
 | 4 Xử lý thiếu sót | `#/fix/T1` | Mọi điều kiện bắt buộc đã đạt |
-| 5 Xếp nguồn lực | `#/resources/T1` | Đội đủ giờ; gói chưa có giờ công thì bỏ qua được |
-| 6 Quyết định | `#/decide/T1`, `#/report/T1` | Đã phê duyệt |
+| 5 Xếp nguồn lực | `#/resources/T1` | Đội đủ giờ; gói tự thêm thì lập danh sách việc và giờ công trước |
+| 6 Quyết định | `#/decide/T1`, `#/report/T1` | Đã duyệt tham gia |
 
 Trợ lý AI là nút trên thanh bước (`#/copilot/T1`). Gói đang ở bước nào và việc cần làm tiếp được suy ra ở `app/web/src/steps.ts`.
 
@@ -72,13 +76,46 @@ Mọi tên, mã và số liệu đều bịa; mỗi trang PDF ghi rõ là tài l
 | `HSMT_GL-2026-001` | Bước 2, gói cùng mã trong CSV | 9 yêu cầu, công ty đạt đủ điều kiện bắt buộc |
 | `HSMT_GL-2026-002` | Bước 2, gói cùng mã trong CSV | 9 yêu cầu, chưa đạt 5: ISO 27001, doanh thu, hợp đồng, RAM, SSD |
 | `giay-uy-quyen`, `iso27001-moi` | Bước 4, "Bổ sung tài liệu" | Gỡ điều kiện chặn của T3 và T2 |
-| `cong-ty/*.pdf` | Mục Công ty, "Mở file" | 7 file gốc của 9 tài liệu công ty |
+| `cong-ty/*.pdf` | Mục Công ty, "Mở file" | 8 file gốc của 12 tài liệu công ty |
 
 Sửa nội dung trong `engine/make_samples.py` rồi chạy `make samples` (cần phông Liberation Serif). Script dừng nếu bộ đọc theo mẫu câu hoặc `requirements.json` không còn khớp với PDF.
 
+## Xử lý điều kiện còn thiếu
+
+Bước 4 đề xuất cách bù cho từng yêu cầu chưa đạt. Toàn bộ do luật tính, không dùng AI.
+
+- **Đề xuất không đổi kết luận.** Bấm "Nhận làm" chỉ ghi tiến độ. Yêu cầu chỉ thành Đạt khi có minh chứng mới và luật chạy lại.
+- **Kịp hạn** tính tới mốc 3 ngày trước hạn nộp (`REVIEW_DAYS`). Chưa biết số ngày thì ghi "Chưa rõ", không coi là 0.
+- **Trạng thái gói:** Đủ điều kiện, Có thể đủ nếu bổ sung, Chưa rõ, Không khả thi. Thiếu tài liệu là "Chưa rõ", không phải "Không khả thi".
+- **Sản phẩm:** mỗi gói chào một sản phẩm, không ghép RAM của máy này với SSD của máy khác. Đổi sản phẩm thì khảo sát cấu hình và cam kết bảo hành phải làm riêng, nên giờ công tăng và phê duyệt cũ hết hiệu lực.
+- Sản phẩm, đối tác, thời gian gia hạn nằm ở `data/catalog.json`. Số ngày là số giả định.
+
+Bước 5 vẫn xét cả gói chưa đủ điều kiện. Kế hoạch chính ở mục "Danh mục và nguồn lực" chỉ lấy gói đã đủ điều kiện.
+
+## Từ danh mục tới hồ sơ
+
+| Trang | Làm gì |
+|---|---|
+| `#/portfolio/plan` | So làm chung với làm riêng, lịch dự kiến, 6 kiểm tra độc lập, duyệt kế hoạch |
+| `#/portfolio/shared` | Việc nào dùng chung toàn phần, một phần, làm riêng và khác nhau ở đâu |
+| `#/portfolio/work` | Tạo kết quả chung một lần, duyệt, rồi kiểm tra riêng cho từng gói |
+| `#/bid/T1` | Checklist, ma trận đáp ứng, bản nháp, báo giá, kiểm tra, duyệt để nộp, xuất Word và Excel |
+| `#/knowledge` | Kết quả đã duyệt để dùng lại; mỗi lần dùng đều kiểm tra lại |
+| `#/impact` | Số liệu hiệu quả và nút dựng sẵn kịch bản demo |
+
+**Dựng nhanh để quay:** cuối trang "Hiệu quả" có 4 mốc. Mỗi mốc **xóa dữ liệu hiện tại**, rồi chạy các thao tác thật tới bước đó.
+
+Phần đơn giản hóa hoặc giả lập:
+
+- Bản nháp và kết quả chung ghép theo mẫu từ minh chứng, không dùng AI.
+- Đơn giá, nội dung chuyên gia và giờ thực tế trong kịch bản dựng sẵn là giả lập, có ghi nhãn.
+- Lịch giả định 4 giờ mỗi người mỗi ngày (`DAY_MINUTES`), xếp lần lượt, không phải lịch tối ưu.
+- Quyền theo vai được chọn trên trang, chưa có đăng nhập.
+- Hệ thống không nộp thầu. Mã xác nhận nộp do người dùng nhập.
+
 ## Tìm gói thầu
 
-Trang "Tìm gói" lưu tin mời thầu trong `data/discovery.db` (SQLite, không lên git). Kho này không mất khi khởi động lại hay "Đặt lại dữ liệu"; gói đã bấm "Theo dõi" thì vẫn nằm trong bộ nhớ như các gói khác.
+Trang "Tìm gói" lưu tin mời thầu trong `data/discovery.db` (SQLite, không lên git). Kho này không mất khi khởi động lại hay "Đặt lại dữ liệu"; gói đã bấm "Theo dõi" thì bị xóa khi đặt lại, như các gói khác.
 
 - **World Bank:** API công khai, dữ liệu theo giấy phép CC BY 4.0. Server tự lấy khi khởi động nếu dữ liệu cũ hơn 6 giờ, hoặc bấm "Cập nhật ngay". Tin trùng mã thì cập nhật, tin bị gỡ ở nguồn thì ẩn. Đặt `DISCOVERY_SYNC=off` để tắt tự cập nhật.
 - **Cổng đấu thầu quốc gia:** mỗi lượt tìm cần mã reCAPTCHA nên không lấy tự động. Tra cứu bằng tay rồi nhập CSV theo file mẫu trên trang; cột bắt buộc: Mã TBMT, Tên gói thầu, Hạn nộp.
@@ -104,7 +141,7 @@ AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`)
 - **B:** đo độ chính xác trích xuất trên HSMT thật.
 - **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
-- Chưa hỗ trợ: DOCX, lưu dữ liệu lâu dài, đăng nhập và phân quyền, tự lập giờ công cho gói mới.
+- Chưa hỗ trợ: DOCX, đăng nhập và phân quyền, AI ước tính giờ công (giờ của gói mới do người dùng sửa từ định mức giả định).
 
 Máy chưa chạy `make setup-ocr` thì trang scan bị bỏ qua, và bước "Đọc chữ trong PDF" nêu rõ là trang nào. File chỉ toàn trang scan thì bị từ chối.
 
@@ -112,4 +149,4 @@ Yêu cầu lấy từ trang scan luôn có nhãn "Cần xem lại": OCR có th�
 
 Sửa `requirements.json` hoặc `company.json` thì chạy `uv run python -m engine.match` để ghép lại `matches.json`. Hai file này phải dùng chung tên `attribute` và đơn vị (`GB`, `tháng`, `tỷ VND`).
 
-Khởi động lại server hoặc bấm "Đặt lại dữ liệu" sẽ xóa file đã tải, lần phân tích và mọi xác nhận. Sửa file trong `data/` xong cũng bấm nút này để nạp lại.
+Trạng thái làm việc và file đã tải nằm trong `data/workspace.db` (không lên git), còn nguyên khi khởi động lại server. Bấm "Đặt lại dữ liệu" sẽ xóa hết và về dữ liệu mẫu. Sửa file trong `data/` xong phải bấm nút này để nạp lại.

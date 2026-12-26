@@ -45,7 +45,7 @@ button:disabled { color: var(--muted); background: #eef1f4; border-color: var(--
 .text-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-ink); font-weight: 600; text-decoration: none; }
 .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sort { gap: 6px; font-weight: 600; } .sort:hover { color: var(--accent-ink); }
-input[type="search"], input[type="date"], input[type="number"], .form input:not([type="checkbox"]), textarea, select { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--field); border-radius: var(--r-control); background: #fff; }
+input[type="search"], .own-task input, input[type="date"], input[type="number"], .form input:not([type="checkbox"]), textarea, select { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--field); border-radius: var(--r-control); background: #fff; }
 input[type="range"] { appearance: none; width: 100%; height: 24px; margin: 0; background: none; cursor: pointer; }
 input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--field); }
 input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--field); }
@@ -272,6 +272,9 @@ progress::-webkit-progress-bar { background: #e8ecf1; } progress::-webkit-progre
 .steps [aria-current] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
 .step-state { display: block; font-size: 13px; font-weight: 400; color: var(--muted); } .steps .next .step-state { color: var(--accent-ink); font-weight: 600; }
 .step-no { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #e9edf1; font-size: 14px; font-weight: 600; }
+.worklist { display: grid; gap: 14px; } .worklist .choice > span:last-child { margin-left: auto; white-space: nowrap; }
+.worklist .own-task { display: grid; grid-template-columns: minmax(0, 1fr) 160px 90px 40px; gap: 8px; align-items: center; margin-top: 8px; }
+.worklist .choice + .choice { margin-top: 8px; }
 .notice.done { background: var(--ok-soft); color: var(--ok-ink); }
 
 /* Danh sách việc và gói */
@@ -418,7 +421,31 @@ details.sub { border-top: 1px solid var(--line); }
   .stages li { grid-template-columns: 24px minmax(0, 1fr); } .stage-state { grid-column: 2; }
   .files li { grid-template-columns: auto minmax(0, 1fr) auto; } .files .tone { grid-column: 2; grid-row: 2; }
   .chat-head label { flex-direction: column; align-items: flex-start; width: 100%; } .chat-head select { width: 100%; } .ask { padding: 12px; }
+  .worklist .own-task { grid-template-columns: minmax(0, 1fr) 80px 40px; } .worklist .own-task > :first-child { grid-column: 1 / -1; }
   .wizard { padding: 16px; } .sheet { padding: 20px 16px; } .sheet table { min-width: 640px; } .segments a { display: flex; align-items: center; }
   .skill { grid-template-columns: 90px minmax(0, 1fr) auto; }
   td:first-child { min-width: 170px; }
 }
+
+/* Cách bù điều kiện thiếu */
+.remedies { display: grid; gap: 8px; margin-top: 10px; }
+.remedy { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); }
+.remedy.off { opacity: .7; }
+.remedy .form { margin-top: 4px; }
+.todo .remedies details summary { padding: 4px 0; font-size: 14px; font-weight: 500; color: var(--accent-ink); }
+.todo .remedies details > .remedy + .remedy { margin-top: 8px; }
+.count { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; } .count b { font-size: 18px; }
+.segments { max-width: 100%; overflow-x: auto; }
+
+/* Danh mục, thực hiện, hồ sơ, hiệu quả */
+.role, .field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; } .role select { width: auto; max-width: 100%; min-width: 0; color: var(--ink); }
+.field { flex-direction: column; align-items: stretch; } .field input, .field textarea { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--field); border-radius: var(--r-control); color: var(--ink); font-size: 15px; }
+.jobs { gap: 10px; } .job summary { padding: 12px 18px; font-weight: 400; } .job summary .line { display: inline-flex; width: calc(100% - 24px); vertical-align: middle; } .job[open] summary { border-bottom: 1px solid var(--line); }
+input.hours { width: 150px; } .prose { white-space: pre-line; overflow-wrap: anywhere; } .plain-quote { margin: 0; font-size: 15px; line-height: 24px; font-weight: 400; }
+.gantt { display: grid; gap: 8px; min-width: 760px; margin-top: 12px; } .gantt-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 12px; }
+.gantt-line { position: relative; height: 30px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); }
+.gantt-line i { position: absolute; top: 2px; bottom: 2px; padding: 0 5px; border-right: 2px solid #fff; border-radius: 4px; background: var(--own); color: var(--ink); font-size: 12px; line-height: 24px; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-line .shared { background: var(--accent-ink); color: #fff; } .gantt-line .review { background: var(--context); }
+.funnel { display: grid; gap: 10px; margin-top: 12px; } .funnel li { display: grid; grid-template-columns: 140px minmax(0, 1fr) 32px; align-items: center; gap: 12px; } .funnel div { height: 18px; border-radius: 4px; background: #e8ecf1; } .funnel i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.page-head > *, .page-head .role { min-width: 0; max-width: 100%; } .page-head .role select { flex: 1; text-overflow: ellipsis; }
+.job-group, .reviews { display: grid; gap: 6px; } .reviews { margin-left: 24px; padding-left: 12px; border-left: 2px solid var(--line); } .reviews .job summary { padding-block: 8px; }

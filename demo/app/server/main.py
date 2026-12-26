@@ -1,10 +1,12 @@
 """API demo (DEMO_FEATURES mục 5). Trạng thái nằm trong bộ nhớ, đọc lại từ demo/data khi reset."""
 
+from contextlib import asynccontextmanager
 from datetime import date
 from io import BytesIO
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
@@ -12,17 +14,37 @@ from pydantic import BaseModel, Field
 
 from engine import rules, solver
 
-from . import feed, workflow
+from . import delivery, demo, feed, persist, remedies, workflow
 from .state import DEMO_DIR, state
 
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
 STATUS_LABEL = {rules.MET: "Đạt", rules.NOT_MET: "Chưa đạt", rules.UNVERIFIED: "Chưa xác minh"}
+READ_ONLY = {"/api/optimize", "/api/portfolio/plan", "/api/copilot", "/api/discovery/sync", "/api/discovery/import", "/api/discovery/profile"}  # không đổi trạng thái gói
 SIGN = {"gte": "≥", "lte": "≤", "eq": "="}
 
 
-app = FastAPI(title="BidScale AI demo", lifespan=feed.lifespan)
+@asynccontextmanager
+async def lifespan(app):
+    persist.load()
+    async with feed.lifespan(app):
+        yield
+
+
+app = FastAPI(title="BidScale AI demo", lifespan=lifespan)
 app.include_router(workflow.router)
+app.include_router(remedies.router)
+app.include_router(delivery.router)
+app.include_router(demo.router)
 app.include_router(feed.router)
+
+
+@app.middleware("http")
+async def save_changes(request: Request, call_next):
+    """Lưu xong mới trả lời, để thao tác đã báo thành công thì không mất khi server dừng."""
+    response = await call_next(request)
+    if request.method not in ("GET", "HEAD") and response.status_code < 400 and request.url.path not in READ_ONLY:
+        await run_in_threadpool(persist.save)
+    return response
 
 
 @app.get("/api/tenders")
@@ -101,9 +123,10 @@ def _require_no_critical(tender_id: str):
 
 @app.post("/api/tenders/{tender_id}/ready")
 def post_ready(tender_id: str):
-    _require_no_critical(tender_id)
-    state.package[tender_id] = {"status": "READY", "approver": None}
-    return state.package[tender_id]
+    with workflow.lock:
+        _require_no_critical(tender_id)
+        state.package[tender_id] = {"status": "READY", "approver": None}
+        return state.package[tender_id]
 
 
 class ApproveRequest(BaseModel):
@@ -112,10 +135,11 @@ class ApproveRequest(BaseModel):
 
 @app.post("/api/tenders/{tender_id}/approve")
 def post_approve(tender_id: str, body: ApproveRequest):
-    _require_no_critical(tender_id)
-    state.package[tender_id] = {"status": "APPROVED", "approver": body.approver}
-    state.log("approve", tender_id, f"{body.approver} phê duyệt hồ sơ")
-    return state.package[tender_id]
+    with workflow.lock:
+        _require_no_critical(tender_id)
+        state.package[tender_id] = {"status": "APPROVED", "approver": body.approver, "snapshot": state.approval_snapshot(tender_id)}
+        state.log("approve", tender_id, f"{body.approver} phê duyệt hồ sơ")
+        return state.package[tender_id]
 
 
 class RenewRequest(BaseModel):
@@ -124,17 +148,15 @@ class RenewRequest(BaseModel):
 
 @app.post("/api/evidence/{evidence_id}/renew")
 def post_renew(evidence_id: str, body: RenewRequest):
-    evidence = next((e for e in state.company["evidence"] if e["id"] == evidence_id), None)
-    if not evidence:
-        raise HTTPException(404, f"Không có minh chứng {evidence_id}")
-    evidence["valid_until"] = body.valid_until.isoformat()
-    state.renew_file(evidence)
-    # BR-12, BR-17: đổi minh chứng thì hồ sơ đang dùng nó phải duyệt lại.
-    used_by = {m["requirement_id"] for m in state.matches if m["evidence_id"] == evidence_id}
-    for r in state.requirements:
-        if r["id"] in used_by:
-            state.package.pop(r["tender_id"], None)
-    return evidence
+    with workflow.lock:
+        evidence = next((e for e in state.company["evidence"] if e["id"] == evidence_id), None)
+        if not evidence:
+            raise HTTPException(404, f"Không có minh chứng {evidence_id}")
+        state.new_version(evidence)
+        evidence["valid_until"] = body.valid_until.isoformat()
+        state.renew_file(evidence)
+        state.invalidate_users_of(evidence_id)
+        return evidence
 
 
 def _add_action_sheets(wb: Workbook, assessment: dict):
@@ -174,6 +196,8 @@ def get_export(tender_id: str):
     ws = wb.active
     ws.title = f"Bang dap ung {tender_id}"
     label = "Prototype · Dữ liệu công ty giả lập" + (" · HSMT giả lập" if tender["is_synthetic"] else "")
+    product = next(p for p in state.catalog["products"] if p["id"] == tender["offered_product_id"])
+    label += f" · Sản phẩm chào: {product['name']}"
     rows = [[f"{tender_id}: {tender['name']}"], [label]]
     rows.append(["Mã", "Yêu cầu", "Ngưỡng", "Bắt buộc", "Giá trị chào", "Minh chứng", "Trạng thái",
                  "Lý do", "Tài liệu", "Trang", "Câu gốc"])
@@ -206,7 +230,8 @@ def get_export(tender_id: str):
 
 @app.post("/api/reset")
 def post_reset():
-    state.reset()
+    with workflow.lock:
+        state.reset()
     return {"ok": True}
 
 

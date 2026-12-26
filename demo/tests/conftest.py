@@ -1,6 +1,6 @@
 import pytest
 
-from app.server import feed
+from app.server import feed, persist
 from engine import llm
 
 
@@ -10,5 +10,6 @@ def no_real_ai(monkeypatch, tmp_path):
     monkeypatch.setattr(llm, "ENV_FILE", tmp_path / ".env")
     monkeypatch.setattr(llm, "CACHE_DIR", tmp_path / "ai_cache")
     monkeypatch.setattr(feed, "DB_FILE", tmp_path / "discovery.db")
+    monkeypatch.setattr(persist, "DB_FILE", tmp_path / "workspace.db")
     for name in ("AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "AI_PROVIDER"):
         monkeypatch.delenv(name, raising=False)

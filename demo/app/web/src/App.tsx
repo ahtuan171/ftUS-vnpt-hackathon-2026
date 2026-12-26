@@ -17,14 +17,20 @@ import Decide from "./pages/Decide";
 import Report from "./pages/Report";
 import Copilot from "./pages/Copilot";
 import Company from "./pages/Company";
+import Products from "./pages/Products";
 import Staff from "./pages/Staff";
+import Portfolio from "./pages/Portfolio";
+import Bid from "./pages/Bid";
+import Impact from "./pages/Impact";
+import Knowledge from "./pages/Knowledge";
 
 type Menu = keyof typeof TEXT.nav;
-const MENU: Record<Menu, IconName> = { todo: "home", discover: "search", mine: "target", company: "vault" };
+const MENU: Record<Menu, IconName> = { todo: "home", discover: "search", mine: "target", portfolio: "optimize", bid: "document", company: "company", impact: "verified" };
 
 /** Mỗi trang thuộc một mục menu. Trang có `step` nằm trong một gói thầu và hiện thanh 6 bước; null là trang của gói nhưng không thuộc bước nào. */
 const PAGES = {
-  todo: { menu: "todo" }, discover: { menu: "discover" }, mine: { menu: "mine" }, company: { menu: "company" }, staff: { menu: "company" },
+  todo: { menu: "todo" }, discover: { menu: "discover" }, mine: { menu: "mine" }, company: { menu: "company" }, staff: { menu: "company" }, products: { menu: "company" }, knowledge: { menu: "company" },
+  portfolio: { menu: "portfolio" }, bid: { menu: "bid" }, impact: { menu: "impact" },
   run: { menu: "mine" },
   new: { menu: "mine", step: "upload" }, confirm: { menu: "mine", step: "confirm" }, fix: { menu: "mine", step: "fix" },
   resources: { menu: "mine", step: "resources" }, decide: { menu: "mine", step: "decide" }, report: { menu: "mine", step: "decide" },
@@ -107,6 +113,11 @@ export default function App() {
               {page === "mine" && <Mine />}
               {page === "company" && <Company id={id} />}
               {page === "staff" && <Staff />}
+              {page === "products" && <Products />}
+              {page === "knowledge" && <Knowledge />}
+              {page === "portfolio" && <Portfolio tab={id} />}
+              {page === "bid" && <Bid id={id} tab={sub} />}
+              {page === "impact" && <Impact />}
               {page === "run" && <RunView key={id} id={id} />}
               {adding && <NewTender />}
               {o ? (

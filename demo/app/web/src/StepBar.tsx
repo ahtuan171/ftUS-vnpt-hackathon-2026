@@ -31,6 +31,23 @@ export function TenderBar({ o, viewing }: { o: Opportunity; viewing: StepKey | n
   );
 }
 
+/** Thanh bước khi gói chưa được tạo: cho biết sau khi nhập tên còn phải làm gì. */
+export const NewTenderBar = () => (
+  <section className="panel tender-bar no-print">
+    <p className="tender-name">{T.newTender}</p>
+    <ol className="steps" aria-label={T.label}>
+      {STEPS.map((key, i) => (
+        <li key={key} className={i ? "todo" : "next"}>
+          <a aria-current={i ? undefined : "step"}>
+            <span className="step-no">{i + 1}</span>
+            <span>{i ? T.name[key] : T.enter}<span className="step-state">{T.state[i ? "todo" : "next"]}</span></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
+
 /** Tiêu đề của một bước, kèm một câu nói phải làm gì. */
 export const StepHead = ({ step, children }: { step: StepKey; children?: ReactNode }) => (
   <div className="page-head">

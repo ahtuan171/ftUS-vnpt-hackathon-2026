@@ -10,10 +10,12 @@ const T = TEXT.company;
 type State = keyof typeof T.states;
 const TONE: Record<State, Tone> = { ok: "ok", expired: "bad", early: "bad", none: "wait" };
 
-export const CompanyTabs = ({ page }: { page: "company" | "staff" }) => (
+export const CompanyTabs = ({ page }: { page: "company" | "products" | "staff" | "knowledge" }) => (
   <div className="segments start" role="group" aria-label={TEXT.nav.company}>
     <a href="#/company" aria-current={page === "company" ? "true" : undefined}>{T.title}</a>
+    <a href="#/products" aria-current={page === "products" ? "true" : undefined}>{T.productsTitle}</a>
     <a href="#/staff" aria-current={page === "staff" ? "true" : undefined}>{T.staffTitle}</a>
+    <a href="#/knowledge" aria-current={page === "knowledge" ? "true" : undefined}>{TEXT.knowledge.title}</a>
   </div>
 );
 
@@ -101,6 +103,7 @@ export default function Company({ id }: { id?: string }) {
                 <div><dt>{T.value}</dt><dd>{selected.value !== null ? `${selected.value} ${selected.unit ?? ""}` : "–"}</dd></div>
                 <div><dt>{T.until}</dt><dd>{selected.valid_until ? dmy(selected.valid_until) : "–"}</dd></div>
                 <div><dt>{T.file}</dt><dd>{selected.source}</dd></div>
+                <div><dt>{T.version}</dt><dd>{selected.version}</dd></div>
                 <div><dt>{T.originLabel}</dt><dd>{T.origin[selected.origin]}</dd></div>
               </dl>
               <div className="toolbar">
@@ -142,7 +145,7 @@ export default function Company({ id }: { id?: string }) {
       {editing && (
         <Dialog title={T.editTitle} onClose={() => setEditing(null)}>
           <EvidenceForm start={editing} action={T.save} busy={busy} onCancel={() => setEditing(null)}
-            onSave={({ name, type: kind, attribute, value, unit, valid_until }) => run(() => api.editEvidence(editing.id, { name, type: kind, attribute, value, unit, valid_until }), T.editDone)
+            onSave={({ name, type: kind, attribute, value, unit, valid_until, product_id }) => run(() => api.editEvidence(editing.id, { name, type: kind, attribute, value, unit, valid_until, product_id }), T.editDone)
               .then((e) => { setError(e); setEditing(null); })} />
         </Dialog>
       )}

@@ -20,7 +20,7 @@ def _dmy(iso: str) -> str:
     return date.fromisoformat(iso).strftime("%d/%m/%Y")
 
 
-def _evaluate(req: dict, ev: dict, deadline: str) -> tuple[str, str, bool]:
+def evaluate(req: dict, ev: dict, deadline: str) -> tuple[str, str, bool]:
     """Trả (trạng thái, lý do, có thể bổ sung kịp không) cho một minh chứng."""
     if ev["valid_until"] and date.fromisoformat(ev["valid_until"]) < date.fromisoformat(deadline):
         return NOT_MET, f"Hết hạn ngày {_dmy(ev['valid_until'])}", True
@@ -49,7 +49,7 @@ def assess(tender: dict, requirements: list, evidence: list, matches: list, hold
             (m for m in matches if m["requirement_id"] == req["id"]), key=lambda m: -m["score"]
         )
         results = [
-            (by_id[m["evidence_id"]], *_evaluate(req, by_id[m["evidence_id"]], tender["deadline"]))
+            (by_id[m["evidence_id"]], *evaluate(req, by_id[m["evidence_id"]], tender["deadline"]))
             for m in candidates
         ]
         # Có minh chứng đạt thì dùng; không thì hiện ứng viên có điểm cao nhất.

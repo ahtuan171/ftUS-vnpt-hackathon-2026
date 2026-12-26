@@ -4,7 +4,7 @@ import {
   Search, Send, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Upload, Users, X,
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type DependencyList, type ReactNode } from "react";
-import { api, type Requirement } from "./api";
+import { api, type Qualification, type Requirement } from "./api";
 import { daysLeft, viewOf, type Opportunity, type Recommendation, type View } from "./decision";
 import { TEXT } from "./text";
 
@@ -96,6 +96,9 @@ export const ViewBadge = ({ view }: { view: View }) => <Badge tone={VIEW_TONE[vi
 
 const REC_TONE: Record<Recommendation, Tone> = { join: "ok", consider: "warn", skip: "bad" };
 export const RecBadge = ({ value }: { value: Recommendation }) => <Badge tone={REC_TONE[value]}>{TEXT.recommendation[value]}</Badge>;
+
+const QUALIFICATION_TONE: Record<Qualification, Tone> = { QUALIFIED: "ok", CONDITIONAL: "warn", UNKNOWN: "wait", UNASSESSED: "wait", INELIGIBLE: "bad" };
+export const QualificationBadge = ({ value }: { value: Qualification }) => <Badge tone={QUALIFICATION_TONE[value]}>{TEXT.qualification[value]}</Badge>;
 
 export function reasonsOf(o: Opportunity): { tone: Tone; text: string }[] {
   if (o.rows.length === 0) return [{ tone: "warn", text: TEXT.why.empty }];

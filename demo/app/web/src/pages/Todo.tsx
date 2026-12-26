@@ -18,7 +18,7 @@ function Item({ o }: { o: Opportunity }) {
         <p className="meta"><span className="muted">{done ? T.finished : T.step(stepNo(action.step), TEXT.steps.name[action.step])}</span><Deadline o={o} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}</p>
         {o.rows.length > 0 && <details><summary>{TEXT.why.title}</summary><RecBadge value={o.recommendation} /><Reasons o={o} /></details>}
       </div>
-      <a className={done ? "button" : "button primary"} href={done ? `#/report/${t.id}` : stepHref(action.step, t.id)}>{action.button}<Icon name="arrow" /></a>
+      <a className={done ? "button" : "button primary"} href={done ? `#/bid/${t.id}` : stepHref(action.step, t.id)}>{action.button}<Icon name="arrow" /></a>
     </li>
   );
 }

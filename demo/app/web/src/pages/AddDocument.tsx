@@ -8,19 +8,26 @@ const T = TEXT.company;
 /** Đơn vị cố định theo thuộc tính, vì luật chỉ so khi hai đơn vị giống nhau. */
 const UNIT: Record<string, string> = { annual_revenue: "tỷ VND", similar_contract: "tỷ VND", ram: "GB", ssd: "GB", warranty: "tháng" };
 
+/** Thông số phải thuộc một sản phẩm, để không ghép RAM của máy này với SSD của máy khác. */
+const SPECS = ["ram", "ssd", "warranty"];
+
 export function EvidenceForm({ start, action, busy, onSave, onCancel }: {
   start: EvidenceInput; action: string; busy: boolean; onSave: (e: EvidenceInput) => void; onCancel: () => void;
 }) {
-  const [form, setForm] = useState(start);
+  const { catalog } = useWorkspace();
+  const [form, setForm] = useState({ ...start, product_id: start.product_id ?? catalog.products[0].id });
+  const spec = SPECS.includes(form.attribute ?? "");
   const unit = form.attribute ? UNIT[form.attribute] : undefined;
-  const set = (patch: Partial<EvidenceInput>) => setForm({ ...form, ...patch });
+  const set = (patch: Partial<EvidenceInput> & { product_id?: string }) => setForm({ ...form, ...patch });
   return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); onSave({ ...form, unit: unit ?? null, value: unit ? form.value : null }); }}>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); onSave({ ...form, unit: unit ?? null, value: unit ? form.value : null, product_id: spec ? form.product_id : start.product_id }); }}>
       <label className="full">{T.form.name}<input required minLength={2} maxLength={200} value={form.name} onChange={(e) => set({ name: e.target.value })} /></label>
       <label>{T.form.attribute}<select value={form.attribute ?? ""} onChange={(e) => set({ attribute: e.target.value || null })}>
         <option value="">{T.form.none}</option>{Object.entries(TEXT.attribute).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label>{T.form.type}<select value={form.type} onChange={(e) => set({ type: e.target.value })}>
         {Object.entries(T.group).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      {spec && <label>{T.form.product}<select value={form.product_id} onChange={(e) => set({ product_id: e.target.value })}>
+        {catalog.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
       <label>{T.form.until}<input type="date" value={form.valid_until ?? ""} onChange={(e) => set({ valid_until: e.target.value || null })} /></label>
       {unit && <label>{T.form.value} ({unit})<input type="number" step="any" min={0} required value={form.value ?? ""} onChange={(e) => set({ value: e.target.value === "" ? null : Number(e.target.value) })} /></label>}
       <div className="toolbar end full"><button type="button" onClick={onCancel}>{TEXT.cancel}</button><button className="primary" disabled={busy}>{action}</button></div>
