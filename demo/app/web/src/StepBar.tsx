@@ -15,7 +15,6 @@ export function TenderBar({ o, viewing }: { o: Opportunity; viewing: StepKey | n
       <div className="line">
         <div><p className="tender-name"><span className="id">{t.id}</span>{t.name}</p>
           <p className="meta"><Deadline o={o} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}</p></div>
-        <a className="button" href={`#/copilot/${t.id}`}><Icon name="spark" />{T.assistant}</a>
       </div>
       <ol className="steps" aria-label={T.label}>
         {STEPS.map((key) => (

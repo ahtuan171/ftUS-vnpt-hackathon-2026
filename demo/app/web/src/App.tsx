@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { useWorkspaceState, WorkspaceContext } from "./store";
+import { OpenAssistContext, useWorkspaceState, WorkspaceContext } from "./store";
 import { TEXT } from "./text";
 import { Confirm, ErrorNote, Icon, type IconName } from "./ui";
 import { TenderBar } from "./StepBar";
@@ -15,12 +15,12 @@ import Fix from "./pages/Fix";
 import Resources from "./pages/Resources";
 import Decide from "./pages/Decide";
 import Report from "./pages/Report";
-import Copilot from "./pages/Copilot";
 import Company from "./pages/Company";
 import Products from "./pages/Products";
 import Staff from "./pages/Staff";
 import Portfolio from "./pages/Portfolio";
-import Bid from "./pages/Bid";
+import Bid, { bidTender } from "./pages/Bid";
+import Assist, { type AssistStep } from "./Assist";
 import Impact from "./pages/Impact";
 import Knowledge from "./pages/Knowledge";
 
@@ -34,11 +34,10 @@ const PAGES = {
   run: { menu: "mine" },
   new: { menu: "mine", step: "upload" }, confirm: { menu: "mine", step: "confirm" }, fix: { menu: "mine", step: "fix" },
   resources: { menu: "mine", step: "resources" }, decide: { menu: "mine", step: "decide" }, report: { menu: "mine", step: "decide" },
-  copilot: { menu: "mine", step: null },
 } satisfies Record<string, { menu: Menu; step?: StepKey | null }>;
 type Page = keyof typeof PAGES;
 const stepOf = (page: Page) => ("step" in PAGES[page] ? (PAGES[page] as { step: StepKey | null }).step : undefined);
-const OLD: Record<string, Page> = { overview: "todo", opportunities: "mine", analysis: "confirm" }; // liên kết cũ vẫn mở được
+const OLD: Record<string, Page> = { overview: "todo", opportunities: "mine", analysis: "confirm", copilot: "decide" }; // liên kết cũ vẫn mở được
 
 /** Đường dẫn dạng #/confirm/T2/T2-R03, để nút quay lại của trình duyệt hoạt động. */
 function useRoute() {
@@ -56,6 +55,8 @@ function useRoute() {
   return route;
 }
 
+const isWide = () => matchMedia("(min-width: 1281px)").matches; // đủ chỗ đặt khung trợ lý cạnh nội dung
+
 export default function App() {
   const { page, id, sub, tenderId } = useRoute();
   const { workspace, error, reload, reset, toast } = useWorkspaceState();
@@ -63,10 +64,12 @@ export default function App() {
   const [asking, setAsking] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [assist, setAssist] = useState(() => isWide() && localStorage.getItem("assist") !== "off");
   const [lastTender, setLastTender] = useState<string | undefined>(tenderId);
   useEffect(() => { if (tenderId) setLastTender(tenderId); }, [tenderId]);
   useEffect(() => {
     setMenuOpen(false);
+    if (!isWide()) setAssist(false); // khung phủ lên trang nên phải nhường chỗ khi chuyển trang
     scrollTo(0, 0);
     document.title = `${tenderId ? `${tenderId} · ` : ""}${TEXT.nav[PAGES[page].menu]} · ${TEXT.brand}`;
   }, [page, id, sub]);
@@ -78,6 +81,10 @@ export default function App() {
   const wanted = tenderId || lastTender;
   const list = workspace?.opportunities ?? [];
   const o = step === undefined || adding ? undefined : wanted ? list.find((x) => x.tender.id === wanted) : list[0];
+
+  const assistStep: AssistStep | null = page === "discover" ? "find" : page === "bid" ? "bid" : page !== "report" && o && step ? step : null;
+  const assistFor = page === "bid" ? bidTender(list, id) : o;
+  const showAssist = (on: boolean) => { setAssist(on); if (isWide()) localStorage.setItem("assist", on ? "on" : "off"); };
 
   return (
     <div className={`shell ${collapsed ? "collapsed" : ""} ${menuOpen ? "menu-open" : ""}`}>
@@ -102,12 +109,16 @@ export default function App() {
             {o ? <><a href={`#/${menu}`}>{TEXT.nav[menu]}</a><Icon name="next" size={14} /><span aria-current="page">{TEXT.tender(o.tender.id)}</span></>
               : <span aria-current="page">{TEXT.nav[menu]}</span>}
           </nav>
-          <span className="prototype">{TEXT.prototype}</span>
+          <span className="toolbar">
+            {workspace && assistStep && <button className="assist-toggle" aria-expanded={assist} aria-controls="assist" onClick={() => showAssist(!assist)}><Icon name="spark" />{TEXT.assist.name}</button>}
+            <span className="prototype">{TEXT.prototype}</span></span>
         </header>
         <main>
           <ErrorNote message={(workspace && error) || resetError || workspace?.planError || null} />
           {workspace ? (
-            <WorkspaceContext value={workspace}>
+            <WorkspaceContext value={workspace}><OpenAssistContext value={() => showAssist(true)}>
+              {o && <TenderBar o={o} viewing={step ?? null} />}
+              <div className={assistStep && assist ? "assist-grid" : ""}><div className="stack">
               {page === "todo" && <Todo />}
               {page === "discover" && <Discover />}
               {page === "mine" && <Mine />}
@@ -122,19 +133,20 @@ export default function App() {
               {adding && <NewTender />}
               {o ? (
                 <Fragment key={o.tender.id}>
-                  <TenderBar o={o} viewing={step ?? null} />
                   {page === "new" && <UploadStep o={o} />}
                   {page === "confirm" && <ConfirmStep o={o} requirementId={sub} />}
                   {page === "fix" && <Fix o={o} />}
                   {page === "resources" && <Resources o={o} />}
                   {page === "decide" && <Decide o={o} />}
                   {page === "report" && <Report id={o.tender.id} kind={sub} />}
-                  {page === "copilot" && <Copilot id={o.tender.id} requirementId={sub} />}
                 </Fragment>
               ) : step !== undefined && !adding && (
                 <section className="panel state small"><Icon name="search" size={32} /><p>{TEXT.noTender}</p><a className="button primary" href="#/mine">{TEXT.nav.mine}</a></section>
               )}
-            </WorkspaceContext>
+              </div>
+              {assistStep && assist && <Assist key={`${assistStep}-${assistFor?.tender.id}`} step={assistStep} o={assistFor} requirementId={page === "confirm" ? sub : undefined} onClose={() => showAssist(false)} />}
+              </div>
+            </OpenAssistContext></WorkspaceContext>
           ) : error ? (
             <section className="panel state" role="alert">
               <Icon name="bad" size={36} /><h2>{TEXT.loadFailed}</h2><p>{error}</p>

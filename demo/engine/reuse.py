@@ -90,7 +90,7 @@ def find(tenders: list[dict], requirements: list[dict], tasks: list[dict]) -> di
         lines += ["", f"GÓI {t['id']}: {t['name']}"] + [f"{r['id']}: {r['quote'] or r['text']}" for r in requirements if r["tender_id"] == t["id"]]
     try:
         reply = llm.ask_json(PROMPT, "\n".join(lines))
-        groups, by, note = _check(reply.data.get("groups"), requirements, catalog, product_of), "ai", reply.label
+        groups, by, note = _check(reply.data.get("groups"), requirements, catalog, product_of), reply.by, reply.label
     except llm.AIUnavailable as e:
         groups, by, note = _check(_by_rules(requirements), requirements, catalog, product_of), "rules", f"AI chưa dùng được: {e}"
     return {"by": by, "note": note, "groups": groups, "applied": None}

@@ -14,12 +14,12 @@ from pydantic import BaseModel, Field
 
 from engine import rules, solver
 
-from . import delivery, demo, feed, persist, remedies, workflow
+from . import assist, delivery, demo, feed, persist, remedies, workflow
 from .state import DEMO_DIR, state
 
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
 STATUS_LABEL = {rules.MET: "Đạt", rules.NOT_MET: "Chưa đạt", rules.UNVERIFIED: "Chưa xác minh"}
-READ_ONLY = {"/api/optimize", "/api/portfolio/plan", "/api/copilot", "/api/discovery/sync", "/api/discovery/import", "/api/discovery/profile"}  # không đổi trạng thái gói
+READ_ONLY = {"/api/optimize", "/api/portfolio/plan", "/api/copilot", "/api/assist/email", "/api/assist/section", "/api/discovery/sync", "/api/discovery/import", "/api/discovery/profile"}  # không đổi trạng thái gói
 SIGN = {"gte": "≥", "lte": "≤", "eq": "="}
 
 
@@ -34,6 +34,7 @@ app = FastAPI(title="BidScale AI demo", lifespan=lifespan)
 app.include_router(workflow.router)
 app.include_router(remedies.router)
 app.include_router(delivery.router)
+app.include_router(assist.router)
 app.include_router(demo.router)
 app.include_router(feed.router)
 

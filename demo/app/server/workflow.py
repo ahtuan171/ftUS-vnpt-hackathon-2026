@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from engine import copilot, llm, patterns, remedy, reuse, rules, solver, worklist
+from engine import assist, copilot, llm, patterns, remedy, reuse, rules, solver, worklist
 from engine.extract.ocr import UnreadScan
 from engine.extract.pipeline import extract, quote_in_page, read_pages
 from engine.extract.provider import ProviderNotReady, get_provider
@@ -584,4 +584,6 @@ def post_copilot(body: Question):
         "has_tasks": body.tender_id in {t["id"] for t in planned},
         "plan": solver.optimize(planned, state.tasks, state.company["staff"], {}, True),
     }
-    return copilot.answer(body.question, context, body.requirement_id) | {"mode": "rules"}
+    answer = copilot.answer(body.question, context, body.requirement_id)
+    # Luật kết luận trước, AI chỉ diễn đạt lại. Câu luật không hiểu thì không hỏi AI, để khỏi trả lời ngoài dữ liệu của gói.
+    return answer | (assist.chat(body.tender_id, body.question, answer["lines"]) if answer["understood"] else {"by": "rules", "note": ""})

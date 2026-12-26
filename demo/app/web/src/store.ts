@@ -117,6 +117,9 @@ export function useWorkspaceState() {
   return { workspace, error, reload, reset, toast };
 }
 
+/** Mở khung trợ lý từ trong một trang. */
+export const OpenAssistContext = createContext<() => void>(() => {});
+
 export const WorkspaceContext = createContext<Workspace | null>(null);
 export function useWorkspace() {
   const w = useContext(WorkspaceContext);

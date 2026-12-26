@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Bid as BidData, type BidStatus, type OutcomeKey, type Quote } from "../api";
-import { viewOf } from "../decision";
+import { viewOf, type Opportunity } from "../decision";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Badge, clock, dmy, ErrorNote, Icon, PageHead, QualificationBadge, threshold, useLoad, ViewBadge, type Tone } from "../ui";
@@ -149,10 +149,14 @@ function BidView({ id, tab }: { id: string; tab: Tab }) {
   );
 }
 
+/** Gói đang xem ở trang này; không có mã thì lấy gói đầu tiên. */
+export const bidTender = (list: Opportunity[], id?: string) => list.find((o) => o.tender.id === id)
+  ?? [...list].sort((a, b) => a.tender.id.localeCompare(b.tender.id, undefined, { numeric: true }))[0];
+
 export default function Bid({ id, tab }: { id?: string; tab?: string }) {
   const { opportunities } = useWorkspace();
   const list = [...opportunities].sort((a, b) => a.tender.id.localeCompare(b.tender.id, undefined, { numeric: true }));
-  const chosen = list.find((o) => o.tender.id === id) ?? list[0];
+  const chosen = bidTender(list, id);
   return (
     <>
       <PageHead title={T.title} sub={T.sub}><label className="role">{T.choose}<select value={chosen.tender.id} onChange={(e) => { location.hash = `#/bid/${e.target.value}`; }}>{list.map((o) => <option key={o.tender.id} value={o.tender.id}>{TEXT.tenderTitle(o.tender.id, o.tender.name)}</option>)}</select></label></PageHead>

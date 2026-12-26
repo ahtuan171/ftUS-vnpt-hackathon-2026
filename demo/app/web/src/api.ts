@@ -71,15 +71,21 @@ export interface ReuseGroup {
   id: string; name: string; tender_ids: string[]; requirement_ids: string[]; reasons: string[]; differences: string[];
   counted: boolean; separate_minutes?: number; shared_minutes?: number; // chỉ có khi việc nằm trong định mức giờ
 }
-export interface Reuse { by: "ai" | "rules"; note: string; groups: ReuseGroup[]; applied: string[] | null }
+export interface Reuse { by: Author; note: string; groups: ReuseGroup[]; applied: string[] | null }
 export interface OwnTask { name: string; skill: string; minutes: number }
 export interface Worklist {
   editable: boolean; saved: boolean; own: OwnTask[];
   shared: { id: string; name: string; skill: string; minutes: number; on: boolean; requirement_ids: string[]; with: string[] }[];
 }
 export interface Activity { kind: string; tender_id: string | null; text: string; at: string }
+/** preset: câu trả lời viết sẵn cho kịch bản demo, không gắn nhãn AI; rules: luật hoặc mẫu. */
+export type Author = "ai" | "preset" | "rules";
+/** Bản đề xuất của trợ lý. `rules`: soạn theo mẫu, `note` nêu vì sao AI không được dùng. */
+export interface EmailDraft { by: Author; note: string; subject: string; body: string }
+export type RewriteStyle = "formal" | "short";
+export interface Rewrite { by: Author; note: string; current: string; text: string | null }
 export interface Answer {
-  lines: string[]; sources: { kind: "requirement" | "evidence"; id: string; label: string }[]; followups: string[]; understood: boolean;
+  lines: string[]; sources: { kind: "requirement" | "evidence"; id: string; label: string }[]; followups: string[]; understood: boolean; by: Author; note: string;
 }
 export interface Compliance {
   rows: MatchRow[];
@@ -242,6 +248,8 @@ export const api = {
   editEvidence: (id: string, body: EvidenceInput) => post<Evidence>(`/evidence/${id}`, body, "PATCH"),
   ai: () => request<AiStatus>("/ai"),
   reuse: () => request<Reuse | null>("/reuse"),
+  draftEmail: (remedy_id: string) => post<EmailDraft>("/assist/email", { remedy_id }),
+  rewriteSection: (tender_id: string, key: string, style: RewriteStyle) => post<Rewrite>("/assist/section", { tender_id, key, style }),
   findReuse: () => post<Reuse>("/reuse/find"),
   applyReuse: (approved: string[]) => post<Reuse>("/reuse/apply", { approved }),
   ask: (body: { tender_id: string; question: string; requirement_id?: string }) => post<Answer>("/copilot", body),

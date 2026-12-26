@@ -135,7 +135,7 @@ def test_wrong_document_fails_and_keeps_old_result(api):
 ])
 def test_copilot_answers_from_data(api, question, expected, source):
     r = api.post("/api/copilot", json={"tender_id": "T2", "question": question}).json()
-    assert r["understood"] and r["mode"] == "rules" and expected in " ".join(r["lines"])
+    assert r["understood"] and r["by"] == "rules" and expected in " ".join(r["lines"])
     assert source is None or source in [s["label"] for s in r["sources"]]
 
 

@@ -12,6 +12,7 @@ make setup-ocr   # chỉ khi HSMT có trang scan: thêm PaddleOCR-VL, tải vài
 make dev     # phát triển: http://localhost:5173
 make start   # quay video: http://localhost:8000
 make ai-check # gọi AI thật, xem mục Nối AI
+make ai-demo # tạo lại câu trả lời viết sẵn cho kịch bản quay demo
 make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 make samples # tạo lại file giả lập trong data/samples
 ```
@@ -33,11 +34,14 @@ make samples # tạo lại file giả lập trong data/samples
 | `engine/execution.py` | A | Kết quả chung, kiểm tra dùng được cho từng gói |
 | `engine/bidfile.py` | A | Checklist, bản nháp, báo giá và các mục kiểm tra trước khi nộp |
 | `engine/patterns.py` | A | Đọc HSMT và tài liệu công ty theo mẫu câu, dùng khi chưa có AI |
+| `engine/assist.py` | A | Soạn email và viết lại bản nháp; bỏ bản AI thêm số liệu, địa chỉ hoặc làm mất nguồn |
 | `engine/copilot.py` | A | Trợ lý demo: nhận dạng câu hỏi theo từ khóa, trả lời từ dữ liệu thật |
 | `data/` | B | Dữ liệu demo |
 | `data/samples/` | A | File giả lập để thử, sinh từ `engine/make_samples.py` |
 
 ## Luồng chính
+
+Sơ đồ đầy đủ từ tìm gói tới kho tri thức: [WORKFLOW.md](../docs/demo/WORKFLOW.md).
 
 Menu có 7 mục: Việc cần làm, Tìm gói, Gói của tôi, Danh mục và nguồn lực, Chuẩn bị hồ sơ, Công ty, Hiệu quả. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
 
@@ -50,7 +54,7 @@ Menu có 7 mục: Việc cần làm, Tìm gói, Gói của tôi, Danh mục và 
 | 5 Xếp nguồn lực | `#/resources/T1` | Đội đủ giờ; gói tự thêm thì lập danh sách việc và giờ công trước |
 | 6 Quyết định | `#/decide/T1`, `#/report/T1` | Đã duyệt tham gia |
 
-Trợ lý AI là nút trên thanh bước (`#/copilot/T1`). Gói đang ở bước nào và việc cần làm tiếp được suy ra ở `app/web/src/steps.ts`.
+Khung **Trợ lý AI** nằm cạnh nội dung của từng bước và trang hồ sơ (`app/web/src/Assist.tsx`), bật tắt bằng nút ở đầu trang. Màn hình hẹp hơn 1281px thì khung phủ từ dưới lên. Gói đang ở bước nào và việc cần làm tiếp được suy ra ở `app/web/src/steps.ts`.
 
 Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 8 công đoạn của bước 2. Mỗi công đoạn chạy rất nhanh nên giao diện giữ ít nhất 0,5 giây để đọc kịp.
 
@@ -62,7 +66,8 @@ Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 
 | Trích xuất yêu cầu | AI đọc, khi có khóa | Không có khóa: phát lại, mẫu câu, hoặc yêu cầu soạn sẵn của T1–T3 |
 | Tìm việc trùng | AI đề xuất, khi có khóa | Không có khóa: ghép theo loại yêu cầu. Trước khi bấm tìm: danh sách soạn sẵn |
 | Ghép minh chứng | Theo loại tài liệu với file tải lên | T1–T3 dùng kết quả ghép soạn sẵn |
-| Trợ lý AI | Tra dữ liệu thật | Chưa có mô hình ngôn ngữ |
+| Soạn email bù điều kiện (bước 4), viết lại mục bản nháp | AI viết, khi có khóa | Không có khóa: dùng mẫu, có ghi nhãn |
+| Trợ lý hỏi đáp | Luật tra dữ liệu, AI diễn đạt lại khi có khóa | Không có khóa: câu của luật. Nhận câu hỏi theo từ khóa |
 
 ## File giả lập để thử
 
@@ -107,7 +112,7 @@ Bước 5 vẫn xét cả gói chưa đủ điều kiện. Kế hoạch chính �
 
 Phần đơn giản hóa hoặc giả lập:
 
-- Bản nháp và kết quả chung ghép theo mẫu từ minh chứng, không dùng AI.
+- Bản nháp đầu và kết quả chung ghép theo mẫu từ minh chứng, không dùng AI.
 - Đơn giá, nội dung chuyên gia và giờ thực tế trong kịch bản dựng sẵn là giả lập, có ghi nhãn.
 - Lịch giả định 4 giờ mỗi người mỗi ngày (`DAY_MINUTES`), xếp lần lượt, không phải lịch tối ưu.
 - Quyền theo vai được chọn trên trang, chưa có đăng nhập.
@@ -123,7 +128,7 @@ Trang "Tìm gói" lưu tin mời thầu trong `data/discovery.db` (SQLite, khôn
 
 ## Nối AI
 
-AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`) và tìm việc trùng giữa các gói (`engine/reuse.py`). Cả hai gọi chung `engine/llm.py`, dùng API kiểu OpenAI nên đổi được giữa Gemini, Qwen và dịch vụ khác.
+AI làm năm việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`), tìm việc trùng giữa các gói (`engine/reuse.py`), soạn email, viết lại mục bản nháp và diễn đạt câu trả lời của trợ lý (`engine/assist.py`). Tất cả gọi chung `engine/llm.py`, dùng API kiểu OpenAI nên đổi được giữa Gemini, Qwen và dịch vụ khác.
 
 1. Lấy khóa miễn phí ở https://aistudio.google.com/apikey.
 2. Chép `.env.example` thành `.env`, điền `AI_API_KEY`. Không cần khởi động lại server.
@@ -132,9 +137,10 @@ AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`)
 - **AI không tự kết luận.** Câu gốc phải có thật trên đúng trang, mã yêu cầu phải có thật, và người dùng duyệt trước khi kết quả được tính.
 - **Phát lại:** mỗi câu trả lời được lưu trong `data/ai_cache/` (không lên git). Khi mất mạng hoặc hết lượt, cùng một đầu vào sẽ dùng lại câu trả lời đã lưu, có ghi giờ lưu. Đặt lại dữ liệu không xóa kho này.
 - **Dự phòng:** không có khóa và không có bản lưu thì dùng dữ liệu soạn sẵn hoặc mẫu câu. Giao diện ghi rõ lý do.
-- **Dữ liệu gửi đi:** văn bản HSMT được gửi tới nhà cung cấp AI. Gói miễn phí của Gemini có thể dùng nội dung này để cải thiện sản phẩm, nên chỉ dùng hồ sơ giả lập hoặc công khai.
+- **Dữ liệu gửi đi:** văn bản HSMT, và khi bấm soạn email hoặc viết lại thì cả tên công ty, tên tài liệu và nội dung mục đó, được gửi tới nhà cung cấp AI. Gói miễn phí của Gemini có thể dùng nội dung này để cải thiện sản phẩm, nên chỉ dùng hồ sơ giả lập hoặc công khai.
 - **VNPT AI:** viết `VNPTProvider` trong `engine/extract/provider.py`, rồi đặt `AI_PROVIDER=vnpt`.
-- **Trợ lý:** vẫn theo từ khóa. Muốn dùng AI thì thay `engine/copilot.py:answer`, giữ nguyên dạng trả về của `POST /api/copilot`.
+- **Trợ lý:** `engine/copilot.py` nhận câu hỏi theo từ khóa và kết luận bằng luật, AI chỉ diễn đạt lại.
+- **Câu trả lời viết sẵn cho demo:** `data/ai_demo.json`, dùng khi không gọi được AI và chưa có bản lưu. Đây không phải kết quả app gọi AI; API trả `by: preset` và giao diện không gắn nhãn cho phần này. Chỉ khớp khi dữ liệu đúng như kịch bản T1–T3, còn lại dùng luật và mẫu. Nội dung nằm ở `app/make_ai_demo.py`.
 
 ## Còn phải làm
 
