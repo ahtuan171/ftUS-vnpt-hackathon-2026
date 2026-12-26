@@ -342,6 +342,9 @@ details.sub { border-top: 1px solid var(--line); }
 .groups .line { justify-content: flex-start; } .groups .id + .id { margin-left: 4px; } .groups > li > :last-child { justify-self: end; align-self: start; text-align: right; }
 .groups summary { color: var(--accent-ink); cursor: pointer; font-size: 14px; } .groups details ul { padding: 4px 0 4px 18px; list-style: disc; } .groups a { color: var(--accent-ink); }
 
+/* Tự chọn người làm */
+.assignee { white-space: nowrap; } .assignee select { width: 240px; max-width: 100%; } .assignee .square { margin-left: 6px; vertical-align: middle; }
+
 /* Chia việc xử lý thiếu sót */
 .gap-tasks > li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
 .gap-tasks .badge { justify-self: start; align-self: start; }

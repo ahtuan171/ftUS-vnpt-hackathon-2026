@@ -106,8 +106,8 @@ export const api = {
   assessment: (id: string) => request<Assessment>(`/assessment?tender_id=${id}`),
   staff: () => request<Staff[]>("/staff"),
   tasks: () => request<TaskSummary>("/tasks"),
-  optimize: (sharing: boolean, staff_hours: Record<string, number>) =>
-    post<Portfolio>("/optimize", { sharing, staff_hours }),
+  optimize: (sharing: boolean, staff_hours: Record<string, number>, pins: Record<string, string>) =>
+    post<Portfolio>("/optimize", { sharing, staff_hours, pins }),
   compliance: (id: string) => request<Compliance>(`/compliance?tender_id=${id}`),
   renew: (id: string, valid_until: string) => post(`/evidence/${id}/renew`, { valid_until }),
   ready: (id: string) => post(`/tenders/${id}/ready`),

@@ -39,6 +39,9 @@ export interface Workspace {
   hours: Record<string, number>;
   setHours: (id: string, hours: number) => void;
   restoreHours: () => void;
+  pins: Record<string, string>; // mã đầu việc -> người bạn chọn, máy xếp phần còn lại
+  setPin: (jobId: string, staffId: string | null) => void;
+  clearPins: () => void;
   sharing: boolean;
   setSharing: (on: boolean) => void;
   plans: { shared: Portfolio; separate: Portfolio } | null;
@@ -53,6 +56,7 @@ export interface Workspace {
 export function useWorkspaceState() {
   const { data, error, reload } = useLoad(loadAll, []);
   const [edited, setEdited] = useState<Record<string, number>>({});
+  const [pins, setPins] = useState<Record<string, string>>({});
   const [sharing, setSharing] = useState(true);
   const [solved, setSolved] = useState<{ key: string; plans: Workspace["plans"] } | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -66,14 +70,14 @@ export function useWorkspaceState() {
   }, [toast]);
 
   const hours = data && Object.fromEntries(data.staff.map((s) => [s.id, edited[s.id] ?? s.hours]));
-  const key = hours && data ? JSON.stringify([hours, data.tasks.tasks]) : null; // đổi việc dùng chung cũng phải tính lại
+  const key = hours && data ? JSON.stringify([hours, pins, data.tasks.tasks]) : null; // đổi việc dùng chung cũng phải tính lại
 
   useEffect(() => {
     if (!key) return;
     let current = true;
     const timer = setTimeout(() => {
-      const [body] = JSON.parse(key);
-      Promise.all([api.optimize(true, body), api.optimize(false, body)]).then(
+      const [body, chosen] = JSON.parse(key);
+      Promise.all([api.optimize(true, body, chosen), api.optimize(false, body, chosen)]).then(
         ([shared, separate]) => { if (current) { setSolved({ key, plans: { shared, separate } }); setPlanError(null); } },
         (e: Error) => { if (current) { setSolved(null); setPlanError(e.message); } },
       );
@@ -102,7 +106,7 @@ export function useWorkspaceState() {
     }
   }
 
-  const reset = () => run(async () => { await api.reset(); setEdited({}); setSharing(true); setChats({}); }, TEXT.resetDone);
+  const reset = () => run(async () => { await api.reset(); setEdited({}); setPins({}); setSharing(true); setChats({}); }, TEXT.resetDone);
 
   const workspace: Workspace | null = data && hours && {
     ...data, chats, notify: (text) => setToast({ text }),
@@ -111,6 +115,8 @@ export function useWorkspaceState() {
     reload, planned: data.tenders.filter((t) => hasTasks(data.tasks, t)), opportunities, hours, sharing, setSharing, plans, plan, planError, busy, run,
     setHours: (id, h) => setEdited((e) => ({ ...e, [id]: h })),
     restoreHours: () => setEdited({}),
+    pins, clearPins: () => setPins({}),
+    setPin: (job, person) => setPins(({ [job]: _, ...rest }) => (person ? { ...rest, [job]: person } : rest)),
     computing: !planError && solved?.key !== key,
   };
   return { workspace, error, reload, reset, toast };

@@ -71,15 +71,22 @@ def get_tasks():
 class OptimizeRequest(BaseModel):
     sharing: bool = True
     staff_hours: dict[str, Annotated[float, Field(ge=0, le=168)]] = {}
+    pins: dict[str, str] = {}  # mã đầu việc -> người do người dùng chọn
 
 
 @app.post("/api/optimize")
 def post_optimize(body: OptimizeRequest):
     staff = state.company["staff"]
-    unknown = set(body.staff_hours) - {s["id"] for s in staff}
+    unknown = (set(body.staff_hours) | set(body.pins.values())) - {s["id"] for s in staff}
     if unknown:
         raise HTTPException(422, f"Không có nhân sự: {', '.join(sorted(unknown))}")
-    return solver.optimize(state.planned_tenders(), state.tasks, staff, body.staff_hours, body.sharing)
+    tenders, tasks = state.planned_tenders(), state.tasks
+    skills = {s["id"]: s["skills"] for s in staff}
+    jobs = {j["id"]: j for j in solver.expand_tasks(tasks, [t["id"] for t in tenders], body.sharing)}
+    pins = {j: s for j, s in body.pins.items() if j in jobs}  # việc không còn thì bỏ qua lựa chọn cũ
+    if wrong := [f"{s} không có kỹ năng cho việc {jobs[j]['name']}" for j, s in pins.items() if jobs[j]["skill"] not in skills[s]]:
+        raise HTTPException(422, "; ".join(wrong))
+    return solver.optimize(tenders, tasks, staff, body.staff_hours, body.sharing, pins)
 
 
 @app.get("/api/compliance")

@@ -51,7 +51,21 @@ def _explain(tender_id, selected, tasks, staff, capacity, sharing) -> dict:
             "reason": f"Thiếu {hours(need - have)} giờ kỹ năng {skill} (cần {hours(need)}, có {hours(have)})"}
 
 
-def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing: bool) -> dict:
+def _explain_pins(tender_id, selected, tasks, capacity, sharing, pins) -> dict:
+    """Gói này máy tự xếp thì kịp, nhưng cách giao việc của người dùng làm nó bị loại."""
+    hours = lambda m: f"{m / 60:.1f}".removesuffix(".0").replace(".", ",")
+    load = {}
+    for job in expand_tasks(tasks, selected + [tender_id], sharing):
+        if job["id"] in pins:
+            load[pins[job["id"]]] = load.get(pins[job["id"]], 0) + job["minutes"]
+    over = [f"{s} cần {hours(m)} giờ cho việc bạn giao, chỉ có {hours(capacity[s])}" for s, m in sorted(load.items()) if m > capacity[s]]
+    return {"tender_id": tender_id, "skill": None, "need_minutes": None, "have_minutes": None,
+            "reason": "; ".join(over) or "Theo cách bạn giao việc thì không còn đủ giờ cho gói này"}
+
+
+def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing: bool, pins: dict | None = None) -> dict:
+    """pins: mã đầu việc -> người do người dùng chọn. Việc khác chỉ đổi người khi buộc phải đổi."""
+    auto = optimize(tenders, tasks, staff, staff_hours, sharing) if pins else None
     capacity = {s["id"]: round(staff_hours.get(s["id"], s["hours"]) * 60) for s in staff}
     ids = [t["id"] for t in tenders]
     jobs = expand_tasks(tasks, ids, sharing)
@@ -70,13 +84,18 @@ def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing
     for s in staff:
         model.add(sum(minutes[j] * v for (j, r), v in owner.items() if r == s["id"]) <= capacity[s["id"]])
 
-    # Trọng số đủ lớn để giữ đúng thứ tự: số gói, rồi số phút, rồi độ ưu tiên.
+    if pins:
+        for (j, r), v in owner.items():
+            if j in pins and r != pins[j]:
+                model.add(v == 0)
+    # Trọng số đủ lớn để giữ đúng thứ tự: số gói, rồi số phút, rồi độ ưu tiên, cuối cùng là giữ nguyên người máy đã xếp.
     w_minutes = sum(t["priority"] for t in tenders) + 1
     w_count = (sum(minutes.values()) + 1) * w_minutes
-    model.maximize(
-        sum((w_count + t["priority"]) * x[t["id"]] for t in tenders)
-        - w_minutes * sum(minutes[j] * a for j, a in active.items())
-    )
+    goal = (sum((w_count + t["priority"]) * x[t["id"]] for t in tenders)
+            - w_minutes * sum(minutes[j] * a for j, a in active.items()))
+    if auto:
+        goal = goal * (len(jobs) + 1) + sum(owner[a["id"], a["staff_id"]] for a in auto["assignments"])
+    model.maximize(goal)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = TIME_LIMIT_SECONDS
@@ -93,7 +112,8 @@ def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing
     assignments = [job_by_id[j] | {"staff_id": r} for (j, r), v in owner.items() if solver.value(v)]
     return result | {
         "selected": selected,
-        "excluded": [_explain(t, selected, tasks, staff, capacity, sharing) for t in ids if t not in selected],
+        "excluded": [_explain_pins(t, selected, tasks, capacity, sharing, pins) if auto and t in auto["selected"]
+                     else _explain(t, selected, tasks, staff, capacity, sharing) for t in ids if t not in selected],
         "assignments": assignments,
         "staff_load": [
             {"staff_id": s["id"], "capacity_minutes": capacity[s["id"]],

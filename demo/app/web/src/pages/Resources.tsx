@@ -177,7 +177,7 @@ export default function Resources({ o }: { o: Opportunity }) {
   const w = useWorkspace();
   const { plan, plans, staff, tasks, planned: tenders, hours: cap, opportunities } = w;
   const unplanned = w.tenders.filter((t) => !tenders.includes(t)).map((t) => t.id);
-  const canDo = (skill: string, except: string) => staff.filter((s) => s.id !== except && s.skills.includes(skill)).map((s) => s.id);
+  const changed = Object.keys(w.pins).length;
   const shared = tasks.tasks.filter((t) => t.shared);
   const ram = opportunities.flatMap((o) => o.rows).map((r) => r.requirement)
     .filter((r) => r.attribute === "ram" && r.value !== null)
@@ -239,22 +239,38 @@ export default function Resources({ o }: { o: Opportunity }) {
 
         </div>
       </details>
+      {changed > 0 && plan && (
+        <div className="notice info line" aria-live="polite">
+          <div><p><b>{T.pinCount(changed)}</b> {T.pinRest}</p>
+            {plan.excluded.map((e) => <p key={e.tender_id} className="tone bad wrap">{e.tender_id}: {TEXT.why.shortage(e, hours)}</p>)}</div>
+          <button onClick={w.clearPins}><Icon name="reset" />{T.unpinAll}</button>
+        </div>
+      )}
       {plan && (
         <details className="panel"><summary>{T.matrix}</summary>
           <Matrix plan={plan} />
-          {plan.assignments.length > 0 && <details className="sub"><summary>{T.details(plan.assignments.length)}</summary>
+          {plan.assignments.length > 0 && <details className="sub" open={changed > 0 || undefined}><summary>{T.details(plan.assignments.length)}</summary>
+          <p className="muted small pad">{T.pinHint}</p>
           <div className="scroll">
             <table>
-              <thead><tr><th>{T.person}</th><th>{T.task}</th><th>{T.tenderCol}</th><th>{T.why2}</th><th className="num">{T.hours}</th></tr></thead>
+              <thead><tr><th>{T.task}</th><th>{T.tenderCol}</th><th className="num">{T.hours}</th><th>{T.person}</th></tr></thead>
               <tbody>
-                {[...plan.assignments].sort((a, b) => a.staff_id.localeCompare(b.staff_id)).map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.staff_id}</td><td>{a.name} ({T.kind[a.kind]})</td>
-                    <td>{a.tender_ids.filter((t) => plan.selected.includes(t)).join(", ")}</td>
-                    <td className="muted">{T.reason(TEXT.skill[a.skill] ?? a.skill, canDo(a.skill, a.staff_id))}</td>
-                    <td className="num"><Num>{hours(a.minutes)}</Num></td>
-                  </tr>
-                ))}
+                {[...plan.assignments].sort((a, b) => a.name.localeCompare(b.name, "vi") || a.id.localeCompare(b.id)).map((a) => {
+                  const pinned = a.id in w.pins;
+                  return (
+                    <tr key={a.id}>
+                      <td>{a.name} ({T.kind[a.kind]})</td>
+                      <td>{a.tender_ids.filter((t) => plan.selected.includes(t)).join(", ")}</td>
+                      <td className="num"><Num>{hours(a.minutes)}</Num></td>
+                      <td className="assignee">
+                        <select value={a.staff_id} disabled={w.computing} aria-label={T.pinOf(a.name, a.tender_ids.join(", "))} onChange={(e) => w.setPin(a.id, e.target.value)}>
+                          {staff.filter((s) => s.skills.includes(a.skill)).map((s) => <option key={s.id} value={s.id}>{s.id} · {s.role}</option>)}
+                        </select>
+                        {pinned && <><span className="tag blue">{T.pinned}</span><button className="square" title={T.unpin} aria-label={T.unpin} onClick={() => w.setPin(a.id, null)}><Icon name="reset" /></button></>}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

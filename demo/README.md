@@ -54,6 +54,7 @@ Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 
 |---|---|---|
 | Tải file, đọc chữ PDF, kiểm tra câu gốc đúng trang | Có | |
 | Kết luận Đạt / Chưa đạt, rủi ro, chọn gói, phân công | Có | |
+| Tự chọn người làm từng việc ở bước 5, máy xếp phần còn lại | Có, mất khi tải lại trang | |
 | Báo cáo PDF (qua hộp thoại in), Excel | Có | |
 | Trích xuất yêu cầu | AI đọc, khi có khóa | Không có khóa: phát lại, mẫu câu, hoặc yêu cầu soạn sẵn của T1–T3 |
 | Tìm việc trùng | AI đề xuất, khi có khóa | Không có khóa: ghép theo loại yêu cầu. Trước khi bấm tìm: danh sách soạn sẵn |
