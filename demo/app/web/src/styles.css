@@ -342,6 +342,11 @@ details.sub { border-top: 1px solid var(--line); }
 .groups .line { justify-content: flex-start; } .groups .id + .id { margin-left: 4px; } .groups > li > :last-child { justify-self: end; align-self: start; text-align: right; }
 .groups summary { color: var(--accent-ink); cursor: pointer; font-size: 14px; } .groups details ul { padding: 4px 0 4px 18px; list-style: disc; } .groups a { color: var(--accent-ink); }
 
+/* Chia việc xử lý thiếu sót */
+.gap-tasks > li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.gap-tasks .badge { justify-self: start; align-self: start; }
+.gap-tasks summary { padding: 6px 0; font-size: 14px; color: var(--accent-ink); width: fit-content; } .gap-tasks details > * + * { margin-top: 8px; }
+
 /* Trợ lý */
 .chat { display: flex; flex-direction: column; height: max(520px, calc(100vh - 380px)); } .chat .log { flex: 1; }
 .chat-head { padding: 14px 20px; } .chat-head label { display: flex; align-items: center; gap: 10px; min-width: 0; } .chat-head select { width: auto; max-width: 100%; min-width: 0; }
@@ -409,6 +414,7 @@ details.sub { border-top: 1px solid var(--line); }
   .reqs { grid-row: auto; max-height: 360px; overflow-y: auto; }
   .todo li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .todo .actions { grid-column: 1; }
+  .gap-tasks > li { grid-template-columns: minmax(0, 1fr); }
   .groups > li { grid-template-columns: 20px minmax(0, 1fr); } .groups > li > :last-child { grid-column: 2; justify-self: start; text-align: left; }
   .form { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; } .steps a { flex-direction: column; align-items: center; padding: 8px 0; } .steps a > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

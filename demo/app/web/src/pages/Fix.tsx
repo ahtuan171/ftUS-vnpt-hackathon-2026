@@ -7,6 +7,7 @@ import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Badge, dmy, ErrorNote, Icon } from "../ui";
 import AddDocument from "./AddDocument";
+import GapTasks from "./GapTasks";
 
 const T = TEXT.analysis;
 const F = TEXT.fix;
@@ -56,6 +57,7 @@ export default function Fix({ o }: { o: Opportunity }) {
       {o.rows.length > 0 && waiting === 0 && must.length === 0 && <StepDone o={o} step="fix" text={F.done(o.mandatory.total)} />}
       {must.length > 0 && <section className="panel"><h2 className="panel-title">{F.must(must.length)}</h2><ul className="todo">{must.map(item)}</ul></section>}
       {optional.length > 0 && <details className="panel"><summary>{F.optional(optional.length)}</summary><ul className="todo">{optional.map(item)}</ul></details>}
+      {risks.length > 0 && <GapTasks o={o} />}
       {met.length > 0 && (
         <details className="panel"><summary>{F.met(met.length)}</summary>
           <ul className="feed">{met.map((row) => <li key={row.requirement.id}><div>{row.requirement.text}<p className="muted small">{row.evidence?.name}</p></div><a className="text-link" href={`#/confirm/${id}/${row.requirement.id}`}>{T.seeEvidence}</a></li>)}</ul></details>

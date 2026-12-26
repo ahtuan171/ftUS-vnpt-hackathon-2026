@@ -129,6 +129,19 @@ export const TEXT = {
     met: (n: number) => `${n} yêu cầu đã đạt`,
     done: (n: number) => `Đã đạt đủ ${n} điều kiện bắt buộc.`,
     confirmFirst: (n: number) => `Còn ${n} yêu cầu chưa được xác nhận nên danh sách này chưa đầy đủ.`,
+    tasks: {
+      title: "AI chia việc xử lý thiếu sót",
+      intro: "AI chia thiếu sót thành từng việc và viết nháp việc dễ. Việc về giá, cam kết hoặc cần chuyên môn do người làm.",
+      start: "Chia việc bằng AI", again: "Chia lại", running: "AI đang chia việc, khoảng nửa phút…", done: "Đã chia việc xử lý thiếu sót",
+      by: { ai: "AI đề xuất, luật chọn người làm", rules: "Mỗi thiếu sót một việc" },
+      count: (ai: number, human: number) => `AI viết nháp ${ai} việc, người làm ${human} việc`,
+      ai: "AI viết nháp", human: "Người làm", reviewer: "Người duyệt", owner: "Người phù hợp", nobody: "chưa có ai đúng kỹ năng",
+      missing: "Cần có trước", draft: "Xem bản nháp", copy: "Sao chép", copied: "Đã sao chép",
+      draftFailed: (why: string) => `Chưa viết được nháp: ${why}`,
+      numbers: (list: string) => `Số không có trong dữ liệu, cần kiểm tra: ${list}`,
+      draftNote: "Chờ người duyệt. Nội dung sửa ở đây không được lưu.",
+      note: "Có bản nháp chưa phải là đã đạt. Thiếu sót chỉ hết khi có tài liệu hợp lệ.",
+    },
   },
 
   decide: {

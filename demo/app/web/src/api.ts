@@ -52,6 +52,12 @@ export interface ReuseGroup {
   counted: boolean; separate_minutes?: number; shared_minutes?: number; // chỉ có khi việc nằm trong định mức giờ
 }
 export interface Reuse { by: "ai" | "rules"; note: string; groups: ReuseGroup[]; applied: string[] | null; tender_ids: string[] }
+export interface GapTask {
+  id: string; name: string; expected_output: string; stream: string; gap_ids: string[]; mandatory: boolean; missing_info: string[];
+  route: "AI" | "HUMAN"; route_reason: string; staff_ids: string[];
+  draft: { text: string; unverified_numbers: number[] } | null; draft_error: string | null;
+}
+export interface Triage { by: "ai" | "rules"; note: string; tasks: GapTask[] }
 export interface Activity { kind: string; tender_id: string | null; text: string; at: string }
 export interface Answer {
   lines: string[]; sources: { kind: "requirement" | "evidence"; id: string; label: string }[]; followups: string[]; understood: boolean;
@@ -153,5 +159,7 @@ export const api = {
   reuse: () => request<Reuse | null>("/reuse"),
   findReuse: () => post<Reuse>("/reuse/find"),
   applyReuse: (approved: string[]) => post<Reuse>("/reuse/apply", { approved }),
+  triage: (id: string) => request<Triage | null>(`/tenders/${id}/triage`),
+  runTriage: (id: string) => post<Triage>(`/tenders/${id}/triage`),
   ask: (body: { tender_id: string; question: string; requirement_id?: string }) => post<Answer>("/copilot", body),
 };
