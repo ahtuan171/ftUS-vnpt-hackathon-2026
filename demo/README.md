@@ -34,9 +34,20 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 
 ## Luồng chính
 
-Phân tích hồ sơ mới → chọn hoặc tạo gói → tải HSMT → chọn tài liệu công ty → chạy 8 bước → xác nhận yêu cầu → xử lý rủi ro → hỏi trợ lý → xuất báo cáo.
+Menu có 4 mục: Việc cần làm, Tìm gói, Gói của tôi, Công ty. Mỗi gói đi qua 6 bước, thanh bước luôn hiện ở đầu trang của gói:
 
-Giao diện gọi `POST /api/analyses/{id}/step` cho từng bước. Mỗi bước chạy rất nhanh nên giao diện giữ ít nhất 0,5 giây để đọc kịp.
+| Bước | Trang | Xong khi |
+|---|---|---|
+| 1 Tìm gói | `#/discover` | Đã bấm "Theo dõi" hoặc tự thêm gói |
+| 2 Tải HSMT | `#/new/T1`, `#/run/<mã>` | Gói có danh sách yêu cầu |
+| 3 Xác nhận | `#/confirm/T1` | Không còn yêu cầu nào chờ xác nhận |
+| 4 Xử lý thiếu sót | `#/fix/T1` | Mọi điều kiện bắt buộc đã đạt |
+| 5 Xếp nguồn lực | `#/resources/T1` | Đội đủ giờ; gói chưa có giờ công thì bỏ qua được |
+| 6 Quyết định | `#/decide/T1`, `#/report/T1` | Đã phê duyệt |
+
+Trợ lý AI là nút trên thanh bước (`#/copilot/T1`). Gói đang ở bước nào và việc cần làm tiếp được suy ra ở `app/web/src/steps.ts`.
+
+Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 8 công đoạn của bước 2. Mỗi công đoạn chạy rất nhanh nên giao diện giữ ít nhất 0,5 giây để đọc kịp.
 
 | Phần | Chạy thật | Soạn sẵn hoặc thay thế tạm |
 |---|---|---|
@@ -50,7 +61,7 @@ Giao diện gọi `POST /api/analyses/{id}/step` cho từng bước. Mỗi bư�
 
 ## Tìm gói thầu
 
-Trang "Tìm gói thầu" lưu tin mời thầu trong `data/discovery.db` (SQLite, không lên git). Kho này không mất khi khởi động lại hay "Đặt lại dữ liệu"; gói đã bấm "Theo dõi" thì vẫn nằm trong bộ nhớ như các gói khác.
+Trang "Tìm gói" lưu tin mời thầu trong `data/discovery.db` (SQLite, không lên git). Kho này không mất khi khởi động lại hay "Đặt lại dữ liệu"; gói đã bấm "Theo dõi" thì vẫn nằm trong bộ nhớ như các gói khác.
 
 - **World Bank:** API công khai, dữ liệu theo giấy phép CC BY 4.0. Server tự lấy khi khởi động nếu dữ liệu cũ hơn 6 giờ, hoặc bấm "Cập nhật ngay". Tin trùng mã thì cập nhật, tin bị gỡ ở nguồn thì ẩn. Đặt `DISCOVERY_SYNC=off` để tắt tự cập nhật.
 - **Cổng đấu thầu quốc gia:** mỗi lượt tìm cần mã reCAPTCHA nên không lấy tự động. Tra cứu bằng tay rồi nhập CSV theo file mẫu trên trang; cột bắt buộc: Mã TBMT, Tên gói thầu, Hạn nộp.

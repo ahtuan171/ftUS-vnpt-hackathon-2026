@@ -1,44 +1,45 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useWorkspaceState, WorkspaceContext } from "./store";
 import { TEXT } from "./text";
 import { Confirm, ErrorNote, Icon, type IconName } from "./ui";
-import Overview from "./pages/Overview";
+import { TenderBar } from "./StepBar";
+import type { StepKey } from "./steps";
+import Todo from "./pages/Todo";
 import Discover from "./pages/Discover";
-import Opportunities from "./pages/Opportunities";
-import Analysis from "./pages/Analysis";
+import Mine from "./pages/Mine";
+import NewTender from "./pages/NewTender";
+import UploadStep from "./pages/UploadStep";
+import RunView from "./pages/RunView";
+import ConfirmStep from "./pages/Confirm";
+import Fix from "./pages/Fix";
 import Resources from "./pages/Resources";
+import Decide from "./pages/Decide";
+import Report from "./pages/Report";
+import Copilot from "./pages/Copilot";
 import Company from "./pages/Company";
 import Staff from "./pages/Staff";
-import NewAnalysis from "./pages/NewAnalysis";
-import RunView from "./pages/RunView";
-import Copilot from "./pages/Copilot";
-import Report from "./pages/Report";
 
+type Menu = keyof typeof TEXT.nav;
+const MENU: Record<Menu, IconName> = { todo: "home", discover: "search", mine: "target", company: "vault" };
+
+/** Mỗi trang thuộc một mục menu. Trang có `step` nằm trong một gói thầu và hiện thanh 6 bước; null là trang của gói nhưng không thuộc bước nào. */
 const PAGES = {
-  overview: { icon: "home", group: "work" },
-  discover: { icon: "search", group: "work" },
-  opportunities: { icon: "target", group: "work" },
-  analysis: { icon: "document", group: "work" },
-  resources: { icon: "optimize", group: "work" },
-  copilot: { icon: "spark", group: "work" },
-  company: { icon: "vault", group: "data" },
-  staff: { icon: "people", group: "data" },
-  // Ba trang mở từ nút, không nằm trong menu.
-  new: { icon: "upload", group: "work", hidden: true },
-  run: { icon: "wait", group: "work", hidden: true },
-  report: { icon: "download", group: "work", hidden: true },
-} satisfies Record<string, { icon: IconName; group: keyof typeof TEXT.navGroup; hidden?: boolean }>;
+  todo: { menu: "todo" }, discover: { menu: "discover" }, mine: { menu: "mine" }, company: { menu: "company" }, staff: { menu: "company" },
+  run: { menu: "mine" },
+  new: { menu: "mine", step: "upload" }, confirm: { menu: "mine", step: "confirm" }, fix: { menu: "mine", step: "fix" },
+  resources: { menu: "mine", step: "resources" }, decide: { menu: "mine", step: "decide" }, report: { menu: "mine", step: "decide" },
+  copilot: { menu: "mine", step: null },
+} satisfies Record<string, { menu: Menu; step?: StepKey | null }>;
 type Page = keyof typeof PAGES;
-const GROUPS = Object.keys(TEXT.navGroup) as (keyof typeof TEXT.navGroup)[];
+const stepOf = (page: Page) => ("step" in PAGES[page] ? (PAGES[page] as { step: StepKey | null }).step : undefined);
+const OLD: Record<string, Page> = { overview: "todo", opportunities: "mine", analysis: "confirm" }; // liên kết cũ vẫn mở được
 
-const OF_TENDER: Page[] = ["analysis", "copilot", "report", "new"]; // trang có mã gói trong đường dẫn
-
-/** Đường dẫn dạng #/analysis/T2/T2-R03, để nút quay lại của trình duyệt hoạt động. */
+/** Đường dẫn dạng #/confirm/T2/T2-R03, để nút quay lại của trình duyệt hoạt động. */
 function useRoute() {
   const read = () => {
     const [name, id, sub] = location.hash.replace(/^#\//, "").split("/");
-    const page = (name in PAGES ? name : "overview") as Page;
-    return { page, id, sub, tenderId: OF_TENDER.includes(page) ? id : undefined };
+    const page = OLD[name] ?? ((name in PAGES ? name : "todo") as Page);
+    return { page, id, sub, tenderId: stepOf(page) !== undefined ? id : undefined };
   };
   const [route, setRoute] = useState(read);
   useEffect(() => {
@@ -60,31 +61,26 @@ export default function App() {
   useEffect(() => { if (tenderId) setLastTender(tenderId); }, [tenderId]);
   useEffect(() => {
     setMenuOpen(false);
-    if (page !== "analysis" || !sub) scrollTo(0, 0);
-    document.title = `${TEXT.nav[page]} · ${TEXT.brand}`;
+    scrollTo(0, 0);
+    document.title = `${tenderId ? `${tenderId} · ` : ""}${TEXT.nav[PAGES[page].menu]} · ${TEXT.brand}`;
   }, [page, id, sub]);
 
-  const ids = workspace?.opportunities.map((o) => o.tender.id) ?? [];
-  // Mở thẳng trang phân tích thì ưu tiên gói vừa xem, sau đó gói đang có vấn đề.
-  const current = [tenderId, lastTender].find((id) => id && ids.includes(id))
-    ?? workspace?.opportunities.find((o) => o.criticalCount > 0)?.tender.id ?? ids[0];
+  const menu = PAGES[page].menu;
+  const step = stepOf(page);
+  const adding = page === "new" && !id;
+  // Mở trang của gói mà không kèm mã thì dùng gói vừa xem.
+  const wanted = tenderId || lastTender;
+  const list = workspace?.opportunities ?? [];
+  const o = step === undefined || adding ? undefined : wanted ? list.find((x) => x.tender.id === wanted) : list[0];
 
   return (
     <div className={`shell ${collapsed ? "collapsed" : ""} ${menuOpen ? "menu-open" : ""}`}>
       <aside className="side">
-        <a className="brand" href="#/overview"><strong>{TEXT.brand}</strong><span>{TEXT.tagline}</span></a>
+        <a className="brand" href="#/todo"><strong>{TEXT.brand}</strong><span>{TEXT.tagline}</span></a>
         <button className="ghost menu" aria-expanded={menuOpen} aria-label={TEXT.menu} onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? "close" : "menu"} size={22} /></button>
         <nav aria-label={TEXT.mainNav}>
-          <a className="button primary new" href="#/new" title={TEXT.nav.new} aria-current={page === "new" ? "page" : undefined}><Icon name="spark" /><span>{TEXT.nav.new}</span></a>
-          {GROUPS.map((g) => (
-            <div key={g} role="group" aria-label={TEXT.navGroup[g]}>
-              <p className="nav-group">{TEXT.navGroup[g]}</p>
-              {(Object.keys(PAGES) as Page[]).filter((key) => PAGES[key].group === g && !("hidden" in PAGES[key])).map((key) => (
-                <a key={key} className="nav" href={`#/${key}`} title={TEXT.nav[key]} aria-current={key === page ? "page" : undefined}>
-                  <Icon name={PAGES[key].icon} /><span>{TEXT.nav[key]}</span>
-                </a>
-              ))}
-            </div>
+          {(Object.keys(MENU) as Menu[]).map((key) => (
+            <a key={key} className="nav" href={`#/${key}`} title={TEXT.nav[key]} aria-current={key === menu ? "page" : undefined}><Icon name={MENU[key]} /><span>{TEXT.nav[key]}</span></a>
           ))}
         </nav>
         <div className="side-foot">
@@ -97,40 +93,46 @@ export default function App() {
       <div className="content">
         <header>
           <nav className="crumbs" aria-label={TEXT.breadcrumb}>
-            {page === "analysis" || page === "report"
-              ? <><a href="#/opportunities">{TEXT.analysis.back}</a><Icon name="next" size={14} /><span aria-current="page">{TEXT.nav[page]}{current && ` ${current}`}</span></>
-              : <><span>{TEXT.navGroup[PAGES[page].group]}</span><Icon name="next" size={14} /><span aria-current="page">{TEXT.nav[page]}</span></>}
+            {o ? <><a href={`#/${menu}`}>{TEXT.nav[menu]}</a><Icon name="next" size={14} /><span aria-current="page">{TEXT.tender(o.tender.id)}</span></>
+              : <span aria-current="page">{TEXT.nav[menu]}</span>}
           </nav>
           <span className="prototype">{TEXT.prototype}</span>
         </header>
         <main>
           <ErrorNote message={(workspace && error) || resetError || workspace?.planError || null} />
-          {workspace && current ? (
+          {workspace ? (
             <WorkspaceContext value={workspace}>
-              {page === "overview" && <Overview />}
+              {page === "todo" && <Todo />}
               {page === "discover" && <Discover />}
-              {page === "opportunities" && <Opportunities />}
-              {page === "analysis" && <Analysis key={current} id={current} requirementId={sub} />}
-              {page === "resources" && <Resources />}
+              {page === "mine" && <Mine />}
               {page === "company" && <Company id={id} />}
-              {page === "new" && <NewAnalysis key={id} tenderId={tenderId} />}
-              {page === "run" && <RunView key={id} id={id} />}
-              {page === "copilot" && <Copilot key={current} id={current} requirementId={sub} />}
-              {page === "report" && <Report id={current} kind={sub} />}
               {page === "staff" && <Staff />}
+              {page === "run" && <RunView key={id} id={id} />}
+              {adding && <NewTender />}
+              {o ? (
+                <Fragment key={o.tender.id}>
+                  <TenderBar o={o} viewing={step ?? null} />
+                  {page === "new" && <UploadStep o={o} />}
+                  {page === "confirm" && <ConfirmStep o={o} requirementId={sub} />}
+                  {page === "fix" && <Fix o={o} />}
+                  {page === "resources" && <Resources o={o} />}
+                  {page === "decide" && <Decide o={o} />}
+                  {page === "report" && <Report id={o.tender.id} kind={sub} />}
+                  {page === "copilot" && <Copilot id={o.tender.id} requirementId={sub} />}
+                </Fragment>
+              ) : step !== undefined && !adding && (
+                <section className="panel state small"><Icon name="search" size={32} /><p>{TEXT.noTender}</p><a className="button primary" href="#/mine">{TEXT.nav.mine}</a></section>
+              )}
             </WorkspaceContext>
           ) : error ? (
             <section className="panel state" role="alert">
               <Icon name="bad" size={36} /><h2>{TEXT.loadFailed}</h2><p>{error}</p>
               <button className="outline" onClick={reload}>{TEXT.retry}</button>
             </section>
-          ) : workspace ? (
-            <section className="panel state"><Icon name="target" size={36} /><h2>{TEXT.overview.headline(0, 0, 0)}</h2></section>
           ) : (
             <section aria-busy="true" className="loading">
               <p className="muted">{TEXT.loading}</p>
-              <div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="panel skeleton"><span /><span /><span /></div>)}</div>
-              <div className="panel skeleton tall"><span /><span /><span /></div>
+              {[0, 1, 2].map((i) => <div key={i} className="panel skeleton"><span /><span /><span /></div>)}
             </section>
           )}
         </main>

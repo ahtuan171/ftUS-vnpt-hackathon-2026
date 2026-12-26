@@ -5,13 +5,12 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type DependencyList, type ReactNode } from "react";
 import { api, type Requirement } from "./api";
-import { daysLeft, viewOf, type Opportunity, type Recommendation, type Tally, type View } from "./decision";
+import { daysLeft, viewOf, type Opportunity, type Recommendation, type View } from "./decision";
 import { TEXT } from "./text";
 
 export const hours = (minutes: number) =>
   (minutes / 60).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
 export const dmy = (iso: string) => iso.split("-").reverse().join("/");
-export const percentSaved = (before: number, after: number) => (before ? Math.round((1 - after / before) * 100) : 0);
 
 const SIGN = { gte: "≥", lte: "≤", eq: "=", exists: "" };
 export const threshold = (r: Requirement) =>
@@ -97,47 +96,6 @@ export const ViewBadge = ({ view }: { view: View }) => <Badge tone={VIEW_TONE[vi
 
 const REC_TONE: Record<Recommendation, Tone> = { join: "ok", consider: "warn", skip: "bad" };
 export const RecBadge = ({ value }: { value: Recommendation }) => <Badge tone={REC_TONE[value]}>{TEXT.recommendation[value]}</Badge>;
-
-/** Trạng thái xấu nhất của một nhóm yêu cầu. */
-export const worstTone = (t: Tally): Tone =>
-  t.views.includes("NOT_MET") ? "bad" : t.total === 0 || t.met < t.total ? "warn" : "ok";
-
-export const Score = ({ tally }: { tally: Tally }) =>
-  <>{tally.total ? TEXT.dim.of(tally.met, tally.total) : TEXT.dim.noData}</>;
-
-export const resourceTone = (o: Opportunity): Tone => (o.feasible === null ? "wait" : o.feasible ? "ok" : "bad");
-export const resourceText = (o: Opportunity) =>
-  !o.planned ? TEXT.dim.unplanned : o.feasible === null ? TEXT.dim.computing : o.feasible ? TEXT.dim.enough : TEXT.dim.short;
-
-const PIP_ORDER: View[] = ["MET", "REVIEW", "MISSING", "NOT_MET"];
-/** Mỗi vạch là một yêu cầu, tô theo kết quả đối chiếu. */
-export function Pips({ tally }: { tally: Tally }) {
-  const views = [...tally.views].sort((a, b) => PIP_ORDER.indexOf(a) - PIP_ORDER.indexOf(b));
-  return <span className="pips" aria-hidden="true">{views.map((v, i) => <i key={i} className={VIEW_TONE[v]} />)}</span>;
-}
-
-export const evidenceTone = ({ evidence: e }: Opportunity): Tone => (e.expired ? "bad" : e.missing + e.review ? "warn" : "ok");
-export const evidenceText = ({ evidence: e }: Opportunity) =>
-  TEXT.dim.evidenceGap(e.expired, e.missing, e.review) || TEXT.dim.evidenceFull;
-
-/** Các đánh giá luôn đứng riêng, không gộp thành một điểm. */
-export function Dimensions({ o }: { o: Opportunity }) {
-  const line = (label: string, hint: string, tone: Tone, value: ReactNode, pips?: Tally) => (
-    <div className="dim" title={hint}>
-      <dt>{label}</dt>
-      <dd><span className={`tone ${tone}`}><Icon name={tone} size={18} />{value}</span></dd>
-      {pips && pips.total > 0 && <Pips tally={pips} />}
-    </div>
-  );
-  return (
-    <dl className="dims">
-      {line(TEXT.dim.fit, TEXT.dim.fitHint, worstTone(o.fit), <Score tally={o.fit} />, o.fit)}
-      {line(TEXT.dim.mandatory, TEXT.dim.mandatoryHint, worstTone(o.mandatory), <Score tally={o.mandatory} />, o.mandatory)}
-      {line(TEXT.dim.evidence, TEXT.dim.evidenceHint, evidenceTone(o), o.rows.length ? evidenceText(o) : TEXT.dim.noData)}
-      {line(TEXT.dim.resource, TEXT.dim.resourceHint, resourceTone(o), resourceText(o))}
-    </dl>
-  );
-}
 
 export function reasonsOf(o: Opportunity): { tone: Tone; text: string }[] {
   if (o.rows.length === 0) return [{ tone: "warn", text: TEXT.why.empty }];

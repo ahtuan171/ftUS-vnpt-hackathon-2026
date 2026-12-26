@@ -69,7 +69,6 @@ export function toOpportunity(tender: Tender, a: Assessment, c: Compliance, plan
   };
 }
 
-export const isHighFit = (o: Opportunity) => o.fit.total > 0 && o.fit.met === o.fit.total;
 export type Risk = "critical" | "high" | "medium" | "low";
 /** Mức rủi ro là quy tắc cố định: có bắt buộc không, và đã chắc là chưa đạt hay chỉ thiếu căn cứ. */
 export const riskOf = (row: MatchRow): Risk | null => {

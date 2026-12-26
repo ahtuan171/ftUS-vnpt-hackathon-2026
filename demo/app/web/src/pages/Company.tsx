@@ -10,6 +10,13 @@ const T = TEXT.company;
 type State = keyof typeof T.states;
 const TONE: Record<State, Tone> = { ok: "ok", expired: "bad", early: "bad", none: "wait" };
 
+export const CompanyTabs = ({ page }: { page: "company" | "staff" }) => (
+  <div className="segments start" role="group" aria-label={TEXT.nav.company}>
+    <a href="#/company" aria-current={page === "company" ? "true" : undefined}>{T.title}</a>
+    <a href="#/staff" aria-current={page === "staff" ? "true" : undefined}>{T.staffTitle}</a>
+  </div>
+);
+
 export default function Company({ id }: { id?: string }) {
   const { company, tenders, opportunities, busy, run } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +51,7 @@ export default function Company({ id }: { id?: string }) {
       <PageHead title={T.title} sub={`${company.name}. ${T.sub}`}>
         <button className="primary" onClick={() => setAdding(true)}><Icon name="upload" />{T.upload}</button>
       </PageHead>
+      <CompanyTabs page="company" />
       <ErrorNote message={error} />
       <dl className="kpis">
         <Kpi label={T.kpi.docs} value={company.evidence.length} icon="vault" pressed={!validity && !type} onClick={() => { setValidity(""); setType(""); setQuery(""); }} />
@@ -108,7 +116,7 @@ export default function Company({ id }: { id?: string }) {
               {related.length === 0 && <p className="muted">{T.notUsed}</p>}
               <ul className="related">
                 {related.map((r) => (
-                  <li key={r.requirement.id}><a href={`#/analysis/${r.requirement.tender_id}/${r.requirement.id}`}><span className="id">{r.requirement.tender_id}</span><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
+                  <li key={r.requirement.id}><a href={`#/confirm/${r.requirement.tender_id}/${r.requirement.id}`}><span className="id">{r.requirement.tender_id}</span><span>{r.requirement.text}</span></a><ViewBadge view={viewOf(r)} /></li>
                 ))}
               </ul>
             </section>
@@ -121,7 +129,7 @@ export default function Company({ id }: { id?: string }) {
                 <li key={r.id} className="warn">
                   <div className="line"><span className="muted small">{r.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}, {TEXT.analysis.page(r.page).toLowerCase()}</span><span className="id">{r.tender_id}</span></div>
                   <b>{r.text}</b>
-                  <a className="text-link" href={`#/analysis/${r.tender_id}/${r.id}`}>{TEXT.analysis.seeEvidence}<Icon name="arrow" size={15} /></a>
+                  <a className="text-link" href={`#/confirm/${r.tender_id}/${r.id}`}>{TEXT.analysis.seeEvidence}<Icon name="arrow" size={15} /></a>
                 </li>
               ))}
             </ul>

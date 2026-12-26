@@ -1,13 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type DiscoveryProfile, type Level, type Notice } from "../api";
 import { daysLeft } from "../decision";
+import { nextStep, stepHref } from "../steps";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, clock, Dialog, dmy, ErrorNote, Icon, PageHead, plain, useLoad, type Tone } from "../ui";
+import { clock, Dialog, dmy, ErrorNote, Icon, PageHead, plain, useLoad } from "../ui";
 
 const T = TEXT.discover;
-const LEVELS: Level[] = ["high", "medium", "low"];
-const TONE: Record<Level, Tone> = { high: "ok", medium: "warn", low: "wait" };
 const PAGE = 30;
 const keyOf = (n: Notice) => `${n.source}:${n.source_id}`;
 
@@ -33,13 +32,12 @@ function ProfileDialog({ profile, onSaved, onClose }: { profile: DiscoveryProfil
 }
 
 export default function Discover() {
-  const { notify, reload: reloadWorkspace } = useWorkspace();
+  const { notify, opportunities, reload: reloadWorkspace } = useWorkspace();
   const { data, error, reload } = useLoad(api.discovery, []);
-  const [level, setLevel] = useState<Level | null>(null); // null: nhóm tốt nhất đang có tin
+  const [others, setOthers] = useState(false); // tin ngoài ngành hàng, chỉ hiện khi bấm
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("");
   const [country, setCountry] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -72,26 +70,48 @@ export default function Discover() {
 
   const found = data.items.filter((n) => plain(`${n.title} ${n.buyer ?? ""} ${n.code ?? ""}`).includes(plain(query.trim()))
     && (!source || n.source === source) && (!country || n.country === country));
-  const count = (l: Level) => found.filter((n) => n.level === l).length;
-  const active = level ?? LEVELS.find(count) ?? "high";
-  const rows = found.filter((n) => n.level === active);
+  const of = (l: Level) => found.filter((n) => n.level === l);
+  const [high, medium, low] = [of("high"), of("medium"), of("low")];
   const countries = [...new Set(data.items.flatMap((n) => n.country ?? []))].sort((a, b) => a.localeCompare(b, "vi"));
   const last = data.last_sync;
+
+  const card = (n: Notice) => {
+    // Nhóm "Cần cân nhắc" nêu điểm vướng trước, vì đó là điều người dùng phải nghĩ.
+    const main = (n.level === "high" ? undefined : n.reasons.find((r) => !r.ok)) ?? n.reasons[0];
+    const rest = n.reasons.filter((r) => r !== main);
+    const mine = opportunities.find((o) => o.tender.id === n.tracked_as);
+    return (
+      <li key={keyOf(n)}>
+        <div>
+          <b>{n.title}</b> {n.changes.length > 0 ? <span className="tag">{T.changed(n.changes.map((c) => c.field).join(", "))}</span> : n.is_new && <span className="tag blue">{T.fresh}</span>}
+          <p className="muted small">{[n.buyer ?? T.noBuyer, n.country].filter(Boolean).join(", ")}. {TEXT.deadline} {dmy(n.deadline)}, {TEXT.daysLeft(daysLeft(n.deadline))}</p>
+          {main && <p className={`tone wrap ${main.ok ? "ok" : "warn"}`}><Icon name={main.ok ? "ok" : "warn"} size={16} />{main.text}</p>}
+          <details><summary>{T.show}</summary>
+            <ul className="reasons">{rest.map((r) => <li key={r.text}><span className={`tone ${r.ok ? "ok" : "warn"}`}><Icon name={r.ok ? "ok" : "warn"} size={16} /></span>{r.text}</li>)}</ul>
+            <p className="muted small">{[n.code, n.kind && T.kind[n.kind], n.budget && T.budget(n.budget), T.sources[n.source]].filter(Boolean).join(", ")}</p>
+            <p>{n.summary ? `${n.summary}…` : T.noSummary}</p>
+            {n.url && <a className="inline-link" href={n.url} target="_blank" rel="noreferrer">{T.original}</a>}
+          </details>
+        </div>
+        {n.tracked_as ? <a className="button" href={mine ? stepHref(nextStep(mine) ?? "decide", n.tracked_as) : `#/new/${n.tracked_as}`}>{T.open(n.tracked_as)}</a>
+          : <button className="outline" disabled={busy} aria-label={`${T.track}: ${n.title}`} onClick={() => track(n)}>{T.track}</button>}
+      </li>
+    );
+  };
 
   return (
     <>
       <PageHead title={T.title} sub={T.sub}>
-        <button onClick={() => setEditing(true)}><Icon name="target" />{T.profile}</button>
-        <button className="outline" disabled={busy} onClick={() => input.current?.click()}><Icon name="upload" />{T.import}</button>
-        <button className="primary" disabled={syncing} onClick={() => act(api.syncNotices, (r) => T.synced(r.added, r.changed))}><Icon name="reset" />{syncing ? T.syncing : T.sync}</button>
+        <a className="button" href="#/new">{T.manual}</a>
+        <button disabled={busy} onClick={() => input.current?.click()}><Icon name="upload" />{T.import}</button>
+        <button className="outline" disabled={syncing} onClick={() => act(api.syncNotices, (r) => T.synced(r.added, r.changed))}><Icon name="reset" />{syncing ? T.syncing : T.sync}</button>
         <input ref={input} type="file" accept=".csv,text/csv" hidden aria-label={T.import}
           onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) act(() => api.importNotices(file), (r) => T.imported(r.added, r.changed, r.expired)); }} />
       </PageHead>
       <ErrorNote message={failure || error} />
       {last && !last.ok && <p className="notice"><Icon name="warn" />{T.failed(clock(last.at), last.error ?? "")}</p>}
-      <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : syncing ? T.firstSync : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a></p>
-
-      <section className="panel">
+      <details className="panel">
+        <summary>{T.setup}</summary>
         <div className="filters three">
           <label>{T.search}<input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} /></label>
           <label>{T.source}<select value={source} onChange={(e) => setSource(e.target.value)}>
@@ -99,49 +119,22 @@ export default function Discover() {
           <label>{T.country}<select value={country} onChange={(e) => setCountry(e.target.value)}>
             <option value="">{T.all}</option>{countries.map((c) => <option key={c}>{c}</option>)}</select></label>
         </div>
-        <div className="table-note">
-          <div className="segments" role="group" aria-label={T.levels}>
-            {LEVELS.map((l) => <button key={l} aria-pressed={l === active} onClick={() => { setLevel(l); setLimit(PAGE); }}>{T.level[l]} ({count(l)})</button>)}
-          </div>
+        <div className="pad stack tight">
+          <button onClick={() => setEditing(true)}><Icon name="target" />{T.profile}</button>
+          <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a></p>
+          <p className="muted small">{T.note}</p>
         </div>
-        {rows.length === 0 ? (
-          <div className="state small"><Icon name="search" size={32} /><p>{active === "high" ? T.emptyHigh : T.empty}</p></div>
-        ) : (
-          <div className="scroll">
-            <table className="opps notices">
-              <thead><tr><th>{T.cols.name}</th><th>{T.cols.buyer}</th><th>{T.cols.due}</th><th>{T.cols.why}</th><th><span className="sr">{T.track}</span></th></tr></thead>
-              <tbody>
-                {rows.slice(0, limit).map((n) => {
-                  const key = keyOf(n);
-                  const shown = open === key;
-                  return (
-                    <Fragment key={key}>
-                      <tr>
-                        <td className="name">
-                          <b>{n.title}</b>
-                          <span className="muted small">{[n.code, n.kind && T.kind[n.kind], n.budget && T.budget(n.budget), T.sources[n.source]].filter(Boolean).join(", ")}</span>
-                          {n.changes.length > 0 ? <span className="tag">{T.changed(n.changes.map((c) => c.field).join(", "))}</span> : n.is_new && <span className="tag blue">{T.fresh}</span>}
-                          <button className="link small" aria-expanded={shown} onClick={() => setOpen(shown ? null : key)}>{shown ? T.hide : T.show}</button>
-                        </td>
-                        <td><span>{n.buyer ?? TEXT.unknown}</span><span className="muted small">{n.country}</span></td>
-                        <td><span>{dmy(n.deadline)}</span><span className="muted small">{TEXT.daysLeft(daysLeft(n.deadline))}</span></td>
-                        <td><Badge tone={TONE[n.level]}>{T.level[n.level]}</Badge>
-                          <ul className="reasons">{n.reasons.map((r) => <li key={r.text}><span className={`tone ${r.ok ? "ok" : "warn"}`}><Icon name={r.ok ? "ok" : "warn"} size={16} /></span>{r.text}</li>)}</ul></td>
-                        <td>{n.tracked_as ? <a className="button" href={`#/new/${n.tracked_as}`}>{T.open(n.tracked_as)}</a>
-                          : <button className="outline" disabled={busy} aria-label={`${T.track}: ${n.title}`} onClick={() => track(n)}>{T.track}</button>}</td>
-                      </tr>
-                      {shown && <tr className="quick"><td colSpan={5}><p>{n.summary ? `${n.summary}…` : T.noSummary}</p>
-                        {n.url && <a className="inline-link" href={n.url} target="_blank" rel="noreferrer">{T.original}</a>}</td></tr>}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-            {rows.length > limit && <div className="more"><button onClick={() => setLimit(limit + PAGE)}>{T.more(Math.min(PAGE, rows.length - limit))}</button></div>}
-          </div>
-        )}
-      </section>
-      <p className="muted small">{T.note}</p>
+      </details>
+
+      <section className="panel"><h2 className="panel-title">{T.level.high} ({high.length})</h2>
+        {high.length ? <ul className="notice-list">{high.map(card)}</ul> : <p className="pad muted">{!data.last_success && syncing ? T.firstSync : T.emptyHigh}</p>}</section>
+      {medium.length > 0 && <section className="panel"><h2 className="panel-title">{T.level.medium} ({medium.length})</h2><ul className="notice-list">{medium.map(card)}</ul></section>}
+      {low.length > 0 && <p><button className="link small" aria-expanded={others} onClick={() => setOthers(!others)}>{others ? T.hideLow : T.showLow(low.length)}</button></p>}
+      {others && low.length > 0 && (
+        <section className="panel"><h2 className="panel-title">{T.level.low} ({low.length})</h2><ul className="notice-list">{low.slice(0, limit).map(card)}</ul>
+          {low.length > limit && <div className="more"><button onClick={() => setLimit(limit + PAGE)}>{T.more(Math.min(PAGE, low.length - limit))}</button></div>}</section>
+      )}
+      <p className="muted small">{T.noteShort}</p>
       {editing && <ProfileDialog profile={data.profile} onSaved={() => { notify(T.saved); reload(); }} onClose={() => setEditing(false)} />}
     </>
   );
