@@ -333,7 +333,7 @@ export const TEXT = {
     unqualified: (ids: string) => `Gồm cả gói còn thiếu điều kiện: ${ids}.`, toMain: "Xem kế hoạch chỉ gồm gói đủ điều kiện",
     notShared: (h: string) => `${h} giờ công, mỗi gói tự làm mọi việc.`,
     assumed: "Giờ công là số giả định",
-    
+
     plans: "So sánh hai cách làm",
     separate: "Làm riêng từng gói", shared: "Dùng chung việc trùng",
     use: "Dùng phương án này", using: "Đang áp dụng",

@@ -68,7 +68,8 @@ def dependencies(jobs: list[dict]) -> dict[str, list[str]]:
 def schedule(jobs: list[dict], tenders: list[dict], today: date) -> list[dict]:
     """Thêm start, end (phút làm việc tính từ ngày mai) và ngày tương ứng."""
     depends = dependencies(jobs)
-    days = working_days(today + timedelta(days=1), max((remedy.due_date(t) for t in tenders), default=today) + timedelta(days=60))
+    longest = sum(j["minutes"] for j in jobs) // DAY_MINUTES + 1  # số ngày làm việc nhiều nhất, khi mọi việc phải nối tiếp nhau
+    days = working_days(today + timedelta(days=1), today + timedelta(days=longest * 2 + 30))
     free, done, left = {}, {}, list(jobs)
     while left:
         ready = [j for j in left if all(d in done for d in depends[j["id"]])]

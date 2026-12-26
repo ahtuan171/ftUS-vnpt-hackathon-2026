@@ -4,7 +4,7 @@ import hashlib
 import json
 from datetime import datetime
 from io import BytesIO
-from typing import Literal
+from typing import Annotated, Literal
 
 from docx import Document
 from fastapi import APIRouter, HTTPException, Response
@@ -56,7 +56,7 @@ def _plan(tenders: list[dict], hours: dict, sharing: bool, reuse_type: dict) -> 
 
 
 class Hours(BaseModel):
-    staff_hours: dict[str, float] = {}
+    staff_hours: dict[str, Annotated[float, Field(ge=0, le=168)]] = {}
 
 
 def _overview(hours: dict) -> dict:
@@ -408,7 +408,7 @@ def get_sample_quote(tender_id: str, broken: bool = False):
     for i in items:
         price = next((p for word, p in SAMPLE_PRICES if i["name"].lower().startswith(word)), 350_000)
         rows.append(i | {"unit_price": price, "total": price * i["quantity"]})
-    months = next((r["value"] for r in state.requirements if r["tender_id"] == tender_id and r["attribute"] == "warranty"), 24)
+    months = next((r["value"] for r in state.requirements if r["tender_id"] == tender_id and r["attribute"] == "warranty" and r["value"] is not None), 24)
     if broken:
         rows[0]["total"] += 1_000_000
         months -= 12
