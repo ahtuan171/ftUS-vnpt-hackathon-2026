@@ -6,6 +6,8 @@ Chạy trước cho 1 HSMT (in ra màn hình để soát tay, không ghi đè de
 
 import argparse
 import json
+import re
+import unicodedata
 from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
@@ -20,17 +22,22 @@ FIELDS = ("text", "type", "attribute", "operator", "value", "unit", "mandatory",
 OPERATORS = {"gte", "lte", "eq", "exists"}
 
 
+def _join_marks(text: str) -> str:
+    """PDF tiếng Việt hay tách dấu khỏi chữ ("tri ̣" thay vì "trị"), làm câu gốc không khớp."""
+    return unicodedata.normalize("NFC", re.sub(r"[ \t]+(?=[\u0300-\u036f])", "", text))
+
+
 def read_pages(source: BinaryIO | Path) -> list[str]:
     """Trang đọc bằng OCR trả về dạng `OcrText`, để `extract` biết mà gắn "Cần xem lại"."""
     pdf = source.read_bytes() if isinstance(source, Path) else source.read()
-    pages = fill_scanned_pages(pdf, [page.extract_text() or "" for page in PdfReader(BytesIO(pdf)).pages])
+    pages = fill_scanned_pages(pdf, [_join_marks(page.extract_text() or "") for page in PdfReader(BytesIO(pdf)).pages])
     if not any(p.strip() for p in pages):
         raise ValueError("không có chữ, kể cả sau khi OCR")
     return pages
 
 
 def _normalize(text: str) -> str:
-    return " ".join(text.split())
+    return " ".join(unicodedata.normalize("NFC", text).split())
 
 
 def quote_in_page(quote: str, page: int | None, pages: list[str]) -> bool:

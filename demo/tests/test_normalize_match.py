@@ -1,16 +1,17 @@
 """Từ giá trị thô của AI đến kết luận: ép kiểu, chuẩn hóa, ghép minh chứng."""
 
 import json
-from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.server import main
+from app.server import workflow
+from app.server.main import app
 from engine import rules
 from engine.extract.normalize import normalize_attribute, normalize_quantity
 from engine.extract.pipeline import extract
 from engine.match import DATA_DIR, match
+from tests.test_workflow import analyse, stage
 
 
 @pytest.mark.parametrize(
@@ -93,6 +94,8 @@ DRAFT = {"text": QUOTE, "type": "technical", "attribute": "RAM", "operator": "gt
 
 
 class Fake:
+    label = "AI giả"
+
     def __init__(self, *drafts):
         self.drafts = drafts
 
@@ -115,13 +118,15 @@ def test_unclear_value_needs_review(change, needs_review):
 
 @pytest.fixture
 def upload(monkeypatch):
-    client = TestClient(main.app)
+    client = TestClient(app)
     client.post("/api/reset")
-    monkeypatch.setattr(main, "read_pages", lambda file: [QUOTE])
+    monkeypatch.setattr(workflow, "read_pages", lambda file: [f"Hồ sơ mời thầu. {QUOTE}"])
 
     def run(*drafts):
-        monkeypatch.setattr(main, "get_provider", lambda: Fake(*drafts))
-        assert client.post("/api/tenders/T1/extract", files={"file": ("a.pdf", BytesIO(b"x"))}).status_code == 200
+        monkeypatch.setattr(workflow, "get_provider", lambda: Fake(*drafts))
+        file_id = client.post("/api/files", files={"file": ("a.pdf", b"%PDF-")}).json()["id"]
+        assert stage(analyse(client, "T1", [file_id]), "extract")["by"] == "ai"
+        assert client.post("/api/tenders/T1/confirm-extracted").json() == {"confirmed": len(drafts)}
         return client.get("/api/assessment", params={"tender_id": "T1"}).json()
 
     yield run

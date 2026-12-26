@@ -1,0 +1,159 @@
+"""Luồng phân tích: tải file, chạy từng bước, xác nhận, bổ sung tài liệu, hỏi đáp."""
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.server import workflow
+from app.server.main import app
+from engine import patterns
+
+SAMPLES = Path(__file__).resolve().parents[1] / "data" / "samples"
+
+
+@pytest.fixture
+def api():
+    client = TestClient(app)
+    client.post("/api/reset")
+    yield client
+    client.post("/api/reset")
+
+
+def upload(api, name, **data):
+    return api.post("/api/files", files={"file": (name, (SAMPLES / name).read_bytes())}, data=data)
+
+
+def analyse(api, tender_id, file_ids, **extra):
+    run = api.post("/api/analyses", json={"tender_id": tender_id, "file_ids": file_ids, **extra}).json()
+    for _ in workflow.STAGES:
+        run = api.post(f"/api/analyses/{run['id']}/step").json()
+    return run
+
+
+def stage(run, key):
+    return next(s for s in run["stages"] if s["key"] == key)
+
+
+def critical(api, tender_id):
+    return api.get("/api/compliance", params={"tender_id": tender_id}).json()["critical_count"]
+
+
+@pytest.mark.parametrize("tender_id, count", [("T1", 8), ("T2", 10), ("T3", 9)])
+def test_sample_run_checks_every_quote_and_keeps_numbers(api, tender_id, count):
+    before = api.get("/api/assessment", params={"tender_id": tender_id}).json()
+    run = analyse(api, tender_id, [f"S-{tender_id}"])
+    assert run["status"] == "done" and stage(run, "extract")["by"] == "sample"
+    assert f"{count}/{count} câu gốc" in stage(run, "extract")["detail"]
+    assert api.get("/api/assessment", params={"tender_id": tender_id}).json()["counts"] == before["counts"]
+
+
+def test_steps_run_one_at_a_time(api):
+    run = api.post("/api/analyses", json={"tender_id": "T1", "file_ids": ["S-T1"]}).json()
+    assert {s["status"] for s in run["stages"]} == {"pending"}
+    run = api.post(f"/api/analyses/{run['id']}/step").json()
+    assert [s["status"] for s in run["stages"]][:2] == ["done", "pending"] and run["status"] == "running"
+
+
+def test_uploaded_tender_is_read_then_waits_for_human(api):
+    tender = api.post("/api/tenders", json={"name": "Gói thử", "deadline": "2099-01-15"}).json()
+    file = upload(api, "HSMT_T2_gia-lap.pdf", tender_id=tender["id"]).json()
+    assert file["pages"] == 31
+    run = analyse(api, tender["id"], [file["id"]])
+    assert run["status"] == "attention"
+    assert stage(run, "extract")["by"] == "rules" and "AI chưa dùng được" in stage(run, "extract")["detail"]
+    assert stage(run, "resource")["status"] == "attention"  # gói mới chưa có giờ công
+    rows = api.get("/api/assessment", params={"tender_id": tender["id"]}).json()["rows"]
+    assert len(rows) == 10 and all(r["status"] == "UNVERIFIED" for r in rows)
+    assert api.post(f"/api/tenders/{tender['id']}/approve", json={"approver": "A"}).status_code == 409
+
+    assert api.post(f"/api/tenders/{tender['id']}/confirm-extracted").json() == {"confirmed": 10}
+    counts = api.get("/api/assessment", params={"tender_id": tender["id"]}).json()["counts"]
+    assert counts["MET"] == 7  # ISO 9001 và 27001 hết hạn trước 2099, thiếu nhãn năng lượng
+    # Gói mới không được làm sai kết quả tối ưu của ba gói có giờ công.
+    assert api.post("/api/optimize", json={}).json()["selected"] == ["T1", "T2", "T3"]
+
+
+def test_deselected_evidence_is_not_used(api):
+    ids = [e["id"] for e in api.get("/api/company").json()["evidence"] if e["id"] != "E06"]
+    analyse(api, "T1", ["S-T1"], evidence_ids=ids)
+    assert critical(api, "T1") == 1
+    analyse(api, "T1", ["S-T1"])
+    assert critical(api, "T1") == 0
+
+
+def test_authorization_letter_unblocks_t3(api):
+    assert critical(api, "T3") == 1
+    file = upload(api, "giay-uy-quyen_gia-lap.pdf").json()
+    guess = api.post(f"/api/evidence/read/{file['id']}").json()
+    assert (guess["attribute"], guess["valid_until"], guess["notes"]) == ("manufacturer_authorization", "2027-12-31", [])
+    assert critical(api, "T3") == 1  # đọc xong chưa có nghĩa là đã xác nhận
+    guess.pop("notes")
+    assert api.post("/api/evidence", json=guess | {"file_id": file["id"]}).status_code == 200
+    assert critical(api, "T3") == 0
+    assert api.delete(f"/api/files/{file['id']}").status_code == 409
+
+
+def test_reject_blocks_approval_and_edit_changes_result(api):
+    review = lambda d: api.post("/api/requirements/T1-R06/review", json={"decision": d})
+    assert api.post("/api/tenders/T1/approve", json={"approver": "A"}).status_code == 200
+    review("rejected")
+    assert critical(api, "T1") == 1
+    assert api.post("/api/tenders/T1/approve", json={"approver": "A"}).status_code == 409
+    review("none")
+    assert critical(api, "T1") == 0
+    api.patch("/api/requirements/T1-R06", json={"text": "RAM tối thiểu 64 GB", "value": 64, "mandatory": True})
+    row = next(r for r in api.get("/api/assessment", params={"tender_id": "T1"}).json()["rows"] if r["requirement"]["id"] == "T1-R06")
+    assert (row["status"], row["reason"]) == ("NOT_MET", "32 GB < 64 GB")
+
+
+def test_bad_uploads_are_refused(api):
+    assert api.post("/api/files", files={"file": ("a.docx", b"PK")}).status_code == 422
+    assert api.post("/api/files", files={"file": ("a.pdf", b"%PDF-1.4 hong")}).status_code == 422
+    assert api.post("/api/analyses", json={"tender_id": "T1", "file_ids": []}).status_code == 422
+    assert api.post("/api/analyses", json={"tender_id": "T1", "file_ids": ["S-T2"]}).status_code == 422
+    assert api.post("/api/tenders", json={"name": "Gói cũ", "deadline": "2020-01-01"}).status_code == 422
+
+
+def test_wrong_document_fails_and_keeps_old_result(api):
+    file = upload(api, "giay-uy-quyen_gia-lap.pdf").json()
+    run = analyse(api, "T1", [file["id"]])
+    assert run["status"] == "failed" and stage(run, "classify")["status"] == "failed"
+    assert stage(run, "extract")["status"] == "pending"
+    assert critical(api, "T1") == 0
+    assert api.post(f"/api/analyses/{run['id']}/retry").json()["status"] == "running"
+
+
+@pytest.mark.parametrize("question, expected, source", [
+    ("Vì sao R03 chưa đạt?", "30/11/2026", "iso27001.pdf"),
+    ("Tài liệu nào chứng minh R05?", "45 tỷ VND", "bctc-2023-2025.pdf"),
+    ("Có chứng chỉ khác thay thế ISO 27001 không?", "không có bản nào khác", "iso27001.pdf"),
+    ("Yêu cầu nào chưa đạt?", "Có 2 yêu cầu", "HSMT_T2_gia-lap.pdf, trang 14"),
+    ("Cần làm gì trước khi nộp?", "Cập nhật ISO 27001", "iso27001.pdf"),
+    ("Ai phù hợp để làm gói này?", "NV4", None),
+    ("Gói này có nên tham gia không?", "8/10 yêu cầu", None),
+])
+def test_copilot_answers_from_data(api, question, expected, source):
+    r = api.post("/api/copilot", json={"tender_id": "T2", "question": question}).json()
+    assert r["understood"] and r["mode"] == "rules" and expected in " ".join(r["lines"])
+    assert source is None or source in [s["label"] for s in r["sources"]]
+
+
+def test_copilot_admits_what_it_cannot_answer(api):
+    r = api.post("/api/copilot", json={"tender_id": "T2", "question": "Thời tiết Hà Nội thế nào?"}).json()
+    assert not r["understood"] and not r["sources"]
+
+
+def test_patterns_read_units_and_optional_wording():
+    rows = patterns.requirements(["Doanh thu tối thiểu 20,5 tỷ đồng. Ưu tiên bảo hành tối thiểu 3 năm. SSD tối thiểu 1 TB."])
+    assert [(r["attribute"], r["value"], r["unit"], r["mandatory"]) for r in rows] == [
+        ("annual_revenue", 20.5, "tỷ VND", True), ("warranty", 36, "tháng", False), ("ssd", 1024, "GB", True)]
+
+
+def test_copilot_does_not_conclude_before_confirmation(api):
+    file_id = upload(api, "HSMT_T2_gia-lap.pdf").json()["id"]
+    analyse(api, "T2", [file_id])
+    ask = lambda: " ".join(api.post("/api/copilot", json={"tender_id": "T2", "question": "Rủi ro lớn nhất là gì?"}).json()["lines"])
+    assert "chờ bạn xác nhận" in ask()
+    api.post("/api/tenders/T2/confirm-extracted")
+    assert "ISO 27001" in ask() and "chờ bạn" not in ask()

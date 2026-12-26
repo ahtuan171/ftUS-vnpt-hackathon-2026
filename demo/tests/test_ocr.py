@@ -100,7 +100,7 @@ def test_missing_paddleocr_names_the_page(monkeypatch):
     monkeypatch.setitem(sys.modules, "paddleocr", None)
     ocr._engine.cache_clear()
     file = {"file": ("a.pdf", pdf(text_page(LONG), scan_page()))}
-    response = TestClient(app).post("/api/tenders/T1/extract", files=file)
+    response = TestClient(app).post("/api/files", files=file)
     assert response.status_code == 422
     assert "trang 2 là bản scan" in response.json()["detail"]
 

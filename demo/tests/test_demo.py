@@ -64,6 +64,13 @@ def test_assessment_covers_all_statuses(api):
     assert {row["status"] for r in results for row in r["rows"]} == {"MET", "NOT_MET", "UNVERIFIED"}
 
 
+def test_company_lists_all_evidence_and_reflects_renewal(api):
+    expiry = lambda: {e["id"]: e["valid_until"] for e in api.get("/api/company").json()["evidence"]}
+    assert len(expiry()) == 9 and expiry()["E07"] == "2026-11-30"
+    api.post("/api/evidence/E07/renew", json={"valid_until": "2027-11-30"})
+    assert expiry()["E07"] == "2027-11-30"
+
+
 def test_t2_blocked_then_renewed_then_approved_then_reset(api):
     c = api.get("/api/compliance", params={"tender_id": "T2"}).json()
     assert c["critical_count"] == 1
@@ -134,10 +141,10 @@ def test_extract_flags_unverifiable_rows():
     assert [r["needs_review"] for r in rows] == [False, True, True, True, True]
 
 
-def test_upload_without_provider_reports_error(api):
+def test_unreadable_upload_reports_error(api):
     from pypdf import PdfWriter
     buf = BytesIO()
     w = PdfWriter(); w.add_blank_page(100, 100); w.write(buf)
-    up = lambda data: api.post("/api/tenders/T1/extract", files={"file": ("a.pdf", data)}).status_code
+    up = lambda data: api.post("/api/files", files={"file": ("a.pdf", data)}).status_code
     assert up(buf.getvalue()) == 422  # bản scan, không có chữ
     assert up(b"not a pdf") == 422

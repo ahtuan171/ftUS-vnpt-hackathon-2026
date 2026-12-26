@@ -1,56 +1,27 @@
 """API demo (DEMO_FEATURES mục 5). Trạng thái nằm trong bộ nhớ, đọc lại từ demo/data khi reset."""
 
-import json
 from datetime import date
 from io import BytesIO
-from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 from pydantic import BaseModel, Field
-from pypdf.errors import PyPdfError
 
 from engine import rules, solver
-from engine.match import match
-from engine.extract.pipeline import extract, read_pages
-from engine.extract.provider import ProviderNotReady, get_provider
 
-DEMO_DIR = Path(__file__).resolve().parents[2]
-DATA_DIR = DEMO_DIR / "data"
+from . import workflow
+from .state import DEMO_DIR, state
+
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
-MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 STATUS_LABEL = {rules.MET: "Đạt", rules.NOT_MET: "Chưa đạt", rules.UNVERIFIED: "Chưa xác minh"}
 SIGN = {"gte": "≥", "lte": "≤", "eq": "="}
 
 
-class State:
-    def __init__(self):
-        self.reset()
-
-    def reset(self):
-        load = lambda name: json.loads((DATA_DIR / f"{name}.json").read_text(encoding="utf-8"))
-        self.tenders = load("tenders")
-        self.requirements = load("requirements")
-        self.matches = load("matches")
-        self.tasks = load("tasks")
-        self.company = load("company")
-        self.package = {}  # tender_id -> {"status": READY | APPROVED, "approver": str | None}
-
-    def tender(self, tender_id: str) -> dict:
-        found = next((t for t in self.tenders if t["id"] == tender_id), None)
-        if not found:
-            raise HTTPException(404, f"Không có gói thầu {tender_id}")
-        return found
-
-    def assess(self, tender_id: str) -> dict:
-        return rules.assess(self.tender(tender_id), self.requirements, self.company["evidence"], self.matches)
-
-
 app = FastAPI(title="BidScale AI demo")
-state = State()
+app.include_router(workflow.router)
 
 
 @app.get("/api/tenders")
@@ -72,6 +43,11 @@ def get_requirements(tender_id: str | None = None):
 @app.get("/api/staff")
 def get_staff():
     return state.company["staff"]
+
+
+@app.get("/api/company")
+def get_company():
+    return {"name": state.company["name"], "evidence": state.company["evidence"]}
 
 
 @app.get("/api/assessment")
@@ -100,7 +76,7 @@ def post_optimize(body: OptimizeRequest):
     unknown = set(body.staff_hours) - {s["id"] for s in staff}
     if unknown:
         raise HTTPException(422, f"Không có nhân sự: {', '.join(sorted(unknown))}")
-    return solver.optimize(state.tenders, state.tasks, staff, body.staff_hours, body.sharing)
+    return solver.optimize(state.planned_tenders(), state.tasks, staff, body.staff_hours, body.sharing)
 
 
 @app.get("/api/compliance")
@@ -137,6 +113,7 @@ class ApproveRequest(BaseModel):
 def post_approve(tender_id: str, body: ApproveRequest):
     _require_no_critical(tender_id)
     state.package[tender_id] = {"status": "APPROVED", "approver": body.approver}
+    state.log("approve", tender_id, f"{body.approver} phê duyệt hồ sơ")
     return state.package[tender_id]
 
 
@@ -156,6 +133,36 @@ def post_renew(evidence_id: str, body: RenewRequest):
         if r["id"] in used_by:
             state.package.pop(r["tender_id"], None)
     return evidence
+
+
+def _add_action_sheets(wb: Workbook, assessment: dict):
+    """Hai trang phụ: rủi ro kèm việc cần làm, và tài liệu còn thiếu hoặc hết hạn."""
+    row_of = {r["requirement"]["id"]: r for r in assessment["rows"]}
+    issues = rules.compliance_issues(assessment)
+    risks = [["Thứ tự", "Mức", "Yêu cầu", "Lý do", "Việc cần làm", "Tài liệu", "Trang"]]
+    for n, i in enumerate(issues, 1):
+        r = row_of[i["requirement_id"]]
+        risks.append([n, "Đang chặn" if i["severity"] == "CRITICAL" else "Lưu ý", r["requirement"]["text"], r["reason"],
+                      i["fix"], r["requirement"]["document"], r["requirement"]["page"]])
+    missing = [["Yêu cầu", "Bắt buộc", "Tài liệu hiện có", "Tình trạng"]]
+    for i in issues:
+        r = row_of[i["requirement_id"]]
+        if r["evidence"] is None or r["reason"].startswith("Hết hạn"):
+            missing.append([r["requirement"]["text"], "Có" if r["requirement"]["mandatory"] else "Không",
+                            r["evidence"]["name"] if r["evidence"] else "Chưa có", r["reason"]])
+    for title, table, widths in (("Rui ro va viec can lam", risks, (9, 12, 44, 30, 40, 26, 8)),
+                                 ("Tai lieu can bo sung", missing, (44, 10, 30, 30))):
+        sheet = wb.create_sheet(title)
+        for y, values in enumerate(table, 1):
+            for x, value in enumerate(values, 1):
+                cell = sheet.cell(y, x, value)
+                if isinstance(value, str):
+                    cell.data_type = "s"
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+                cell.font = Font(bold=y == 1)
+        for x, width in enumerate(widths):
+            sheet.column_dimensions["ABCDEFG"[x]].width = width
+        sheet.freeze_panes = "A2"
 
 
 @app.get("/api/export")
@@ -185,6 +192,7 @@ def get_export(tender_id: str):
     for col, width in zip("ABCDEFGHIJK", (10, 44, 16, 10, 14, 32, 14, 28, 24, 8, 44)):
         ws.column_dimensions[col].width = width
     ws.freeze_panes = "A4"
+    _add_action_sheets(wb, assessment)
     buffer = BytesIO()
     wb.save(buffer)
     return Response(
@@ -192,27 +200,6 @@ def get_export(tender_id: str):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="bang-dap-ung-{tender_id}.xlsx"'},
     )
-
-
-@app.post("/api/tenders/{tender_id}/extract")
-def post_extract(tender_id: str, file: UploadFile):
-    """F7: đọc 1 PDF và thêm yêu cầu trích được vào bảng."""
-    state.tender(tender_id)
-    if file.size is None or file.size > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "File vượt quá 30 MB")
-    try:
-        rows = extract(read_pages(file.file), tender_id, file.filename or "upload.pdf", get_provider())
-    except ProviderNotReady as e:
-        raise HTTPException(503, str(e))
-    except (PyPdfError, ValueError) as e:
-        raise HTTPException(422, f"Không đọc được PDF: {e}")
-    # Tải lại thì thay kết quả lần trước của gói này.
-    is_old = lambda requirement_id: requirement_id.startswith(f"{tender_id}-X")
-    state.requirements = [r for r in state.requirements if not is_old(r["id"])] + rows
-    state.matches = [m for m in state.matches if not is_old(m["requirement_id"])]
-    state.matches += match(rows, state.company["evidence"])
-    state.package.pop(tender_id, None)
-    return rows
 
 
 @app.post("/api/reset")
