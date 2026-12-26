@@ -1,4 +1,4 @@
-"""PDF -> văn bản từng trang -> provider -> kiểm tra trích dẫn -> requirements.json.
+"""PDF -> văn bản từng trang (trang scan qua OCR) -> provider -> kiểm tra trích dẫn -> requirements.json.
 
 Chạy trước cho 1 HSMT (in ra màn hình để soát tay, không ghi đè demo/data):
     uv run python -m engine.extract.pipeline HSMT_T1.pdf --tender T1
@@ -6,11 +6,14 @@ Chạy trước cho 1 HSMT (in ra màn hình để soát tay, không ghi đè de
 
 import argparse
 import json
+from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
 
 from pypdf import PdfReader
 
+from .normalize import normalize_attribute, normalize_quantity
+from .ocr import OcrText, fill_scanned_pages
 from .provider import Provider, get_provider
 
 FIELDS = ("text", "type", "attribute", "operator", "value", "unit", "mandatory", "page", "quote")
@@ -18,9 +21,11 @@ OPERATORS = {"gte", "lte", "eq", "exists"}
 
 
 def read_pages(source: BinaryIO | Path) -> list[str]:
-    pages = [page.extract_text() or "" for page in PdfReader(source).pages]
+    """Trang đọc bằng OCR trả về dạng `OcrText`, để `extract` biết mà gắn "Cần xem lại"."""
+    pdf = source.read_bytes() if isinstance(source, Path) else source.read()
+    pages = fill_scanned_pages(pdf, [page.extract_text() or "" for page in PdfReader(BytesIO(pdf)).pages])
     if not any(p.strip() for p in pages):
-        raise ValueError("PDF không có lớp văn bản (bản scan), cần OCR trước")
+        raise ValueError("không có chữ, kể cả sau khi OCR")
     return pages
 
 
@@ -40,12 +45,17 @@ def extract(pages: list[str], tender_id: str, document: str, provider: Provider)
     for n, draft in enumerate(provider.extract_requirements(pages), 1):
         row = {"id": f"{tender_id}-X{n:02}", "tender_id": tender_id, "document": document}
         row |= {f: draft.get(f) for f in FIELDS}
-        missing_value = row["operator"] != "exists" and row["value"] is None
+        row["attribute"] = normalize_attribute(row["attribute"])
+        row["value"], row["unit"] = normalize_quantity(row["value"], row["unit"])
+        # "exists" mà có giá trị thì AI có thể đã bỏ sót ngưỡng.
+        value_unclear = draft.get("value") is not None if row["operator"] == "exists" else row["value"] is None
         row["needs_review"] = (
-            missing_value
+            value_unclear
             or row["operator"] not in OPERATORS
             or not isinstance(row["mandatory"], bool)
             or not quote_in_page(row["quote"], row["page"], pages)
+            # OCR đọc sai thì trích dẫn vẫn khớp với chữ OCR, nên phải soát với ảnh gốc.
+            or isinstance(pages[row["page"] - 1], OcrText)
         )
         # Không rõ có bắt buộc hay không thì coi là bắt buộc, để không bỏ sót điều kiện loại.
         row["mandatory"] = row["mandatory"] if isinstance(row["mandatory"], bool) else True

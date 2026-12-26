@@ -9,11 +9,15 @@ dependencies = [
   "ortools",
   "openpyxl",
   "pypdf",
+  "pypdfium2>=5",
+  "pillow",
   "python-multipart",
 ]
 
 [dependency-groups]
 dev = ["pytest", "httpx"]
+# Chỉ cần khi HSMT có trang scan; nặng vì kèm PyTorch. Cài bằng `make setup-ocr`.
+ocr = ["paddleocr>=3.8", "paddlex[ocr]", "torch", "torchvision", "transformers", "accelerate"]
 
 [tool.uv]
 package = false
