@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type Tender } from "../api";
 import { dmy, ErrorNote, StatusBadge, TenderPicker, useLoad } from "../ui";
+import GapTasks from "./GapTasks";
 
 const RENEWED_UNTIL = "2027-11-30"; // hạn của bản chứng chỉ mới trong kịch bản giả lập
 const APPROVER = "Bid Manager (NV1)";
@@ -60,6 +61,7 @@ export default function BidWin({ tenders }: { tenders: Tender[] }) {
           </div>
         ))}
       </section>
+      {data.issues.length > 0 && <GapTasks key={tenderId} tenderId={tenderId} compliance={data} />}
       <section>
         <h2>Bảng đáp ứng</h2>
         <table>

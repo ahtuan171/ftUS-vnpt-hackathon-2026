@@ -4,7 +4,7 @@ Bản demo cho video nộp ngày 26/12. Tính năng và tiêu chí nghiệm thu:
 
 ## Chạy
 
-Cần `uv`, Node.js và `make`.
+Cần `uv`, Node.js 20.19 trở lên và `make`.
 
 ```bash
 make setup   # lần đầu
@@ -24,6 +24,12 @@ Chạy trước một HSMT để soát tay (in thời gian, token và chi phí, 
 uv run --env-file .env python -m engine.extract.pipeline HSMT_T1.pdf --tender T1 > T1.json
 ```
 
+Nút "Chia việc bằng AI" ở tab BidWin gửi thiếu sót và minh chứng của công ty giả lập tới OpenRouter. Chạy bằng dòng lệnh:
+
+```bash
+uv run --env-file .env python -m engine.triage --tender T2
+```
+
 ## Ai giữ phần nào
 
 | Thư mục | Người | Nội dung |
@@ -34,6 +40,7 @@ uv run --env-file .env python -m engine.extract.pipeline HSMT_T1.pdf --tender T1
 | `engine/solver.py` | B | Chọn danh mục bằng CP-SAT |
 | `engine/extract/` | B | Đọc PDF (trang scan qua PaddleOCR-VL), gọi AI, kiểm tra trích dẫn |
 | `engine/match.py` | B | Ghép yêu cầu với minh chứng cùng thuộc tính |
+| `engine/triage.py` | B | Chia việc cho các thiếu sót, chọn AI hay người làm, viết nháp |
 | `data/` | B | Dữ liệu demo |
 
 ## Còn phải làm

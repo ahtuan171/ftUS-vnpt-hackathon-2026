@@ -39,6 +39,13 @@ export interface Compliance {
   package: { status: "DRAFT" | "READY" | "APPROVED"; approver: string | null };
 }
 
+export interface GapTask {
+  id: string; name: string; tender_ids: string[]; stream: string; route: "AI" | "HUMAN"; route_reason: string;
+  missing_info: string[]; candidate_staff_ids: string[]; draft_error?: string;
+  draft?: { text: string; unverified_numbers: number[]; unknown_evidence_ids: string[] };
+}
+export interface Triage { tasks: GapTask[] | null }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
   if (!res.ok) {
@@ -64,6 +71,8 @@ export const api = {
   optimize: (sharing: boolean, staff_hours: Record<string, number>) =>
     post<Portfolio>("/optimize", { sharing, staff_hours }),
   compliance: (id: string) => request<Compliance>(`/compliance?tender_id=${id}`),
+  triage: (id: string) => request<Triage>(`/tenders/${id}/triage`),
+  runTriage: (id: string) => post<Triage>(`/tenders/${id}/triage`),
   renew: (id: string, valid_until: string) => post(`/evidence/${id}/renew`, { valid_until }),
   ready: (id: string) => post(`/tenders/${id}/ready`),
   approve: (id: string, approver: string) => post(`/tenders/${id}/approve`, { approver }),
