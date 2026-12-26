@@ -59,6 +59,12 @@ def test_threshold_in_exists_row_needs_review(ai, value, unit, needs_review):
     assert extract([QUOTE], "T9", "a.pdf", LLMProvider())[0]["needs_review"] is needs_review
 
 
+def test_document_type_never_has_a_threshold(ai):
+    ai["reply"] = {"requirements": [ram(attribute="financial_report", type="financial", value=3, unit="năm")]}
+    row = extract([QUOTE], "T9", "a.pdf", LLMProvider())[0]
+    assert (row["operator"], row["value"], row["unit"], row["needs_review"]) == ("exists", None, None, False)
+
+
 def test_upload_read_by_ai_then_replayed_without_key(api, ai, monkeypatch):
     quote = "Có chứng chỉ ISO 27001 còn hiệu lực đến thời điểm đóng thầu"
     ai["reply"] = {"requirements": [ram(quote=quote, page=14, text=quote, type="certificate", attribute="iso_27001", operator="exists", value=None, unit=None)]}
