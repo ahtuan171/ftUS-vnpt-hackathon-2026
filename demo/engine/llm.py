@@ -53,7 +53,7 @@ def _settings() -> dict:
                 values[name.strip()] = value.strip().strip("\"'")
     get = lambda name, default="": os.environ.get(name) or values.get(name) or default
     return {"key": get("AI_API_KEY"), "url": get("AI_BASE_URL", DEFAULT_URL).rstrip("/"), "model": get("AI_MODEL", DEFAULT_MODEL),
-            "provider": get("AI_PROVIDER", "llm"), "off": get("AI_PROVIDER") == "off"}
+            "embed": get("AI_EMBED_MODEL"), "provider": get("AI_PROVIDER", "llm"), "off": get("AI_PROVIDER") == "off"}
 
 
 def provider_name() -> str:
@@ -87,6 +87,23 @@ def _call(s: dict, system: str, user: str) -> dict:
     if not isinstance(data, dict):
         raise AIUnavailable("AI trả về sai định dạng")
     return data
+
+
+def embed(texts: list[str]) -> tuple[list[list[float]], str]:
+    """Vector ngữ nghĩa qua API /embeddings kiểu OpenAI. Chỉ chạy khi có khóa và đã đặt AI_EMBED_MODEL."""
+    s = _settings()
+    if s["off"] or not s["key"] or not s["embed"]:
+        raise AIUnavailable("chưa cấu hình mô hình embedding")
+    request = urllib.request.Request(f"{s['url']}/embeddings", json.dumps({"model": s["embed"], "input": texts}).encode(),
+                                     {"Content-Type": "application/json", "Authorization": f"Bearer {s['key']}"})
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            vectors = [[float(x) for x in row["embedding"]] for row in json.load(response)["data"]]
+    except (OSError, KeyError, TypeError, ValueError):
+        raise AIUnavailable("dịch vụ embedding lỗi") from None
+    if len(vectors) != len(texts):
+        raise AIUnavailable("dịch vụ embedding trả thiếu kết quả")
+    return vectors, s["embed"]
 
 
 def key_of(system: str, user: str) -> str:

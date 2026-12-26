@@ -26,9 +26,6 @@
  "14f33ccacbd0eea1bb93b43e": {
   "text": "Nên xử lý theo thứ tự này:\n- Bắt buộc: gia hạn ISO 27001, ước tính 14 ngày và vẫn kịp hạn. Đây là cách duy nhất đang có, nên bắt đầu ngay.\n- Không bắt buộc: chứng nhận tiết kiệm năng lượng. Kho chưa có cách xử lý, cần người kiểm tra với hãng.\nSố ngày là ước tính. Hãy gửi email hỏi đơn vị cấp chứng chỉ để chốt lịch."
  },
- "17cd5fe1ad2106fc3bc2c5e1": {
-  "text": "Việc của gói T2 nên chia theo chuyên môn:\n- NV1 soạn, ghép và rà soát cuối hồ sơ.\n- NV2 lo hồ sơ pháp lý, ISO 9001 và cùng NV3 làm hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
- },
  "1942a9396b2ef8cb29691b65": {
   "text": "- RAM 32 GB, cần 16 GB [cau-hinh-laptop.pdf, bản 1]"
  },
@@ -93,6 +90,9 @@
  "429455a718fdd1b293ef56a2": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 30 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 10 tỷ [hop-dong-2024.pdf, bản 1]"
  },
+ "43151c7d0f91c226b9167899": {
+  "text": "Việc của gói T2 nên chia theo chuyên môn:\n- NV2 soạn, ghép hồ sơ; NV1 rà soát cuối.\n- NV2 cùng NV3 làm hồ sơ pháp lý, ISO 9001 và hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
+ },
  "4385a1e2606bca7e23c104e2": {
   "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
  },
@@ -128,6 +128,14 @@
  },
  "5a9f3a311641672722b7e09c": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nNhà thầu duy trì chứng chỉ an toàn thông tin ISO 27001, còn hiệu lực đến thời điểm đóng thầu [iso27001-moi_gia-lap.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 30 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 10 tỷ VND [hop-dong-2024.pdf, bản 1]."
+ },
+ "5b22b14514acd622ec35270b": {
+  "steps": [
+   "Hỏi hãng chứng nhận tiết kiệm năng lượng của đúng mẫu máy đang chào",
+   "Đối chiếu mã sản phẩm trên chứng nhận với bảng cấu hình",
+   "Ghi rõ đây là mục ưu tiên, không chặn hồ sơ nếu chưa có"
+  ],
+  "output": "Bản sao chứng nhận của đúng mẫu máy, hoặc ghi chú rằng hãng chưa cung cấp."
  },
  "5e453e2b0a3c2771191337c6": {
   "text": "Nên tham gia. Công ty đạt 9/10 yêu cầu và đủ 9/9 điều kiện bắt buộc. Đội cũng đủ giờ làm cùng các gói khác.\nĐây là gợi ý, không phải xác suất trúng thầu."
@@ -240,8 +248,28 @@
  "990910c30b51dbd52f986d7f": {
   "text": "Nhà thầu cam kết bảo hành 36 tháng, đáp ứng thời gian tối thiểu 36 tháng mà HSMT yêu cầu [cam-ket-bao-hanh.pdf, bản 1]."
  },
+ "9be6ffd73357a57786deea29": {
+  "steps": [
+   "Kiểm tra ngày hết hạn của chứng chỉ ISO 27001 so với thời điểm đóng thầu",
+   "Đối chiếu phạm vi chứng nhận và tên pháp nhân với công ty dự thầu",
+   "Nếu hết hạn, xin tổ chức chứng nhận cấp bản còn hiệu lực",
+   "Người thứ hai đối chiếu bản sao với câu gốc trong HSMT"
+  ],
+  "output": "Bản sao chứng chỉ còn hiệu lực đến thời điểm đóng thầu, kèm số hiệu, phạm vi và ngày hết hạn."
+ },
  "9d72b692b283e61f966734d6": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 15 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 5 tỷ [hop-dong-2024.pdf, bản 1]"
+ },
+ "a0d51223a18417c109292a5b": {
+  "steps": [
+   "Chốt sản phẩm chào cho gói này",
+   "Gửi hãng tên gói thầu, bên mời thầu và tên sản phẩm để xin giấy ủy quyền",
+   "Kiểm tra tên công ty, tên gói, sản phẩm và chữ ký trên giấy nhận được"
+  ],
+  "output": "Giấy ủy quyền bán hàng ghi đúng gói thầu, đúng sản phẩm chào và còn hiệu lực."
+ },
+ "a162738617b0667c955ead53": {
+  "text": "Việc của gói T1 nên chia theo chuyên môn:\n- NV3 soạn, ghép hồ sơ và lo hợp đồng tương tự.\n- NV1 cùng NV3 làm hồ sơ pháp lý và ISO 9001, rồi rà soát cuối.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
  },
  "a1d71fd03527aff6d96a49d5": {
   "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
@@ -303,9 +331,6 @@
  "b98c7ad30f3ad2f6a0534c12": {
   "text": "Sản phẩm dự kiến chào có RAM 32 GB, đáp ứng mức tối thiểu 16 GB của HSMT [cau-hinh-laptop.pdf, bản 1].\nỔ cứng SSD có dung lượng 512 GB, đáp ứng mức tối thiểu 512 GB [cau-hinh-laptop.pdf, bản 1]."
  },
- "bba9bd9e7b85df5d0813a5eb": {
-  "text": "Việc của gói T1 nên chia theo chuyên môn:\n- NV1 soạn, ghép và rà soát cuối hồ sơ.\n- NV2 lo hồ sơ pháp lý và ISO 9001, NV3 lo hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
- },
  "bbd931166612ef4ef51eb648": {
   "text": "Trước 15/01/2027 chỉ còn một việc nên làm: cân nhắc đổi cấu hình để đạt SSD 1024 GB. Việc này không chặn hồ sơ."
  },
@@ -344,6 +369,9 @@
  },
  "c96809ef2af395e006844d8b": {
   "text": "Sản phẩm dự kiến chào có RAM 32 GB, đáp ứng mức tối thiểu 16 GB của HSMT [cau-hinh-laptop.pdf, bản 1].\nỔ cứng SSD có dung lượng 512 GB, đáp ứng mức tối thiểu 512 GB [cau-hinh-laptop.pdf, bản 1]."
+ },
+ "cec29d73e9146f450a3d8d0c": {
+  "text": "Việc của gói T3 nên chia theo chuyên môn:\n- NV1 soạn, ghép và rà soát cuối hồ sơ.\n- NV3 làm hồ sơ pháp lý và ISO 9001, cùng NV2 làm hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
  },
  "cfba17fbcb3422e888f7d356": {
   "text": "Điều kiện bắt buộc đã đủ. Chỉ còn chứng nhận tiết kiệm năng lượng, không bắt buộc và chưa có cách xử lý trong kho. Bạn có thể hỏi hãng, nhưng không cần chờ mới nộp."
@@ -436,9 +464,6 @@
  },
  "daf83761b96fcde18d256fa9": {
   "text": "Gói T3 mua thiết bị CNTT cho cơ sở đào tạo, hạn nộp 15/01/2027. HSMT có 9 yêu cầu, 8 bắt buộc.\n- Pháp lý: đăng ký doanh nghiệp (trang 7), giấy ủy quyền của nhà sản xuất (trang 9), ISO 9001 (trang 11).\n- Tài chính và kinh nghiệm: báo cáo tài chính 3 năm, doanh thu từ 15 tỷ VND (trang 13), hợp đồng tương tự từ 5 tỷ VND (trang 15).\n- Kỹ thuật: RAM từ 16 GB (trang 20), bảo hành từ 24 tháng (trang 25).\nĐiểm cần để ý là giấy ủy quyền, vì phải xin từ hãng."
- },
- "e0d1f64d6ca65b83615b5ae0": {
-  "text": "Việc của gói T3 nên chia theo chuyên môn:\n- NV3 soạn, ghép hồ sơ và lo hợp đồng tương tự.\n- NV2 cùng NV3 làm hồ sơ pháp lý và ISO 9001.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
  },
  "e39e0cf6ccc05a30af10bdcf": {
   "text": "- Bảo hành 36 tháng, cần 24 tháng [cam-ket-bao-hanh.pdf, bản 1]"

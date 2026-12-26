@@ -5,9 +5,23 @@ import { StepHead } from "../StepBar";
 import { nextStep, stepHref, stepNo, waitingOf } from "../steps";
 import { APPROVER, useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Confirm, ErrorNote, Icon, Reasons, RecBadge, ViewBadge } from "../ui";
+import { Confirm, ErrorNote, Icon, Reasons, RecBadge, threshold, ViewBadge } from "../ui";
 
 const T = TEXT.analysis;
+
+/** Minh chứng cao hơn ngưỡng là điểm mạnh; yêu cầu chưa đạt là điểm cần giải trình. Không quy ra điểm số. */
+function Strengths({ o }: { o: Opportunity }) {
+  const S = TEXT.decide;
+  const strong = o.rows.filter((r) => viewOf(r) === "MET" && r.requirement.operator === "gte" && r.evidence?.value != null && r.evidence.value > (r.requirement.value ?? Infinity));
+  const weak = o.rows.filter((r) => viewOf(r) !== "MET");
+  return (
+    <details className="panel" open><summary>{S.strength}</summary>
+      <div className="pad stack tight"><div className="plans">
+        <div className="plan"><b>{S.strong}</b>{strong.length === 0 ? <p>{S.noStrong}</p> : <ul className="reasons">{strong.map((r) => <li key={r.requirement.id}><span className="tone ok"><Icon name="ok" /></span><span>{TEXT.attribute[r.requirement.attribute] ?? r.requirement.text}: {S.edge(`${r.evidence!.value} ${r.evidence!.unit}`, threshold(r.requirement))}</span></li>)}</ul>}</div>
+        <div className="plan"><b>{S.weak}</b>{weak.length === 0 ? <p>{S.noWeak}</p> : <ul className="reasons">{weak.map((r) => <li key={r.requirement.id}><span className={`tone ${r.requirement.mandatory ? "bad" : "warn"}`}><Icon name="warn" /></span><span>{TEXT.attribute[r.requirement.attribute] ?? r.requirement.text}: {r.reason}</span></li>)}</ul>}</div>
+      </div><p className="muted small">{S.strengthNote}</p></div></details>
+  );
+}
 
 export default function Decide({ o }: { o: Opportunity }) {
   const { busy, run } = useWorkspace();
@@ -42,6 +56,7 @@ export default function Decide({ o }: { o: Opportunity }) {
         </div>
         <p className="muted small">{TEXT.decide.note}</p>
       </section>
+      {o.rows.length > 0 && <Strengths o={o} />}
       {o.rows.length > 0 && (
         <details className="panel"><summary>{T.table} ({o.rows.length})</summary>
           <div className="scroll">

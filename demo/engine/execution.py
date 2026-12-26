@@ -5,13 +5,13 @@ Nội dung soạn theo mẫu; mỗi dòng dẫn về đúng tài liệu và phi�
 
 from engine import rules
 from engine.planning import work_of
-from engine.reuse import WORK_OF
+from engine.reuse import work_key
 
 SIGN = {"gte": "tối thiểu", "lte": "tối đa", "eq": "đúng"}
 
 
 def _rows(work: str, assessment: dict) -> list[dict]:
-    return [r for r in assessment["rows"] if WORK_OF.get(r["requirement"]["attribute"]) == work]
+    return [r for r in assessment["rows"] if work_key(r["requirement"]) == work]
 
 
 def need(req: dict) -> str:
@@ -55,3 +55,21 @@ def check_for(output: dict, assessment: dict) -> list[dict]:
 def applicable(checks: list[dict]) -> bool:
     """Mục không bắt buộc chưa đạt thì không chặn."""
     return any(c["ok"] for c in checks) and all(c["ok"] for c in checks if c["mandatory"])
+
+
+def adapt(output: dict, assessments: dict[str, dict], tender_id: str) -> list[dict]:
+    """Phần riêng của một gói khi dùng kết quả chung: các yêu cầu mà mức của gói này khác gói khác."""
+    needs = {t: {r["requirement"]["attribute"]: need(r["requirement"]) for r in _rows(output["work_id"], assessments[t])} for t in output["tender_ids"] if t in assessments}
+    out = []
+    for r in _rows(output["work_id"], assessments[tender_id]):
+        q, e = r["requirement"], r["evidence"]
+        others = {t: by[q["attribute"]] for t, by in needs.items() if t != tender_id and q["attribute"] in by}
+        if any(n != need(q) for n in others.values()):
+            out.append({"requirement_id": q["id"], "text": q["text"], "need": need(q), "others": others, "ok": r["status"] == rules.MET,
+                        "have": f"{e['value']} {e['unit']}" if e and e["value"] is not None else None, "source": e and e["source"]})
+    return out
+
+
+def adapt_text(lines: list[dict]) -> str:
+    """Nội dung mặc định cho phần riêng, không nhắc tới gói khác vì sẽ nằm trong hồ sơ nộp."""
+    return "\n".join(f"- {x['text']}: " + (f"đáp ứng {x['have']}" + (f" [{x['source']}]" if x["source"] else "") if x["ok"] and x["have"] else "đáp ứng" if x["ok"] else "chưa đáp ứng") for x in lines)

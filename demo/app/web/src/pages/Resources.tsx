@@ -5,7 +5,7 @@ import { TEXT } from "../text";
 import type { Opportunity } from "../decision";
 import { StepDone, StepHead } from "../StepBar";
 import WorklistPanel from "./Worklist";
-import { Badge, ErrorNote, hours, Icon, Num } from "../ui";
+import { Badge, ErrorNote, hours, Icon, Num, useLoad } from "../ui";
 
 const T = TEXT.resources;
 const pct = (part: number, whole: number) => `${whole ? (part / whole) * 100 : 0}%`;
@@ -123,13 +123,11 @@ export function ReusePanel() {
   const { reuse, opportunities, busy, run } = useWorkspace();
   const R = T.reuse;
   const counted = reuse?.groups.filter((g) => g.counted) ?? [];
-  const [picked, setPicked] = useState(new Set(reuse?.applied ?? counted.map((g) => g.id)));
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requirements = opportunities.flatMap((o) => o.rows).map((r) => r.requirement);
   const act = async (action: () => Promise<unknown>, done: string) => setError(await run(action, done));
   const find = async () => { setFinding(true); await act(api.findReuse, R.found); setFinding(false); };
-  const toggle = (id: string) => { const next = new Set(picked); if (!next.delete(id)) next.add(id); setPicked(next); };
 
   return (
     <section className="reuse" aria-busy={finding}>
@@ -146,7 +144,6 @@ export function ReusePanel() {
           <ul className="groups">
             {reuse.groups.map((g) => (
               <li key={g.id}>
-                <input type="checkbox" aria-label={R.use(g.name)} disabled={!g.counted} checked={g.counted && picked.has(g.id)} onChange={() => toggle(g.id)} />
                 <div>
                   <p className="line"><b>{g.name}</b><span>{g.tender_ids.map((t) => <span key={t} className="id">{t}</span>)}</span></p>
                   {g.reasons.map((r) => <p key={r}>{r}</p>)}
@@ -163,8 +160,8 @@ export function ReusePanel() {
           </ul>
           {counted.length > 0 && (
             <div className="line">
-              <span className="muted small">{reuse.applied ? `${R.applied(reuse.applied.length)}. ` : ""}{R.hours}</span>
-              <button className="primary" disabled={busy || finding} onClick={() => act(() => api.applyReuse([...picked]), R.done)}>{R.apply(picked.size)}</button>
+              <span className="muted small">{R.hours}</span>
+              <a className="button primary" href="#/portfolio/shared">{TEXT.shared.open}<Icon name="arrow" /></a>
             </div>
           )}
         </>
@@ -177,6 +174,8 @@ export function ReusePanel() {
 export default function Resources({ o }: { o: Opportunity }) {
   const w = useWorkspace();
   const openAssist = useContext(OpenAssistContext);
+  const analysis = useLoad(() => api.analysis().then((a) => ({ approved: a?.groups.filter((g) => g.status === "APPROVED").length ?? 0, total: a?.groups.length ?? 0 })), [w.tasks]);
+  const groups = analysis.data;
   const { plan, plans, staff, tasks, planned: tenders, hours: cap, opportunities } = w;
   const unplanned = w.tenders.filter((t) => !tenders.includes(t)).map((t) => t.id);
   const canDo = (skill: string, except: string) => staff.filter((s) => s.id !== except && s.skills.includes(skill)).map((s) => s.id);
@@ -187,7 +186,7 @@ export default function Resources({ o }: { o: Opportunity }) {
     .map((r) => `${r.tender_id} cần ${r.value} ${r.unit}`).join(", ");
   const unqualified = opportunities.filter((x) => plan?.selected.includes(x.tender.id) && x.qualification !== "QUALIFIED").map((x) => x.tender.id).sort();
   const saved = plan && w.sharing ? plan.baseline_minutes - plan.optimized_minutes : 0;
-  const source = w.reuse?.applied ? T.reuse.applied(w.reuse.applied.length) : T.preset;
+  const source = T.preset;
   const edited = staff.some((s) => cap[s.id] !== s.hours);
   const scale = Math.max(40, ...staff.map((s) => cap[s.id])) * 60;
 
@@ -196,6 +195,7 @@ export default function Resources({ o }: { o: Opportunity }) {
       <StepHead step="resources" />
       {!o.planned && <StepDone o={o} step="resources" tone="warn" text={T.unplannedHere(o.tender.id)} />}
       <WorklistPanel o={o} />
+      {groups && <p className="notice line"><span>{TEXT.shared.step5(groups.approved, groups.total)}</span><a className="button" href="#/portfolio/shared">{TEXT.shared.open}<Icon name="arrow" /></a></p>}
       {o.feasible === true && <StepDone o={o} step="resources" text={T.fitsHere(o.tender.id)} />}
       {plan && (
         <section className="panel pad stack tight" aria-live="polite">

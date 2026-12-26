@@ -1,4 +1,4 @@
-.PHONY: setup setup-ocr dev start test ai-check ai-demo samples
+.PHONY: setup setup-ocr dev start test eval ai-check ai-demo samples
 
 setup:
 	uv sync
@@ -29,6 +29,10 @@ ai-demo:
 
 test:
 	uv run pytest -q
+
+# Đo bộ đọc theo mẫu câu trên HSMT giả lập và câu diễn đạt khác
+eval:
+	uv run --with reportlab python -m engine.evaluate
 
 # Tạo lại HSMT, tài liệu công ty và CSV giả lập trong data/samples
 samples:

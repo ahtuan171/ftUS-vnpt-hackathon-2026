@@ -4,6 +4,7 @@ Giờ công luôn lấy từ định mức trong tasks.json. AI không được 
 """
 
 from engine import llm
+from engine.patterns import ATTRIBUTES
 from engine.remedy import PRODUCT_ATTRIBUTES
 
 PROMPT = """Bạn là trưởng nhóm hồ sơ thầu. Bạn nhận danh mục công việc và yêu cầu của nhiều gói thầu.
@@ -25,6 +26,16 @@ Mỗi yêu cầu chỉ thuộc một nhóm. Chỉ dùng mã có trong dữ liệ
 # Cách dự phòng khi không có AI: cùng loại điều kiện thì cùng một việc.
 WORK_OF = {"business_registration": "S1", "iso_9001": "S1", "financial_report": "S2", "annual_revenue": "S2",
            "similar_contract": "S3", "ram": "S4", "ssd": "S4", "warranty": "S5"}
+
+
+
+def work_key(requirement: dict) -> str:
+    """Mã việc phục vụ một yêu cầu. Loại chưa có định mức thành việc mới; loại không nhận ra thì mỗi yêu cầu một việc, không tự gộp."""
+    if requirement.get("work"):  # người dùng đã gộp yêu cầu này vào một việc khác
+        return requirement["work"]
+    attribute = requirement["attribute"]
+    return WORK_OF.get(attribute) or "N_" + (attribute if attribute in ATTRIBUTES else requirement["id"].replace("-", "_"))
+
 
 PRODUCT_WORK = {work for attribute, work in WORK_OF.items() if attribute in PRODUCT_ATTRIBUTES}
 

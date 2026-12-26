@@ -23,6 +23,15 @@ SUMMARY, CHECK, COMPARE, RISK, TODO, JOIN, WHO, UNMET, DOCS, WHY = (
     "Tóm tắt HSMT", "Yêu cầu nào nên soát kỹ?", "So sánh các cách bù", "Rủi ro lớn nhất là gì?", "Cần làm gì trước khi nộp?",
     "Gói này có nên tham gia không?", "Ai phù hợp để làm gói này?", "Yêu cầu nào chưa đạt?", "Tài liệu nào đang làm minh chứng?", "Vì sao R03 có kết quả này?")
 
+STEPS = {  # gợi ý cách làm cho việc chưa có định mức, không có giờ công
+    "N_iso_27001": {"steps": ["Kiểm tra ngày hết hạn của chứng chỉ ISO 27001 so với thời điểm đóng thầu", "Đối chiếu phạm vi chứng nhận và tên pháp nhân với công ty dự thầu",
+                              "Nếu hết hạn, xin tổ chức chứng nhận cấp bản còn hiệu lực", "Người thứ hai đối chiếu bản sao với câu gốc trong HSMT"],
+                    "output": "Bản sao chứng chỉ còn hiệu lực đến thời điểm đóng thầu, kèm số hiệu, phạm vi và ngày hết hạn."},
+    "N_manufacturer_authorization": {"steps": ["Chốt sản phẩm chào cho gói này", "Gửi hãng tên gói thầu, bên mời thầu và tên sản phẩm để xin giấy ủy quyền", "Kiểm tra tên công ty, tên gói, sản phẩm và chữ ký trên giấy nhận được"],
+                                     "output": "Giấy ủy quyền bán hàng ghi đúng gói thầu, đúng sản phẩm chào và còn hiệu lực."},
+    "N_energy_label": {"steps": ["Hỏi hãng chứng nhận tiết kiệm năng lượng của đúng mẫu máy đang chào", "Đối chiếu mã sản phẩm trên chứng nhận với bảng cấu hình", "Ghi rõ đây là mục ưu tiên, không chặn hồ sơ nếu chưa có"],
+                       "output": "Bản sao chứng nhận của đúng mẫu máy, hoặc ghi chú rằng hãng chưa cung cấp."},
+}
 REUSE = {"groups": [
     {"work_id": "S1", "name": "Hồ sơ pháp lý, ISO 9001", "requirement_ids": ["T1-R01", "T1-R02", "T2-R01", "T2-R02", "T3-R01", "T3-R02"],
      "reason": "Ba gói cùng đòi giấy đăng ký doanh nghiệp và ISO 9001 còn hiệu lực, nên một bộ bản sao dùng được cho cả ba.", "difference": None},
@@ -76,7 +85,7 @@ START = {
         RISK: "Đối chiếu yêu cầu không còn rủi ro nào ở gói T1. Việc còn lại là giữ minh chứng đúng phiên bản và kiểm tra kỹ báo giá trước khi nộp.",
         TODO: "Gói T1 không còn vấn đề nào về điều kiện. Bạn có thể duyệt tham gia và chuẩn bị hồ sơ, hạn nộp là 15/01/2027.",
         JOIN: "Nên tham gia. Công ty đạt 8/8 yêu cầu, tất cả đều bắt buộc, và đội đủ giờ làm cùng các gói khác.\nĐây là gợi ý dựa trên điều kiện và nguồn lực, không phải xác suất trúng thầu.",
-        WHO: "Việc của gói T1 nên chia theo chuyên môn:\n- NV1 soạn, ghép và rà soát cuối hồ sơ.\n- NV2 lo hồ sơ pháp lý và ISO 9001, NV3 lo hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\n" + _TEAM,
+        WHO: "Việc của gói T1 nên chia theo chuyên môn:\n- NV3 soạn, ghép hồ sơ và lo hợp đồng tương tự.\n- NV1 cùng NV3 làm hồ sơ pháp lý và ISO 9001, rồi rà soát cuối.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\n" + _TEAM,
         UNMET: "Không có yêu cầu nào chưa đạt. Gói T1 đã sẵn sàng về điều kiện.",
         DOCS: "Gói T1 đang dùng các tài liệu sau:\n- Pháp lý: Giấy đăng ký doanh nghiệp, ISO 9001.\n- Tài chính: Báo cáo tài chính 2023–2025, dùng cho cả yêu cầu về doanh thu.\n- Kinh nghiệm: Hợp đồng cung cấp laptop 2024.\n- Kỹ thuật: Cấu hình laptop dự kiến chào và Cam kết bảo hành.",
         WHY: "R03 đạt vì công ty có Báo cáo tài chính 2023–2025, đúng 3 năm gần nhất mà HSMT yêu cầu. Đây là điều kiện bắt buộc.",
@@ -88,7 +97,7 @@ START = {
         RISK: "Rủi ro lớn nhất là chứng chỉ ISO 27001 đã hết hạn ngày 30/11/2026. Đây là điều kiện bắt buộc, nên chưa có bản mới thì gói T2 chưa đủ điều kiện, dù các mục khác đã đạt.",
         TODO: "Trước 15/01/2027 cần xong hai việc:\n1. Có chứng chỉ ISO 27001 còn hiệu lực. Việc này bắt buộc, nên làm trước.\n2. Bổ sung chứng nhận tiết kiệm năng lượng của thiết bị nếu có. Việc này nên làm nhưng không chặn hồ sơ.",
         JOIN: "Cần cân nhắc. Công ty đạt 8/10 yêu cầu, trong đó 8/9 điều kiện bắt buộc.\nChỉ còn một điểm chặn: ISO 27001 hết hạn ngày 30/11/2026. Đội vẫn đủ giờ làm gói này cùng các gói khác, nên có thể theo tiếp nếu gia hạn kịp.\nĐây là gợi ý, không phải xác suất trúng thầu.",
-        WHO: "Việc của gói T2 nên chia theo chuyên môn:\n- NV1 soạn, ghép và rà soát cuối hồ sơ.\n- NV2 lo hồ sơ pháp lý, ISO 9001 và cùng NV3 làm hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\n" + _TEAM,
+        WHO: "Việc của gói T2 nên chia theo chuyên môn:\n- NV2 soạn, ghép hồ sơ; NV1 rà soát cuối.\n- NV2 cùng NV3 làm hồ sơ pháp lý, ISO 9001 và hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\n" + _TEAM,
         UNMET: "Còn 2 yêu cầu chưa đạt:\n- ISO 27001 hết hạn ngày 30/11/2026. Mục này bắt buộc nên phải xử lý trước.\n- Chứng nhận tiết kiệm năng lượng chưa có minh chứng. Đây chỉ là điểm ưu tiên.",
         DOCS: "Gói T2 đang dùng các tài liệu sau:\n- Pháp lý: Giấy đăng ký doanh nghiệp, ISO 9001, ISO 27001.\n- Tài chính: Báo cáo tài chính 2023–2025, dùng cho cả yêu cầu về doanh thu.\n- Kinh nghiệm: Hợp đồng cung cấp laptop 2024.\n- Kỹ thuật: Cấu hình laptop dự kiến chào và Cam kết bảo hành.",
         WHY: "R03 chưa đạt vì ISO 27001 chỉ có hiệu lực đến 30/11/2026, trong khi HSMT đòi còn hiệu lực đến lúc đóng thầu là 15/01/2027. Đây là điều kiện bắt buộc, cần có bản gia hạn.",
@@ -100,7 +109,7 @@ START = {
         RISK: "Rủi ro lớn nhất là chưa có giấy ủy quyền bán hàng của nhà sản xuất. Đây là điều kiện bắt buộc và phụ thuộc vào hãng, nên cần liên hệ sớm.",
         TODO: "Trước 15/01/2027 cần xong hai việc:\n1. Có giấy ủy quyền bán hàng của nhà sản xuất. Việc này bắt buộc, nên làm trước.\n2. Cân nhắc đổi cấu hình để đạt SSD 1024 GB. Việc này nên làm nhưng không chặn hồ sơ.",
         JOIN: "Cần cân nhắc. Công ty đạt 7/9 yêu cầu, trong đó 7/8 điều kiện bắt buộc.\nChỉ còn một điểm chặn: chưa có giấy ủy quyền của nhà sản xuất. Đội đủ giờ làm cùng các gói khác, nên có thể theo tiếp nếu hãng cấp giấy kịp.\nĐây là gợi ý, không phải xác suất trúng thầu.",
-        WHO: "Việc của gói T3 nên chia theo chuyên môn:\n- NV3 soạn, ghép hồ sơ và lo hợp đồng tương tự.\n- NV2 cùng NV3 làm hồ sơ pháp lý và ISO 9001.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\n" + _TEAM,
+        WHO: "Việc của gói T3 nên chia theo chuyên môn:\n- NV1 soạn, ghép và rà soát cuối hồ sơ.\n- NV3 làm hồ sơ pháp lý và ISO 9001, cùng NV2 làm hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\n" + _TEAM,
         UNMET: "Còn 2 yêu cầu chưa đạt:\n- Chưa có giấy ủy quyền bán hàng của nhà sản xuất. Mục này bắt buộc nên phải xử lý trước.\n- SSD của máy đang chào là 512 GB, HSMT ưu tiên 1024 GB. Mục này không bắt buộc.",
         DOCS: "Gói T3 đang dùng các tài liệu sau:\n- Pháp lý: Giấy đăng ký doanh nghiệp, ISO 9001.\n- Tài chính: Báo cáo tài chính 2023–2025, dùng cho cả yêu cầu về doanh thu.\n- Kinh nghiệm: Hợp đồng cung cấp laptop 2024.\n- Kỹ thuật: Cấu hình laptop dự kiến chào và Cam kết bảo hành. Riêng SSD đã có tài liệu nhưng thông số chưa đạt mức HSMT nêu.",
         WHY: "R03 đạt vì công ty có Báo cáo tài chính 2023–2025, đúng 3 năm gần nhất mà HSMT yêu cầu. Đây là điều kiện bắt buộc.",
@@ -164,6 +173,8 @@ def build() -> dict[str, dict]:
     saved, answer = {}, {}
 
     def record(system: str, user: str) -> llm.Reply:
+        if not answer:  # lời gọi phụ của app, không phải câu đang soạn
+            raise llm.AIUnavailable("chưa soạn câu này")
         saved[llm.key_of(system, user)] = dict(answer)
         return llm.Reply(dict(answer), "", None, preset=True)
 
@@ -180,6 +191,7 @@ def build() -> dict[str, dict]:
         answer.update(data)
         result = call("POST", path, **body)
         assert result["by"] == "preset", (path, body, result)
+        answer.clear()
 
     def chats(answers: dict):
         for tender_id, by_question in answers.items():
@@ -203,6 +215,9 @@ def build() -> dict[str, dict]:
     try:
         call("POST", "/reset")
         expect(REUSE, "/reuse/find")
+        call("POST", "/task-analysis", tender_ids=["T1", "T2", "T3"])
+        for work_id, hint in STEPS.items():
+            expect(hint, f"/task-analysis/works/{work_id}/steps")
         for tender_id, kind in (("T3", "REQUEST_DOCUMENT"), ("T2", "RENEW")):
             items = call("GET", f"/tenders/{tender_id}/remedies")["items"]
             expect(EMAILS[kind], "/assist/email", remedy_id=next(o["id"] for i in items for o in i["options"] if o["kind"] == kind))

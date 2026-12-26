@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type Bid as BidData, type BidStatus, type OutcomeKey, type Quote } from "../api";
+import { api, type Bid as BidData, type BidStatus, type OutcomeKey, type Quote, type Stage } from "../api";
 import { viewOf, type Opportunity } from "../decision";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
@@ -10,6 +10,7 @@ const T = TEXT.bid;
 type Tab = keyof typeof T.tabs;
 type Act = (action: () => Promise<unknown>, done?: string) => Promise<string | null>;
 const TONE: Record<BidStatus, Tone> = { NONE: "wait", IN_PREPARATION: "warn", READY_FOR_REVIEW: "warn", READY_FOR_SUBMISSION: "ok", STALE: "bad", SUBMITTED: "ok" };
+const STAGE: Record<Stage, Tone> = { MISSING: "bad", EVIDENCE: "warn", PREPARED: "warn", VERIFIED: "ok" };
 const FINDING: Record<BidData["findings"][number]["status"], Tone> = { PASS: "ok", FAIL: "bad", NOT_CHECKED: "wait" };
 
 function Section({ s, locked, act, id }: { s: BidData["sections"][number]; locked: boolean; act: Act; id: string }) {
@@ -62,6 +63,42 @@ function QuoteTab({ id, bid, locked, act }: { id: string; bid: BidData; locked: 
   );
 }
 
+/** Có minh chứng, đã làm và đã kiểm tra là ba mức khác nhau. */
+function Checklist({ id, bid, locked, act }: { id: string; bid: BidData; locked: boolean; act: Act }) {
+  const [who, setWho] = useState("NV1");
+  return (
+    <section className="panel">
+      <div className="pad line"><p>{T.checklistNote(bid.checklist.filter((c) => c.done).length, bid.checklist.length)}</p>{!locked && bid.checklist.some((c) => c.manual) && <RoleSelect value={who} onChange={setWho} />}</div>
+      <Table head={[TEXT.requirement, T.trail, T.ready, TEXT.analysis.cols.action]}>{bid.checklist.map((c) => (
+        <tr key={c.requirement_id}><td className="wide"><a className="text-link" href={`#/confirm/${id}/${c.requirement_id}`}>{c.text}</a><span className="muted small block">{TEXT.analysis.page(c.page)}, {(c.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional).toLowerCase()}</span></td>
+          <td>{c.document && <span className="block">{c.document}</span>}{c.work && <>{c.work.tender_ids.length > 1 ? <a className="text-link" href={`#/portfolio/work/${id}`}>{c.work.name}</a> : c.work.name}
+            {c.work.tender_ids.length > 1 && <span className="muted small block">{T.sharedWith(c.work.tender_ids.join(", "))}</span>}
+            {c.output && <span className="muted small block">{T.output(c.output.id, c.output.version)}{c.output.stale && `, ${T.stale}`}</span>}{c.checked_by && <span className="muted small block">{T.manualBy(c.checked_by)}</span>}</>}</td>
+          <td>{c.stage ? <Badge tone={STAGE[c.stage]}>{T.stage[c.stage]}</Badge> : <Badge tone={c.done ? "ok" : "warn"}>{c.done ? T.done : T.notDone}</Badge>}</td>
+          <td>{c.manual && !locked ? <button onClick={() => act(() => api.checkItem(id, c.requirement_id, who))}>{T.manual}</button> : c.action}<span className="muted small block">{c.owner && `${c.owner}, `}{T.before(dmy(c.due))}</span></td></tr>
+      ))}</Table></section>
+  );
+}
+
+function OutcomeForm({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
+  const [outcome, setOutcome] = useState<OutcomeKey | "">(bid.outcome ?? "");
+  const [lesson, setLesson] = useState(bid.lesson);
+  return (
+    <form className="stack tight" onSubmit={(e) => { e.preventDefault(); if (outcome) act(() => api.setOutcome(id, outcome, lesson)); }}>
+      <label className="role">{T.outcomeLabel}<select value={outcome} onChange={(e) => setOutcome(e.target.value as OutcomeKey | "")}><option value="">{TEXT.unknown}</option>{Object.entries(T.outcome).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label className="field">{T.lesson}<textarea rows={3} maxLength={2000} placeholder={T.lessonHint} value={lesson} onChange={(e) => setLesson(e.target.value)} /></label>
+      <div className="toolbar"><button className="outline" disabled={!outcome}>{T.saveOutcome}</button></div>
+    </form>
+  );
+}
+
+function Lessons({ id }: { id: string }) {
+  const list = (useLoad(api.lessons, [id]).data ?? []).filter((l) => l.tender_id !== id);
+  return list.length > 0 && (
+    <details className="panel"><summary>{T.lessons(list.length)}</summary><ul className="feed">{list.map((l) => <li key={l.tender_id}><div><span className="id">{l.tender_id}</span> {l.name}<p>{l.lesson}</p></div><span className="muted small">{T.outcome[l.outcome]}</span></li>)}</ul></details>
+  );
+}
+
 function CheckTab({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
   const [who, setWho] = useState("NV1");
   const [receipt, setReceipt] = useState("");
@@ -82,8 +119,7 @@ function CheckTab({ id, bid, act }: { id: string; bid: BidData; act: Act }) {
           <form className="toolbar" onSubmit={(e) => { e.preventDefault(); act(() => api.recordSubmission(id, who, receipt)); }}>
             <label className="field">{T.receipt}<input required minLength={2} maxLength={200} value={receipt} onChange={(e) => setReceipt(e.target.value)} /></label><button className="outline">{T.record}</button><p className="muted small">{T.recordNote}</p></form>
         )}
-        {bid.submission && <label className="role">{T.outcomeLabel}<select value={bid.outcome ?? ""} onChange={(e) => e.target.value && act(() => api.setOutcome(id, e.target.value as OutcomeKey))}>
-          <option value="">{TEXT.unknown}</option>{Object.entries(T.outcome).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
+        {bid.submission && <OutcomeForm id={id} bid={bid} act={act} />}
       </section>
     </>
   );
@@ -128,12 +164,11 @@ function BidView({ id, tab }: { id: string; tab: Tab }) {
       {o.rows.length === 0 ? <section className="panel state small"><p>{T.noRequirements}</p><a className="button primary" href={`#/new/${id}`}>{TEXT.steps.button.upload}</a></section> : (
         <>
           {!locked && <Suggestions id={id} act={act} />}
+          {!locked && <Lessons id={id} />}
           {bid.status === "NONE" ? <section className="panel pad"><p>{T.none}</p></section> : (
             <>
               <div className="segments start" role="group" aria-label={T.title}>{(Object.keys(T.tabs) as Tab[]).map((k) => <a key={k} href={`#/bid/${id}/${k}`} aria-current={k === tab ? "true" : undefined}>{T.tabs[k]}</a>)}</div>
-              {tab === "checklist" && <section className="panel"><Table head={[TEXT.requirement, TEXT.analysis.cols.evidence, TEXT.analysis.cols.action, T.owner, TEXT.deadline, T.done]}>{bid.checklist.map((c) => (
-                <tr key={c.requirement_id}><td>{c.text}<span className="muted small block">{c.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}</span></td><td>{c.document ?? "–"}</td><td>{c.action}</td><td>{c.owner ?? "–"}</td><td className="nowrap">{dmy(c.due)}</td><td><Badge tone={c.done ? "ok" : c.mandatory ? "bad" : "warn"}>{c.done ? T.done : T.notDone}</Badge></td></tr>
-              ))}</Table></section>}
+              {tab === "checklist" && <Checklist id={id} bid={bid} locked={locked} act={act} />}
               {tab === "matrix" && <section className="panel"><Table head={[TEXT.analysis.chain.source, TEXT.requirement, TEXT.analysis.compare.have, TEXT.analysis.cols.evidence, TEXT.analysis.cols.result]}>{(bid.submission ? o.rows : bid.matrix).map((r) => (
                 <tr key={r.requirement.id}><td className="nowrap">{TEXT.analysis.page(r.requirement.page)}</td><td>{r.requirement.text}<span className="muted small block">{threshold(r.requirement)}</span></td><td>{r.evidence?.value != null ? `${r.evidence.value} ${r.evidence.unit}` : "–"}</td>
                   <td>{r.evidence ? <>{r.evidence.name}<span className="muted small block">{r.evidence.source}, {TEXT.work.version(r.evidence.version)}</span></> : "–"}</td><td><ViewBadge view={viewOf(r)} /></td></tr>

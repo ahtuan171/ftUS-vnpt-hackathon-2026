@@ -7,7 +7,7 @@ import re
 from decimal import Decimal, ROUND_HALF_UP
 
 from engine import rules
-from engine.reuse import WORK_OF
+from engine.reuse import work_key
 
 PLACEHOLDER = "[CẦN BỔ SUNG"
 PASS, FAIL, NOT_CHECKED = "PASS", "FAIL", "NOT_CHECKED"
@@ -24,14 +24,22 @@ def read_facts(pages: list[str]) -> dict:
                 facts["items"] = {"value": items, "page": n}
         if "validity_days" not in facts and (m := re.search(r"Hiệu lực (?:của )?(?:hồ sơ dự thầu|E-HSDT|HSDT)\s*:\s*(\d+) ngày", text, re.I)):
             facts["validity_days"] = {"value": int(m[1]), "page": n, "quote": m[0]}
+        if "delivery_days" not in facts and (m := re.search(r"Thời gian thực hiện (?:gói thầu|hợp đồng)\s*:\s*(\d+) ngày", text, re.I)):
+            facts["delivery_days"] = {"value": int(m[1]), "page": n, "quote": m[0]}
     return facts
 
 
-def checklist(assessment: dict, issues: list[dict], owners: dict[str, str], due: str) -> list[dict]:
+# Có minh chứng chưa phải là đã chuẩn bị xong: phải có kết quả, rồi có người kiểm tra cho đúng gói này.
+MISSING, EVIDENCE, PREPARED, VERIFIED = "MISSING", "EVIDENCE", "PREPARED", "VERIFIED"
+
+
+def checklist(assessment: dict, issues: list[dict], owners: dict[str, str], due: str, trace: dict[str, dict]) -> list[dict]:
+    """trace: mã yêu cầu -> mức sẵn sàng, việc và kết quả đã làm cho yêu cầu đó."""
     fix = {i["requirement_id"]: i["fix"] for i in issues}
+    action = {EVIDENCE: "Làm và kiểm tra phần việc này", PREPARED: "Duyệt kết quả và xác nhận dùng cho gói này", VERIFIED: "Đính kèm vào hồ sơ"}
     return [{"requirement_id": r["requirement"]["id"], "text": r["requirement"]["text"], "mandatory": r["requirement"]["mandatory"],
-             "document": r["evidence"]["name"] if r["evidence"] else None, "action": fix.get(r["requirement"]["id"], "Đính kèm tài liệu"),
-             "owner": owners.get(WORK_OF.get(r["requirement"]["attribute"])), "done": r["status"] == rules.MET, "due": due,
+             "document": r["evidence"]["name"] if r["evidence"] else None, "action": action.get(trace[r["requirement"]["id"]]["stage"]) or fix.get(r["requirement"]["id"], "Bổ sung minh chứng"),
+             "owner": owners.get(work_key(r["requirement"])), "done": trace[r["requirement"]["id"]]["stage"] == VERIFIED, "due": due, **trace[r["requirement"]["id"]],
              "page": r["requirement"]["page"], "evidence_version": r["evidence"] and r["evidence"]["version"]} for r in assessment["rows"]]
 
 
@@ -104,7 +112,7 @@ def check(assessment: dict, sections: list[dict], quote: dict | None, facts: dic
         _finding("PARTICIPATION", "Đã duyệt tham gia", PASS if participation else FAIL, "Đã duyệt ở bước 6" if participation else "Chưa duyệt tham gia ở bước 6"),
         _finding("MANDATORY", "Điều kiện bắt buộc", FAIL if gaps or not must else PASS,
                  "; ".join(f"{r['requirement']['text']}: {r['reason']}" for r in gaps) or f"Đạt {must}/{must}"),
-        _finding("SHARED_OUTPUT", "Kết quả dùng chung đã kiểm tra cho gói này", FAIL if missing else PASS, "Chưa có: " + ", ".join(missing) if missing else f"{len(works)} phần đã xác minh"),
+        _finding("SHARED_OUTPUT", "Mọi phần bắt buộc đã kiểm tra cho gói này", FAIL if missing else PASS, "Chưa có: " + ", ".join(missing) if missing else f"{len(works)} phần đã xác minh"),
         _finding("PLACEHOLDER", "Không còn chỗ trống", FAIL if empty else PASS, "Còn trống: " + ", ".join(empty) if empty else "Mọi mục đã có nội dung"),
         _finding("FRESH", "Nội dung theo dữ liệu mới nhất", PASS if fresh else FAIL, "Khớp dữ liệu hiện tại" if fresh else "Minh chứng hoặc yêu cầu đã đổi, cần tạo lại"),
         *check_quote(quote, facts, assessment)]

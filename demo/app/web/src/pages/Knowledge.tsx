@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, ErrorNote, PageHead, useLoad } from "../ui";
+import { Badge, dmy, ErrorNote, PageHead, useLoad } from "../ui";
 import { CompanyTabs } from "./Company";
 import { Table } from "./Portfolio";
 
@@ -11,6 +11,7 @@ const T = TEXT.knowledge;
 export default function Knowledge() {
   const { run, busy, opportunities } = useWorkspace();
   const { data, error: failed } = useLoad(api.knowledge, [opportunities]);
+  const lessons = useLoad(api.lessons, [opportunities]).data ?? [];
   const [error, setError] = useState<string | null>(null);
   return (
     <>
@@ -26,6 +27,8 @@ export default function Knowledge() {
             <td>{k.status !== "REVOKED" && <button disabled={busy} onClick={() => run(() => api.revoke(k.id, "NV1"), T.revoked).then(setError)}>{T.revoke}</button>}</td></tr>
         ))}</Table></section>
       )}
+      {lessons.length > 0 && <section className="panel"><h2 className="panel-title">{T.lessons}</h2><p className="pad muted">{T.lessonsNote}</p><ul className="feed">{lessons.map((l) => (
+        <li key={l.tender_id}><div><span className="id">{l.tender_id}</span> {l.name}<p>{l.lesson}</p></div><span className="muted small">{TEXT.bid.outcome[l.outcome]}, {dmy(l.at.slice(0, 10))}</span></li>))}</ul></section>}
     </>
   );
 }

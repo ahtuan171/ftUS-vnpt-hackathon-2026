@@ -2,7 +2,8 @@ import { useState } from "react";
 import { api, type DemoStage } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Confirm, ErrorNote, hours, Icon, Kpi, PageHead, useLoad } from "../ui";
+import { Table } from "./Portfolio";
+import { Confirm, ErrorNote, hours, Kpi, PageHead, useLoad } from "../ui";
 
 const T = TEXT.impact;
 
@@ -28,8 +29,8 @@ export default function Impact() {
           </dl>
           <section className="panel pad"><h2>{T.funnel}</h2>
             <ul className="funnel">{funnel.map(([name, n]) => <li key={name}><span>{name}</span><div><i style={{ width: `${m.tenders ? (n / m.tenders) * 100 : 0}%` }} /></div><b>{n}</b></li>)}</ul></section>
-          <section className="panel pad stack tight"><h2>{T.actual}</h2><p>{m.logged_jobs ? T.actualNote(hours(m.logged_actual), hours(m.logged_estimate), m.logged_jobs) : T.noTime}</p>
-            {m.logged_simulated && <p className="notice"><Icon name="warn" />{T.simulated}</p>}<p className="muted small">{T.disclaimer}</p></section>
+          <section className="panel pad stack tight"><h2>{T.actual}</h2>{m.measured.jobs + m.simulated.jobs === 0 ? <p>{T.noTime}</p> : <><Table head={Object.values(T.actualCols)}>{([[T.measured, m.measured], [T.simulated, m.simulated]] as const).map(([name, a]) => (
+              <tr key={name}><td>{name}</td><td>{a.jobs}</td>{[a.estimate, a.minutes, a.execution, a.review, a.rework].map((n, i) => <td key={i}>{a.jobs ? hours(n) : "–"}</td>)}</tr>))}</Table><p className="muted small">{T.actualNote}</p></>}<p className="muted small">{T.disclaimer}</p></section>
         </>
       )}
       <section className="panel pad stack tight"><h2>{T.demo}</h2><p className="muted">{T.demoNote}</p>

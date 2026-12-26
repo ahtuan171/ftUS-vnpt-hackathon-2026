@@ -18,7 +18,7 @@ from .state import DATA_DIR, state
 DB_FILE = DATA_DIR / "workspace.db"
 FORMAT = 1  # đổi cấu trúc trạng thái thì tăng số này
 FIELDS = ("tenders", "requirements", "matches", "base_tasks", "reuse", "company", "catalog", "package", "reviews", "runs", "activity", "remedies",
-          "portfolio", "outputs", "applicability", "results", "timelogs", "bids", "rejected")
+          "portfolio", "outputs", "applicability", "results", "timelogs", "bids", "rejected", "clusters", "efforts", "supply", "profits", "checks")
 # Trang OCR phải giữ nguyên loại, nếu không trích dẫn từ bản scan sẽ được tin như chữ gốc.
 PAGE_KINDS = {"text": str, "ocr": OcrText, "unread": UnreadScan}
 SCHEMA = """

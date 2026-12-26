@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { api, type WorkJob } from "../api";
 import { viewOf, type Opportunity } from "../decision";
 import { byDeadline, nextAction, nextStep, stepHref, stepNo, STEPS, stepStates } from "../steps";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { daysLeft } from "../decision";
-import { dmy, hours, Icon, PageHead, plain, QualificationBadge, Reasons, RecBadge, threshold, VIEW_TONE } from "../ui";
+import { dmy, hours, Icon, PageHead, plain, QualificationBadge, Reasons, RecBadge, threshold, useLoad, VIEW_TONE } from "../ui";
 
 const T = TEXT.mine;
 const TYPES = ["legal", "certificate", "financial", "experience", "technical"];
@@ -59,7 +60,7 @@ function Comparison({ list }: { list: Opportunity[] }) {
   );
 }
 
-function Row({ o }: { o: Opportunity }) {
+function Row({ o, jobs }: { o: Opportunity; jobs: WorkJob[] }) {
   const { tender: t } = o;
   const action = nextAction(o, hours);
   const states = stepStates(o);
@@ -72,6 +73,7 @@ function Row({ o }: { o: Opportunity }) {
           <QualificationBadge value={o.qualification} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}{t.source_url && <a className="inline-link" href={t.source_url} target="_blank" rel="noreferrer">{T.source}</a>}</p>
         <div className="step-pips" aria-hidden="true">{STEPS.map((s) => <i key={s} className={states[s]} />)}</div>
         <p>{finished ? <b>{TEXT.todo.finished}</b> : <><b>{TEXT.todo.step(stepNo(action.step), TEXT.steps.name[action.step])}.</b> {action.text}</>}</p>
+        {jobs.length > 0 && <p><a className="text-link" href={`#/portfolio/work/${t.id}`}>{T.work(jobs.filter((j) => j.status === "VERIFIED").length, jobs.length, jobs.filter((j) => j.kind === "shared").length)}</a></p>}
         {o.rows.length > 0 && <details><summary>{TEXT.why.title}</summary><RecBadge value={o.recommendation} /><Reasons o={o} /></details>}
       </div>
       <a className="button outline" href={stepHref(action.step, t.id)}>{finished ? T.view : T.go}<Icon name="arrow" /></a>
@@ -81,6 +83,7 @@ function Row({ o }: { o: Opportunity }) {
 
 export default function Mine() {
   const { opportunities } = useWorkspace();
+  const work = useLoad(api.work, [opportunities]).data;
   const [query, setQuery] = useState("");
   const rows = opportunities.filter((o) => plain(`${o.tender.id} ${o.tender.name} ${o.tender.code ?? ""}`).includes(plain(query.trim()))).sort(byDeadline);
   const read = opportunities.filter((o) => o.rows.length > 0).sort((a, b) => a.tender.id.localeCompare(b.tender.id));
@@ -88,6 +91,7 @@ export default function Mine() {
     <>
       <PageHead title={T.title} sub={T.sub}>
         <a className="button" href="#/new"><Icon name="upload" />{T.add}</a><a className="button outline" href="#/discover"><Icon name="search" />{TEXT.nav.discover}</a>
+        {read.length > 1 && <a className="button outline" href="#/portfolio/shared"><Icon name="optimize" />{TEXT.shared.title}</a>}
       </PageHead>
       <section className="panel pad">
         <p className="meta" aria-label={T.count}>{(["QUALIFIED", "CONDITIONAL", "UNKNOWN", "UNASSESSED", "INELIGIBLE"] as const).map((q) => {
@@ -97,7 +101,7 @@ export default function Mine() {
         <p className="muted small">{T.countNote}</p>
       </section>
       {opportunities.length > 5 && <input type="search" className="narrow" placeholder={T.search} aria-label={T.search} value={query} onChange={(e) => setQuery(e.target.value)} />}
-      {rows.length === 0 ? <section className="panel state small"><p>{T.empty}</p></section> : <ul className="queue">{rows.map((o) => <Row key={o.tender.id} o={o} />)}</ul>}
+      {rows.length === 0 ? <section className="panel state small"><p>{T.empty}</p></section> : <ul className="queue">{rows.map((o) => <Row key={o.tender.id} o={o} jobs={work?.jobs.filter((j) => j.tender_ids.includes(o.tender.id)) ?? []} />)}</ul>}
       {read.length > 1 && <Comparison list={read} />}
     </>
   );

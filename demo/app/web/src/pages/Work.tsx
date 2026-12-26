@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, type JobStatus, type WorkJob } from "../api";
+import { api, type JobStatus, type PlanJob, type Spent, type WorkJob } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Badge, dmy, ErrorNote, hours, Icon, useLoad, type Tone } from "../ui";
@@ -15,7 +15,10 @@ function Job({ j, who, act, note: extra }: { j: WorkJob; who: string; act: Act; 
   const { busy } = useWorkspace();
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
-  const [time, setTime] = useState("");
+  const [time, setTime] = useState({ execution: "", review: "", rework: "" });
+  const [adapt, setAdapt] = useState(j.adapt?.text ?? "");
+  const spent = Object.fromEntries(Object.entries(time).map(([k, v]) => [k, Math.max(0, Math.round(Number(v.replace(",", ".")) * 60)) || 0])) as unknown as Spent;
+  const canUse = !!j.use && (j.use.status === "READY" || j.use.status === "STALE");
   const produces = j.mode === "STANDARD" || j.mode === "ASSISTED";
   return (
     <details className="panel job">
@@ -39,6 +42,11 @@ function Job({ j, who, act, note: extra }: { j: WorkJob; who: string; act: Act; 
           <div className="stack tight"><b>{T.requirements}</b>
             <ul className="reasons">{j.use.checks.map((c) => <li key={c.requirement_id}><span className={`tone ${c.ok ? "ok" : c.mandatory ? "bad" : "warn"}`}><Icon name={c.ok ? "ok" : "bad"} /></span>{c.text}: {c.reason}</li>)}</ul></div>
         )}
+        {j.adapt && (
+          <div className="stack tight"><b>{T.adapt}</b><p className="muted small">{T.adaptNote}</p>
+            <ul className="reasons">{j.adapt.lines.map((l) => <li key={l.requirement_id}><span className={`tone ${l.ok ? "ok" : "bad"}`}><Icon name={l.ok ? "ok" : "bad"} /></span><span>{l.text}: {T.adaptNeed(l.need, Object.entries(l.others).map(([t, n]) => `${t} ${n}`).join(", "))}</span></li>)}</ul>
+            {canUse ? <textarea rows={3} aria-label={T.adapt} maxLength={2000} value={adapt || j.adapt.text} onChange={(e) => setAdapt(e.target.value)} /> : <blockquote className="doc plain-quote prose">{j.adapt.text}</blockquote>}</div>
+        )}
         {j.kind === "review" && (!j.use || j.use.status === "WAITING") && <p className="muted">{T.waiting}</p>}
         {j.result && <blockquote className="doc plain-quote">{j.result.text}<span className="muted small block">{j.result.by}</span></blockquote>}
         {j.status === "NEEDS_REVIEW" && j.mode === "ASSISTED" && <label className="field">{T.noteLabel}<input value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></label>}
@@ -47,10 +55,11 @@ function Job({ j, who, act, note: extra }: { j: WorkJob; who: string; act: Act; 
           {produces && (j.status === "READY" || j.status === "STALE") && <button className="primary" disabled={busy} onClick={() => act(() => api.execute(j.id))}>{j.status === "STALE" ? T.recreate : T.create}</button>}
           {j.mode === "EXPERT" && j.status === "READY" && <button className="primary" disabled={busy || text.trim().length < 5} onClick={() => act(() => api.submitResult(j.id, who, text))}>{T.submit}</button>}
           {j.status === "NEEDS_REVIEW" && <button className="primary" disabled={busy} onClick={() => act(() => api.verify(j.id, who, note))}>{T.approve}</button>}
-          {j.use && (j.use.status === "READY" || j.use.status === "STALE") && <button className="primary" disabled={busy} onClick={() => act(() => api.verify(j.id, who))}>{T.useFor(j.tender_ids[0])}</button>}
+          {canUse && <button className="primary" disabled={busy} onClick={() => act(() => api.verify(j.id, who, j.adapt ? adapt : ""))}>{T.useFor(j.tender_ids[0])}</button>}
           {j.actual ? <span className="muted">{T.actual}: {hours(j.actual.minutes)} {TEXT.hour}{j.actual.simulated && ` (${T.simulated})`}</span> : j.status === "VERIFIED" && (
-            <><input className="hours" type="number" min={0.1} step={0.1} aria-label={T.actual} placeholder={T.actual} value={time} onChange={(e) => setTime(e.target.value)} />
-              <button disabled={busy || !(Number(time) > 0)} onClick={() => act(() => api.logTime(j.id, Math.max(1, Math.round(Number(time) * 60))))}>{T.log}</button></>
+            <>{(["execution", "review", "rework"] as const).filter((k) => k !== "execution" || j.kind !== "review").map((k) => (
+              <label key={k} className="role">{T.time[k]}<input inputMode="decimal" size={4} value={time[k]} onChange={(e) => setTime({ ...time, [k]: e.target.value })} /></label>))}
+              <button disabled={busy || spent.execution + spent.review + spent.rework === 0} onClick={() => act(() => api.logTime(j.id, spent))}>{T.log}</button></>
           )}
         </div>
       </div>
@@ -58,11 +67,15 @@ function Job({ j, who, act, note: extra }: { j: WorkJob; who: string; act: Act; 
   );
 }
 
-export default function WorkBoard() {
+type Scope = keyof typeof T.scopes;
+
+export default function WorkBoard({ focus }: { focus?: string }) {
   const { run } = useWorkspace();
   const { data: work, error: failed, reload } = useLoad(api.work, []);
   const [who, setWho] = useState("NV1");
-  const [tender, setTender] = useState("");
+  const [tender, setTender] = useState(focus ?? "");
+  const [scope, setScope] = useState<Scope>("all");
+  const [mode, setMode] = useState<PlanJob["mode"] | "">("");
   const [open, setOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const act = (action: () => Promise<unknown>) => { run(action, TEXT.done).then((e) => { setError(e); reload(); }); };
@@ -71,7 +84,8 @@ export default function WorkBoard() {
   const done = work.jobs.filter((j) => j.status === "VERIFIED").length;
   const shown = (j: WorkJob) => (!tender || j.tender_ids.includes(tender)) && (!open || (j.status !== "VERIFIED" && !(j.kind === "review" && j.status === "PLANNED")));
   // Ở "Cần làm", phần kiểm tra chỉ hiện khi việc chung đã duyệt. Việc kiểm tra riêng nằm dưới việc chung của nó; việc chung đã xong vẫn hiện nếu còn gói chưa kiểm tra.
-  const groups = work.jobs.filter((j) => j.kind !== "review").map((job) => {
+  const kept = (j: WorkJob) => j.kind !== "review" && (scope === "all" || j.kind === scope) && (!mode || j.mode === mode);
+  const groups = work.jobs.filter(kept).map((job) => {
     const all = work.jobs.filter((r) => r.kind === "review" && r.task_id === job.task_id);
     return { job, all, reviews: all.filter(shown) };
   }).filter((g) => shown(g.job) || g.reviews.length > 0);
@@ -86,8 +100,11 @@ export default function WorkBoard() {
         <div className="toolbar">
           <div className="segments" role="group" aria-label={T.filter}><button aria-pressed={open} onClick={() => setOpen(true)}>{T.todo}</button><button aria-pressed={!open} onClick={() => setOpen(false)}>{T.all}</button></div>
           <label className="role">{T.tender}<select value={tender} onChange={(e) => setTender(e.target.value)}><option value="">{T.all}</option>{work.selected.map((t) => <option key={t}>{t}</option>)}</select></label>
+          <label className="role">{T.scope}<select value={scope} onChange={(e) => setScope(e.target.value as Scope)}>{Object.entries(T.scopes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="role">{T.how}<select value={mode} onChange={(e) => setMode(e.target.value as PlanJob["mode"] | "")}><option value="">{T.all}</option>{(["STANDARD", "ASSISTED", "EXPERT"] as const).map((k) => <option key={k} value={k}>{P.mode[k]}</option>)}</select></label>
         </div>
       </section>
+      {groups.length === 0 && <section className="panel state small"><p>{T.nothing}</p></section>}
       <div className="stack jobs">{groups.map(({ job, all, reviews }) => (
         <div key={job.id} className="job-group">
           <Job j={job} who={who} act={act} note={all.length ? T.checked(all.filter((r) => r.status === "VERIFIED").length, all.length) : undefined} />
