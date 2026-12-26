@@ -8,6 +8,10 @@ class ProviderNotReady(RuntimeError):
     """Không dùng được dịch vụ AI: chưa cấu hình hoặc gọi lỗi. App báo lỗi rõ ràng, không trả dữ liệu giả."""
 
 
+class ProviderBusy(ProviderNotReady):
+    """Lỗi tạm thời (mạng, quá tải), đã thử lại vài lần. Gọi lại sau có thể được."""
+
+
 class Provider(Protocol):
     def extract_requirements(self, pages: list[str]) -> list[dict]:
         """Nhận văn bản từng trang (pages[0] là trang 1).

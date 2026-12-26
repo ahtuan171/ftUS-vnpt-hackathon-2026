@@ -9,7 +9,7 @@ import pytest
 from engine.extract import openrouter
 from engine.extract.openrouter import OpenRouterProvider, split_pages
 from engine.extract.pipeline import extract
-from engine.extract.provider import ProviderNotReady, get_provider
+from engine.extract.provider import ProviderBusy, ProviderNotReady, get_provider
 from engine.match import DATA_DIR
 
 KEY = "key-thu-nghiem"
@@ -113,6 +113,15 @@ def test_permanent_failure_is_reported_without_key(provider, responses, calls, m
     with pytest.raises(ProviderNotReady, match=message) as e:
         client.extract_requirements(["x"])
     assert len(requests) == calls and KEY not in str(e.value)
+    # Chỉ lỗi tạm thời mới đáng gọi lại sau.
+    assert isinstance(e.value, ProviderBusy) == (calls > 1)
+
+
+def test_usage_is_added_up(provider):
+    counted = {"usage": {"prompt_tokens": 100, "completion_tokens": 20, "cost": 0.5}}
+    client, _ = provider(lambda r: httpx.Response(200, json=reply(DRAFT).json() | counted))
+    client.extract_requirements(["x" * 30_000] * 2)
+    assert client.usage == {"input_tokens": 200, "output_tokens": 40, "cost_usd": 1.0}
 
 
 def test_provider_is_chosen_by_environment(monkeypatch):

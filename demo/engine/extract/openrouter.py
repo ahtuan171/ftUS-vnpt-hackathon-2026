@@ -4,10 +4,11 @@ import json
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 import httpx
 
-from .provider import ProviderNotReady
+from .provider import ProviderBusy, ProviderNotReady
 
 log = logging.getLogger(__name__)
 
@@ -108,6 +109,9 @@ def split_pages(pages: list[str], limit: int = CHUNK_CHARS) -> list[list[tuple[i
 class OpenRouterProvider:
     def __init__(self, api_key: str, model: str = DEFAULT_MODEL, transport: httpx.BaseTransport | None = None):
         self.model = model
+        # Cộng dồn mọi lần gọi của đối tượng này.
+        self.usage = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
+        self._usage_lock = Lock()
         self._client = httpx.Client(
             headers={"Authorization": f"Bearer {api_key}"},
             timeout=httpx.Timeout(300, connect=15),
@@ -171,6 +175,10 @@ class OpenRouterProvider:
             "%s, %s: %.1f giây, %s token vào, %s token ra, %s USD", data.get("model", self.model), label,
             time.monotonic() - started, usage.get("prompt_tokens"), usage.get("completion_tokens"), usage.get("cost"),
         )
+        with self._usage_lock:
+            self.usage["input_tokens"] += usage.get("prompt_tokens") or 0
+            self.usage["output_tokens"] += usage.get("completion_tokens") or 0
+            self.usage["cost_usd"] += usage.get("cost") or 0
         if choice.get("finish_reason") == "length":
             raise AnswerTooLong("AI trả lời quá dài nên bị cắt")
         try:
@@ -198,7 +206,7 @@ class OpenRouterProvider:
             except ValueError:
                 code, message, retry = response.status_code, "trả lời không phải JSON", response.status_code >= 500
             if not retry or delay is None:
-                raise ProviderNotReady(f"OpenRouter lỗi {code}: {message}")
+                raise (ProviderBusy if retry else ProviderNotReady)(f"OpenRouter lỗi {code}: {message}")
             log.warning("OpenRouter lỗi %s, thử lại sau %s giây", code, delay)
             time.sleep(delay)
         raise AssertionError("không tới đây")
