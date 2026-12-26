@@ -63,6 +63,18 @@ def test_main_plan_only_takes_qualified_tenders(api):
     assert len(main["separate"]["selected"]) == 2 and all(c["ok"] for p in main.values() for c in p["checks"])
 
 
+def test_plan_with_only_some_groups_approved(api):
+    """Duyệt một phần nhóm thì giờ chưa đủ cho cả ba gói: việc chung không được kéo theo gói bị loại."""
+    prepare(api, "qualified")
+    view = api.post("/api/task-analysis", json={"tender_ids": ["T1", "T2", "T3"]}).json()
+    api.post("/api/reuse-groups/decide", json=NV1 | {"versions": {g["id"]: g["version"] for g in view["groups"] if g["id"] in ("S1", "S2")}})
+    r = api.post("/api/portfolio/plan", json={})
+    assert r.status_code == 200
+    plan = r.json()["main"]["shared"]
+    assert len(plan["selected"]) == 2 and any(j["kind"] == "shared" for j in plan["jobs"])
+    assert all(set(j["tender_ids"]) <= set(plan["selected"]) for j in plan["jobs"]) and all(c["ok"] for c in plan["checks"])
+
+
 def test_reuse_types(api):
     approve_groups(api)
     kinds = {t["id"]: t["reuse_type"] for t in api.post("/api/portfolio/plan", json={}).json()["tasks"]}

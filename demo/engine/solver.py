@@ -106,7 +106,9 @@ def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing
 
     selected = [t for t in ids if solver.value(x[t])]
     job_by_id = {j["id"]: j for j in jobs}
-    assignments = [job_by_id[j] | {"staff_id": r} for (j, r), v in owner.items() if solver.value(v)]
+    # Việc chung chỉ phục vụ các gói được chọn: gói bị loại vẫn có tên trong nhóm nhưng không có trong kế hoạch.
+    assignments = [job_by_id[j] | {"staff_id": r, "tender_ids": [t for t in job_by_id[j]["tender_ids"] if t in selected]}
+                   for (j, r), v in owner.items() if solver.value(v)]
     return result | {
         "selected": selected,
         "excluded": [_explain(t, selected, tasks, staff, capacity, sharing) for t in ids if t not in selected],
