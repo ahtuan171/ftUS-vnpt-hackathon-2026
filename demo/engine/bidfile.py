@@ -77,7 +77,9 @@ def check_quote(quote: dict | None, facts: dict, assessment: dict) -> list[dict]
         out.append(_finding(code, names[code], FAIL if bad else PASS, "; ".join(bad) if bad else ok_text, source=source))
     vnd = lambda v: f"{_money(v):,}".replace(",", ".")
     if items := facts.get("items"):
-        have = {i["name"]: i["quantity"] for i in quote["items"]}
+        have = {}
+        for i in quote["items"]:  # một mặt hàng ghi hai dòng thì phải cộng lại
+            have[i["name"]] = have.get(i["name"], 0) + i["quantity"]
         add("QUANTITY", [f"{i['name']}: báo giá {have.get(i['name'], 0)}, HSMT cần {i['quantity']}" for i in items["value"] if have.get(i["name"]) != i["quantity"]],
             f"Đủ {len(items['value'])} mặt hàng", f"HSMT trang {items['page']}")
     else:
@@ -89,8 +91,13 @@ def check_quote(quote: dict | None, facts: dict, assessment: dict) -> list[dict]
     add("GRAND_TOTAL", [] if grand == _money(quote["grand_total"]) else [f"Ghi {vnd(quote['grand_total'])}, đúng là {vnd(grand)}"], f"{vnd(grand)} VND")
     if row := next((r for r in assessment["rows"] if r["requirement"]["attribute"] == "warranty"), None):
         req, months = row["requirement"], quote["warranty_months"]
-        add("WARRANTY", [f"Báo giá ghi {months} tháng, HSMT cần tối thiểu {req['value']} tháng"] if months < req["value"] else [], f"{months} tháng", f"HSMT trang {req['page']}")
-        if row["evidence"] and row["evidence"]["value"] != months:
+        if req["value"] is None and req["operator"] == "exists":
+            out.append(_finding("WARRANTY", names["WARRANTY"], PASS, "HSMT không đặt số tháng bảo hành", source=f"HSMT trang {req['page']}"))
+        elif req["value"] is None:
+            out.append(_finding("WARRANTY", names["WARRANTY"], NOT_CHECKED, "Chưa rõ thời gian bảo hành HSMT yêu cầu", source=f"HSMT trang {req['page']}"))
+        else:
+            add("WARRANTY", [f"Báo giá ghi {months} tháng, HSMT cần tối thiểu {req['value']} tháng"] if months < req["value"] else [], f"{months} tháng", f"HSMT trang {req['page']}")
+        if row["evidence"] and row["evidence"]["value"] not in (None, months):
             out.append(_finding("WARRANTY_DIFF", "Bảo hành khớp cam kết của công ty", FAIL, f"Báo giá {months} tháng, cam kết trong kho {row['evidence']['value']} tháng", False, row["evidence"]["source"]))
     else:
         out.append(_finding("WARRANTY", names["WARRANTY"], PASS, "HSMT không đặt thời gian bảo hành"))

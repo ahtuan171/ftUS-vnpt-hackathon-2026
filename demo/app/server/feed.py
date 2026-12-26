@@ -199,7 +199,7 @@ def put_profile(body: Profile):
     return body
 
 
-@router.post("/{source}/{source_id}/track")
+@router.post("/{source}/{source_id:path}/track")
 def post_track(source: str, source_id: str):
     """Đưa tin vào danh sách cơ hội để tải HSMT và phân tích. Bấm lại thì trả về gói đã có."""
     with _open() as db:
