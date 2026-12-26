@@ -9,7 +9,8 @@
 | [demo/](demo/) | **App demo cho bài nộp 26/12**, chạy bằng `make setup` rồi `make dev` |
 | [slides/](slides/) | Nội dung slide, ảnh và phụ đề video |
 | [backend/](backend/), `infra/` | Backend Round 2, chạy bằng `npm run demo:up` rồi `npm run dev` |
-| `ai-worker/`, `frontend/`, `proto/` | Khung cho Round 2, chưa có code |
+| [ai-worker/](ai-worker/), [proto/](proto/) | Worker AI Round 2 (Python gRPC) và hợp đồng với backend |
+| `frontend/` | Khung cho Round 2, chưa có code |
 
 ## Tài liệu
 
