@@ -4,6 +4,7 @@ import json
 from datetime import date
 from io import BytesIO
 from pathlib import Path
+from threading import Lock
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Response, UploadFile
@@ -13,7 +14,7 @@ from openpyxl.styles import Alignment, Font
 from pydantic import BaseModel, Field
 from pypdf.errors import PyPdfError
 
-from engine import rules, solver
+from engine import rules, solver, triage
 from engine.match import match
 from engine.extract.pipeline import extract, read_pages
 from engine.extract.provider import ProviderNotReady, get_provider
@@ -37,6 +38,7 @@ class State:
         self.matches = load("matches")
         self.tasks = load("tasks")
         self.company = load("company")
+        self.triage = {}  # tender_id -> (thiếu sót lúc chia việc, danh sách việc)
         self.package = {}  # tender_id -> {"status": READY | APPROVED, "approver": str | None}
 
     def tender(self, tender_id: str) -> dict:
@@ -45,12 +47,16 @@ class State:
             raise HTTPException(404, f"Không có gói thầu {tender_id}")
         return found
 
+    def gaps(self, tender_id: str) -> list[dict]:
+        return triage.find_gaps([self.tender(tender_id)], self.requirements, self.company["evidence"], self.matches)
+
     def assess(self, tender_id: str) -> dict:
         return rules.assess(self.tender(tender_id), self.requirements, self.company["evidence"], self.matches)
 
 
 app = FastAPI(title="BidScale AI demo")
 state = State()
+triage_lock = Lock()
 
 
 @app.get("/api/tenders")
@@ -114,6 +120,29 @@ def get_compliance(tender_id: str):
         "critical_count": sum(i["severity"] == "CRITICAL" for i in issues),
         "package": state.package.get(tender_id, {"status": "DRAFT", "approver": None}),
     }
+
+
+@app.get("/api/tenders/{tender_id}/triage")
+def get_triage(tender_id: str):
+    """Kết quả chia việc gần nhất; `tasks` là null nếu chưa chia hoặc thiếu sót đã thay đổi."""
+    gaps, tasks = state.triage.get(tender_id, (None, None))
+    return {"tasks": tasks if gaps == state.gaps(tender_id) else None}
+
+
+@app.post("/api/tenders/{tender_id}/triage")
+def post_triage(tender_id: str):
+    gaps = state.gaps(tender_id)
+    # Mỗi lần chạy đều tốn tiền, nên không cho bấm chồng lên nhau.
+    if not triage_lock.acquire(blocking=False):
+        raise HTTPException(409, "AI đang chia việc, hãy chờ xong rồi thử lại")
+    try:
+        tasks = triage.triage(gaps, state.company, triage.get_llm()) if gaps else []
+    except ProviderNotReady as e:
+        raise HTTPException(503, str(e))
+    finally:
+        triage_lock.release()
+    state.triage[tender_id] = (gaps, tasks)
+    return get_triage(tender_id)
 
 
 def _require_no_critical(tender_id: str):
