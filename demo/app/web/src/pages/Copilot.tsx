@@ -8,7 +8,7 @@ const T = TEXT.copilot;
 const codeOf = (id: string) => id.split("-").at(-1)!;
 
 export default function Copilot({ id, requirementId }: { id: string; requirementId?: string }) {
-  const { tenders, opportunities, chats, addMessage, clearChat, notify } = useWorkspace();
+  const { opportunities, chats, addMessage, clearChat, notify } = useWorkspace();
   const chat = chats[id] ?? [];
   const requirement = opportunities.find((o) => o.tender.id === id)?.rows.find((r) => r.requirement.id === requirementId)?.requirement;
   const [draft, setDraft] = useState("");
@@ -41,15 +41,10 @@ export default function Copilot({ id, requirementId }: { id: string; requirement
   return (
     <>
       <PageHead title={T.title} sub={T.sub}>
-        <a className="button" href={`#/new/${id}`}><Icon name="upload" />{T.addFile}</a>
         <button disabled={!chat.length} onClick={() => clearChat(id)}>{T.clear}</button>
       </PageHead>
       <section className="panel chat">
-        <div className="line chat-head">
-          <label>{T.context}<select value={id} onChange={(e) => { location.hash = `#/copilot/${e.target.value}`; }}>
-            {tenders.map((t) => <option key={t.id} value={t.id}>{TEXT.tenderTitle(t.id, t.name)}</option>)}</select></label>
-          {requirement && <span className="chat-focus"><span className="id">{codeOf(requirement.id)}</span>{requirement.text}</span>}
-        </div>
+        {requirement && <p className="chat-head chat-focus"><span className="id">{codeOf(requirement.id)}</span>{requirement.text}</p>}
         <p className="notice"><Icon name="warn" />{T.mode}</p>
         <div className="log" role="log" aria-label={T.log}>
           {chat.length === 0 && (
@@ -64,7 +59,7 @@ export default function Copilot({ id, requirementId }: { id: string; requirement
                 {m.text.split("\n").map((line, n) => <p key={n}>{line}</p>)}
                 {m.answer && m.answer.sources.length > 0 && (
                   <div className="cites"><span className="muted small">{T.sources}</span>
-                    {m.answer.sources.map((s) => <a key={s.kind + s.id} href={s.kind === "requirement" ? `#/analysis/${id}/${s.id}` : `#/company/${s.id}`}><Icon name={s.kind === "requirement" ? "document" : "vault"} size={14} />{s.label}</a>)}</div>
+                    {m.answer.sources.map((s) => <a key={s.kind + s.id} href={s.kind === "requirement" ? `#/confirm/${id}/${s.id}` : `#/company/${s.id}`}><Icon name={s.kind === "requirement" ? "document" : "vault"} size={14} />{s.label}</a>)}</div>
                 )}
                 {m.from === "bot" && <button className="link small" onClick={() => copy(m)}>{T.copy}</button>}
               </div>

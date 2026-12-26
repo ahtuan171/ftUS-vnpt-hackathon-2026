@@ -157,3 +157,27 @@ def test_copilot_does_not_conclude_before_confirmation(api):
     assert "chờ bạn xác nhận" in ask()
     api.post("/api/tenders/T2/confirm-extracted")
     assert "ISO 27001" in ask() and "chờ bạn" not in ask()
+
+
+@pytest.mark.parametrize("name, count", [("HSMT_GL-2026-001_gia-lap.pdf", 9), ("HSMT_GL-2026-002_gia-lap.pdf", 9), ("HSMT_T3_gia-lap.pdf", 9)])
+def test_sample_tenders_are_read_from_pdf(api, name, count):
+    tender = api.post("/api/tenders", json={"name": "Gói thử", "deadline": "2027-01-29"}).json()
+    run = analyse(api, tender["id"], [upload(api, name).json()["id"]])
+    assert run["stats"]["requirements"] == count
+    rows = [r for r in api.get("/api/requirements").json() if r["tender_id"] == tender["id"]]
+    assert all(r["quote_verified"] for r in rows)
+    # SSD của T3 là mục ưu tiên, không được thành điều kiện loại.
+    assert all(r["mandatory"] for r in rows if r["attribute"] != "energy_label" and not (r["attribute"] == "ssd" and "T3" in name))
+
+
+def test_sample_company_documents_open_and_follow_renewal(api):
+    evidence = {e["id"]: e for e in api.get("/api/company").json()["evidence"]}
+    assert all(api.get(f"/api/files/{e['file_id']}/content").content.startswith(b"%PDF") for e in evidence.values())
+    renewed = api.post("/api/evidence/E07/renew", json={"valid_until": "2027-11-30"}).json()
+    assert renewed["file_id"] != evidence["E07"]["file_id"]
+    assert "30/11/2027" in api.get(f"/api/files/{renewed['file_id']}/pages/1").json()["text"]
+
+
+def test_sample_downloads(api):
+    assert api.get("/api/samples/goi-thau_gia-lap.csv").content.startswith(b"\xef\xbb\xbf")
+    assert api.get("/api/samples/khong-co.pdf").status_code == 404

@@ -13,6 +13,7 @@ from app.server.main import app
 from engine.extract import ocr
 from engine.extract.ocr import OcrText
 from engine.extract.pipeline import extract, read_pages
+from tests.test_workflow import analyse, stage
 
 LONG = "RAM toi thieu 16 GB. " * 5
 OCR_TEXT = "Bảo hành tối thiểu 36 tháng"
@@ -99,10 +100,14 @@ def test_scan_with_nothing_readable_is_rejected(monkeypatch):
 def test_missing_paddleocr_names_the_page(monkeypatch):
     monkeypatch.setitem(sys.modules, "paddleocr", None)
     ocr._engine.cache_clear()
-    file = {"file": ("a.pdf", pdf(text_page(LONG), scan_page()))}
-    response = TestClient(app).post("/api/files", files=file)
-    assert response.status_code == 422
-    assert "trang 2 là bản scan" in response.json()["detail"]
+    api = TestClient(app)
+    api.post("/api/reset")
+    up = lambda *pages: api.post("/api/files", files={"file": ("a.pdf", pdf(*pages))})
+    run = analyse(api, "T1", [up(text_page(LONG), scan_page()).json()["id"]])
+    assert stage(run, "text")["status"] == "attention" and "a.pdf trang 2" in stage(run, "text")["detail"]
+    alone = up(scan_page())
+    assert alone.status_code == 422 and "bản scan" in alone.json()["detail"]
+    api.post("/api/reset")
 
 
 def test_ocr_tables_become_quotable_lines():

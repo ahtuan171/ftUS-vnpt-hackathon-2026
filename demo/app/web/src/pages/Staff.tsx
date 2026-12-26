@@ -1,5 +1,6 @@
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
+import { CompanyTabs } from "./Company";
 import { hours, Kpi, Num, PageHead } from "../ui";
 
 const T = TEXT.company;
@@ -12,6 +13,7 @@ export default function Staff() {
   return (
     <>
       <PageHead title={T.staffTitle} sub={T.staffSub}><a className="button" href="#/resources">{T.editHours}</a></PageHead>
+      <CompanyTabs page="staff" />
       <dl className="kpis">
         <Kpi label={TEXT.resources.kpi.staff} value={staff.length} unit={TEXT.resources.people} />
         <Kpi label={T.hours} value={hours(total)} unit={TEXT.hour} />

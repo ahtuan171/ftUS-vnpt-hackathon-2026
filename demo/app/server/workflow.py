@@ -14,6 +14,7 @@ from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from engine import copilot, llm, patterns, reuse, rules, solver
+from engine.extract.ocr import UnreadScan
 from engine.extract.pipeline import extract, quote_in_page, read_pages
 from engine.extract.provider import ProviderNotReady, get_provider
 
@@ -64,19 +65,18 @@ def post_file(file: UploadFile, tender_id: Annotated[str | None, Form()] = None)
         raise HTTPException(422, "Chỉ nhận file PDF")
     if tender_id:
         state.tender(tender_id)
+    item = {"id": None, "name": file.filename or "tai-lieu.pdf", "data": data, "pages": None, "tender_id": tender_id, "sample": False}
+    try:
+        _pages(item)  # OCR có thể mất nhiều phút, nên không giữ khóa
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception:  # pypdf ném nhiều loại lỗi khác nhau với file hỏng
+        raise HTTPException(422, "Không đọc được PDF này")
     with lock:
         uploads = [f for f in state.files.values() if not f["sample"]]
         if len(uploads) >= MAX_FILES or sum(len(f["data"]) for f in uploads) + len(data) > MAX_STORED_BYTES:
             raise HTTPException(413, "Bộ nhớ tạm của bản demo đã đầy. Hãy đặt lại dữ liệu.")
-        number = max([int(f["id"][1:]) for f in uploads], default=0) + 1
-        item = {"id": f"F{number}", "name": file.filename or "tai-lieu.pdf", "data": data, "pages": None,
-                "tender_id": tender_id, "sample": False}
-        try:
-            _pages(item)
-        except ValueError as e:
-            raise HTTPException(422, str(e))
-        except Exception:  # pypdf ném nhiều loại lỗi khác nhau với file hỏng
-            raise HTTPException(422, "Không đọc được PDF này")
+        item["id"] = f"F{max([int(f['id'][1:]) for f in uploads], default=0) + 1}"
         state.files[item["id"]] = item
     return _public(item)
 
@@ -105,10 +105,15 @@ def get_file_page(file_id: str, number: int):
     return {"page": number, "total": len(pages), "text": " ".join(pages[number - 1].split())}
 
 
+SAMPLES = {p.name: p for p in (DATA_DIR / "samples").iterdir() if p.is_file()}
+
+
 @router.get("/samples/{name}")
-def get_sample(name: Literal["giay-uy-quyen_gia-lap.pdf", "iso27001-moi_gia-lap.pdf"]):
-    """File giả lập để người xem demo tải về rồi thử bước thêm tài liệu."""
-    return Response((DATA_DIR / "samples" / name).read_bytes(), media_type="application/pdf")
+def get_sample(name: str):
+    """File giả lập để người xem demo tải về rồi thử. Chỉ nhận đúng tên có trong thư mục."""
+    if name not in SAMPLES:
+        raise HTTPException(404, "Không có file giả lập này")
+    return Response(SAMPLES[name].read_bytes(), media_type="text/csv; charset=utf-8" if name.endswith(".csv") else "application/pdf")
 
 
 # ---------- Gói thầu ----------
@@ -120,17 +125,22 @@ class NewTender(BaseModel):
     description: str | None = Field(default=None, max_length=1000)
 
 
+def add_tender(name: str, deadline: str, code: str | None, description: str | None, **source) -> dict:
+    """Người gọi phải giữ `lock`."""
+    number = max(int(t["id"][1:]) for t in state.tenders) + 1
+    tender = {"id": f"T{number}", "name": name, "deadline": deadline, "priority": 0,
+              "is_synthetic": False, "code": code, "description": description} | source
+    state.tenders.append(tender)
+    state.log("tender", tender["id"], f"{'Theo dõi' if source else 'Tạo'} gói {name}")
+    return tender | {"requirement_count": 0, "mandatory_count": 0}
+
+
 @router.post("/tenders")
 def post_tender(body: NewTender):
     if body.deadline < date.today():
         raise HTTPException(422, "Hạn nộp phải từ hôm nay trở đi")
     with lock:
-        number = max(int(t["id"][1:]) for t in state.tenders) + 1
-        tender = {"id": f"T{number}", "name": body.name.strip(), "deadline": body.deadline.isoformat(), "priority": 0,
-                  "is_synthetic": False, "code": body.code or None, "description": body.description or None}
-        state.tenders.append(tender)
-        state.log("tender", tender["id"], f"Tạo gói {tender['name']}")
-    return tender | {"requirement_count": 0, "mandatory_count": 0}
+        return add_tender(body.name.strip(), body.deadline.isoformat(), body.code or None, body.description or None)
 
 
 # ---------- Phân tích ----------
@@ -193,6 +203,10 @@ def _stage_ingest(run, files):
 
 def _stage_text(run, files):
     run["stats"]["pages"] = sum(len(_pages(f)) for f in files)
+    unread = [f"{f['name']} trang {n}" for f in files for n, p in enumerate(_pages(f), 1) if isinstance(p, UnreadScan)]
+    if unread:
+        more = f" và {len(unread) - 5} trang khác" if len(unread) > 5 else ""
+        return "attention", "code", f"Chưa đọc được {len(unread)} trang scan vì máy chủ chưa cài OCR, hãy tự kiểm tra: {', '.join(unread[:5])}{more}"
     empty = sum(not p.strip() for f in files for p in _pages(f))
     if empty:
         return "attention", "code", f"Đọc {run['stats']['pages']} trang, {empty} trang không có chữ (cần OCR)"

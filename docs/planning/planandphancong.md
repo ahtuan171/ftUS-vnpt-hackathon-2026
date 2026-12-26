@@ -3,6 +3,7 @@
 > **Dùng cho Round 2.** Việc nộp bài ngày 26/12 theo [KE_HOACH_NOP_BAI_26-12.md](KE_HOACH_NOP_BAI_26-12.md).
 
 > **Kiến trúc mục tiêu:** Node.js Core Backend + gRPC + Python AI/Solver Worker + PostgreSQL 16 + pgvector (theo `04_EER.md`, RLS bắt buộc) + React/TypeScript Frontend.  
+> **Phần của A:** chi tiết và các thay đổi về phạm vi, thứ tự ở [PLAN_THANH_VIEN_A.md](PLAN_THANH_VIEN_A.md).  
 > **Phạm vi:** P0 (Round 2 MVP) — Lộ trình 4 tuần (Giai đoạn 0 → Giai đoạn 4).
 
 ## 1. Phân vai 3 thành viên

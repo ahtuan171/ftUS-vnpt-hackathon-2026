@@ -1,21 +1,22 @@
 import { useRef, useState, type DragEvent } from "react";
 import { api, type StoredFile } from "../api";
+import type { Opportunity } from "../decision";
+import { StepDone, StepHead } from "../StepBar";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { dmy, ErrorNote, Icon, PageHead } from "../ui";
+import { clock, dmy, ErrorNote, Icon } from "../ui";
 import AddDocument from "./AddDocument";
 
 const T = TEXT.create;
 interface Upload { key: number; name: string; size: number; percent: number; stored?: StoredFile; error?: string }
+const SAMPLE_CODES = ["GL-2026-001", "GL-2026-002"]; // gói trong goi-thau_gia-lap.csv có kèm HSMT
 const OPTIONAL = ["risk", "resource"] as const;
 let nextKey = 0;
 
-export default function NewAnalysis({ tenderId }: { tenderId?: string }) {
-  const { tenders, company, files, ai } = useWorkspace();
-  const [step, setStep] = useState(0);
-  const [mode, setMode] = useState<"existing" | "fresh">("existing");
-  const [picked, setPicked] = useState(tenders.find((t) => t.id === tenderId)?.id ?? tenders[0]?.id ?? "");
-  const [draft, setDraft] = useState({ name: "", code: "", deadline: "", description: "" });
+/** Bước 2: chỉ cần chọn file rồi bấm chạy. Tài liệu công ty và phạm vi có sẵn lựa chọn mặc định trong phần tùy chọn. */
+export default function UploadStep({ o }: { o: Opportunity }) {
+  const { company, files, ai, runs } = useWorkspace();
+  const { tender } = o;
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [sampleOn, setSampleOn] = useState(true);
   const [dragging, setDragging] = useState(false);
@@ -26,16 +27,18 @@ export default function NewAnalysis({ tenderId }: { tenderId?: string }) {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const tender = mode === "existing" ? tenders.find((t) => t.id === picked) : undefined;
-  const deadline = tender?.deadline ?? draft.deadline;
-  const sample = files.find((f) => f.sample && f.tender_id === tender?.id);
+  const { deadline } = tender;
+  const sample = files.find((f) => f.sample && f.tender_id === tender.id);
+  // Gói lấy từ CSV giả lập thì chỉ gợi ý đúng HSMT của gói đó.
+  const own = SAMPLE_CODES.find((c) => c === tender.code);
+  const trySamples = own ? [`HSMT_${own}_gia-lap.pdf`] : ["T1", "T2", "T3", ...SAMPLE_CODES].map((c) => `HSMT_${c}_gia-lap.pdf`);
   const ready = uploads.filter((u) => u.stored);
   const useSample = Boolean(sample) && sampleOn && ready.length === 0;
   const docs = company.evidence.filter((e) => e.confirmed);
   const chosen = docs.filter((e) => !excluded.has(e.id));
   const uploading = uploads.some((u) => !u.stored && !u.error);
-  const valid = [tender ? true : draft.name.trim().length >= 3 && draft.deadline !== "", !uploading && (useSample || ready.length > 0), true, true];
-  const complete = valid.every(Boolean);
+  const canStart = !uploading && (useSample || ready.length > 0);
+  const last = runs.find((r) => r.tender_id === tender.id);
 
   const patch = (key: number, change: Partial<Upload>) => setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...change } : u)));
   const add = (list: FileList | null) => {
@@ -56,11 +59,8 @@ export default function NewAnalysis({ tenderId }: { tenderId?: string }) {
     setStarting(true);
     setError(null);
     try {
-      const target = tender ?? await api.addTender({
-        name: draft.name.trim(), deadline: draft.deadline, code: draft.code.trim() || undefined, description: draft.description.trim() || undefined,
-      });
       const run = await api.startRun({
-        tender_id: target.id, file_ids: useSample ? [sample!.id] : ready.map((u) => u.stored!.id),
+        tender_id: tender.id, file_ids: useSample ? [sample!.id] : ready.map((u) => u.stored!.id),
         evidence_ids: chosen.map((e) => e.id), skip: [...skip],
       });
       location.hash = `#/run/${run.id}`;
@@ -74,45 +74,9 @@ export default function NewAnalysis({ tenderId }: { tenderId?: string }) {
 
   return (
     <>
-      <PageHead title={T.title} sub={T.sub} />
-      <ol className="stepper" aria-label={T.stepsLabel}>
-        {T.steps.map((name, i) => (
-          <li key={name}>
-            <button aria-current={i === step ? "step" : undefined} disabled={valid.slice(0, i).some((v) => !v)} onClick={() => setStep(i)}>
-              <span className="step-no">{i < step && valid[i] ? <Icon name="ok" size={20} /> : i + 1}</span>{name}
-            </button>
-          </li>
-        ))}
-      </ol>
-
+      <StepHead step="upload">{last && <a className="button" href={`#/run/${last.id}`}>{T.lastRun(clock(last.started_at))}</a>}</StepHead>
+      {o.rows.length > 0 && <StepDone o={o} step="upload" text={last ? T.read(o.rows.length) : T.prepared(o.rows.length)} />}
       <section className="panel wizard">
-        {step === 0 && (
-          <>
-            <div className="segments" role="group" aria-label={T.steps[0]}>
-              <button aria-pressed={mode === "existing"} onClick={() => setMode("existing")}>{T.existing}</button>
-              <button aria-pressed={mode === "fresh"} onClick={() => setMode("fresh")}>{T.fresh}</button>
-            </div>
-            {mode === "existing" ? (
-              <div className="choices">
-                {tenders.map((t) => (
-                  <label key={t.id} className="choice"><input type="radio" name="tender" checked={t.id === picked} onChange={() => { setPicked(t.id); setSampleOn(true); }} />
-                    <span><b>{TEXT.tenderTitle(t.id, t.name)}</b><span className="muted">{TEXT.deadline} {dmy(t.deadline)}</span></span></label>
-                ))}
-              </div>
-            ) : (
-              <div className="form">
-                <label className="full">{T.name}<input value={draft.name} maxLength={200} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-                <label>{T.deadline}<input type="date" value={draft.deadline} onChange={(e) => setDraft({ ...draft, deadline: e.target.value })} /></label>
-                <label>{T.code}<input value={draft.code} maxLength={50} onChange={(e) => setDraft({ ...draft, code: e.target.value })} /></label>
-                <label className="full">{T.description}<textarea rows={2} maxLength={1000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
-                {!valid[0] && <p className="muted full">{T.needName}</p>}
-              </div>
-            )}
-          </>
-        )}
-
-        {step === 1 && (
-          <>
             <div className={`dropzone ${dragging ? "over" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
               <Icon name="upload" size={32} />
               <h3>{T.drop}</h3>
@@ -136,16 +100,20 @@ export default function NewAnalysis({ tenderId }: { tenderId?: string }) {
             )}
             {sample && ready.length === 0 && (
               <label className="choice"><input type="checkbox" checked={sampleOn} onChange={(e) => setSampleOn(e.target.checked)} />
-                <span><b>{T.useSample(tender!.id)}</b><span className="muted">{T.sampleNote}</span></span></label>
+                <span><b>{T.useSample(tender.id)}</b><span className="muted">{T.sampleNote}</span></span></label>
             )}
-            {tender && tender.requirement_count > 0 && ready.length > 0 && <p className="tone warn wrap"><Icon name="warn" />{T.replaceNote(tender.id)}</p>}
-            {!sample && <p className="muted">{T.trySample} {files.filter((f) => f.sample).map((f) => <a key={f.id} className="inline-link" href={api.fileUrl(f.id)} download={f.name}>{f.name}</a>)}</p>}
-            {!valid[1] && !uploading && <p className="muted">{T.needFile}</p>}
-          </>
-        )}
-
-        {step === 2 && (
-          <>
+            {tender.requirement_count > 0 && ready.length > 0 && <p className="tone warn wrap"><Icon name="warn" />{T.replaceNote(tender.id)}</p>}
+            {!sample && <p className="muted">{T.trySample} {trySamples.map((f) => <a key={f} className="inline-link" href={api.sampleUrl(f)} download={f}>{f}</a>)}</p>}
+        <p className="muted small">{T.aiNote(ai)}</p>
+        <div className="toolbar">
+          <button className={o.rows.length > 0 && ready.length === 0 ? "outline" : "primary"} disabled={!canStart || starting} onClick={start}><Icon name="spark" />{starting ? T.starting : o.rows.length > 0 ? T.restart : T.start}</button>
+          {!canStart && !uploading && <span className="muted">{T.needFile}</span>}
+        </div>
+      </section>
+      <ErrorNote message={error} />
+      <details className="panel">
+        <summary>{T.options(chosen.length, docs.length)}</summary>
+        <div className="pad stack">
             <div className="line">
               <div><h2>{T.picked(chosen.length, docs.length)}</h2><p className="muted">{T.docs}</p></div>
               <div className="toolbar">
@@ -168,36 +136,14 @@ export default function NewAnalysis({ tenderId }: { tenderId?: string }) {
                 </fieldset>
               ))}
             </div>
-          </>
-        )}
-
-        {step === 3 && (
-          <div className="duo">
-            <div>
-              <h2>{T.steps[3]}</h2>
-              <dl className="facts">
-                <div><dt>{T.review.tender}</dt><dd>{tender ? TEXT.tenderTitle(tender.id, tender.name) : draft.name}</dd></div>
-                <div><dt>{T.deadline}</dt><dd>{deadline && dmy(deadline)}</dd></div>
-                <div><dt>{T.review.files}</dt><dd>{useSample ? sample!.name : ready.map((u) => u.name).join(", ")}</dd></div>
-                <div><dt>{T.review.docs}</dt><dd>{T.picked(chosen.length, docs.length)}</dd></div>
-              </dl>
-              <p className="notice info"><Icon name="spark" />{T.aiNote(ai)}</p>
-            </div>
             <fieldset><legend>{T.scope}</legend>
               {(["extract", "match", "comply"] as const).map((k) => (
                 <label key={k} className="check fixed"><input type="checkbox" checked disabled />{T.scopes[k]}<span className="muted small">{T.always}</span></label>
               ))}
               {OPTIONAL.map((k) => <label key={k} className="check"><input type="checkbox" checked={!skip.has(k)} onChange={() => setSkip(toggle(skip, k))} />{T.scopes[k]}</label>)}
             </fieldset>
-          </div>
-        )}
-      </section>
-      <ErrorNote message={error} />
-      <div className="line">
-        <button disabled={step === 0} onClick={() => setStep(step - 1)}>{T.back}</button>
-        {step < 3 ? <button className="primary" disabled={!valid[step]} onClick={() => setStep(step + 1)}>{T.next}<Icon name="arrow" /></button>
-          : <button className="primary" disabled={!complete || starting} onClick={start}><Icon name="spark" />{starting ? T.starting : T.start}</button>}
-      </div>
+        </div>
+      </details>
       {adding && <AddDocument onClose={() => setAdding(false)} />}
     </>
   );

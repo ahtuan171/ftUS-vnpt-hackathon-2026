@@ -49,7 +49,7 @@ export interface Workspace {
   run: (action: () => Promise<unknown>, done?: string) => Promise<string | null>; // trả thông báo lỗi nếu có
 }
 
-/** Trạng thái chung của mọi trang: đổi giờ ở trang Nguồn lực thì khuyến nghị ở Tổng quan đổi theo. */
+/** Trạng thái chung của mọi trang: đổi giờ ở bước 5 thì việc cần làm của mọi gói đổi theo. */
 export function useWorkspaceState() {
   const { data, error, reload } = useLoad(loadAll, []);
   const [edited, setEdited] = useState<Record<string, number>>({});

@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from engine import rules, solver
 
-from . import workflow
+from . import feed, workflow
 from .state import DEMO_DIR, state
 
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
@@ -20,8 +20,9 @@ STATUS_LABEL = {rules.MET: "Đạt", rules.NOT_MET: "Chưa đạt", rules.UNVERI
 SIGN = {"gte": "≥", "lte": "≤", "eq": "="}
 
 
-app = FastAPI(title="BidScale AI demo")
+app = FastAPI(title="BidScale AI demo", lifespan=feed.lifespan)
 app.include_router(workflow.router)
+app.include_router(feed.router)
 
 
 @app.get("/api/tenders")
@@ -127,6 +128,7 @@ def post_renew(evidence_id: str, body: RenewRequest):
     if not evidence:
         raise HTTPException(404, f"Không có minh chứng {evidence_id}")
     evidence["valid_until"] = body.valid_until.isoformat()
+    state.renew_file(evidence)
     # BR-12, BR-17: đổi minh chứng thì hồ sơ đang dùng nó phải duyệt lại.
     used_by = {m["requirement_id"] for m in state.matches if m["evidence_id"] == evidence_id}
     for r in state.requirements:

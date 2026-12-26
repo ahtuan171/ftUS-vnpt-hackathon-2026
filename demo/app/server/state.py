@@ -40,7 +40,25 @@ class State:
             r["file_id"] = f"S-{r['tender_id']}" if f"S-{r['tender_id']}" in self.files else None
             r["origin"] = "sample"
         for e in self.company["evidence"]:
-            e |= {"file_id": None, "confirmed": True, "origin": "sample"}
+            e |= {"file_id": self._sample_file(f"cong-ty/{e['source']}"), "confirmed": True, "origin": "sample"}
+
+    def _sample_file(self, path: str) -> str | None:
+        """Nạp một file giả lập của công ty. Hai tài liệu cùng nguồn dùng chung một file."""
+        full = DATA_DIR / "samples" / path
+        if not full.is_file():
+            return None
+        file_id = f"S-{full.stem}"
+        self.files.setdefault(file_id, {"id": file_id, "name": full.name, "data": full.read_bytes(), "pages": None, "tender_id": None, "sample": True})
+        return file_id
+
+    def renew_file(self, evidence: dict):
+        """Bản gia hạn của tài liệu mẫu phải mở ra file mới, không phải file đã hết hạn."""
+        if evidence["origin"] != "sample":
+            return
+        renewed = evidence["attribute"] == "iso_27001" and evidence["valid_until"] == "2027-11-30"
+        evidence["file_id"] = self._sample_file("iso27001-moi_gia-lap.pdf") if renewed else None
+        if evidence["file_id"]:
+            evidence["source"] = "iso27001-moi_gia-lap.pdf"
 
     def tender(self, tender_id: str) -> dict:
         found = next((t for t in self.tenders if t["id"] == tender_id), None)

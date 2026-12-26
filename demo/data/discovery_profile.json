@@ -1,0 +1,5 @@
+{
+  "products": ["laptop", "máy tính", "computer", "desktop", "máy trạm", "workstation", "chromebook", "tablet", "thiết bị CNTT", "IT equipment", "ICT equipment"],
+  "related": ["máy chủ", "server", "máy in", "printer", "phần mềm", "software", "an ninh mạng", "cybersecurity", "trung tâm dữ liệu", "data center", "data centre", "thiết bị mạng", "ICT"],
+  "markets": ["Việt Nam", "Lào", "Campuchia"]
+}

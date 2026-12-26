@@ -112,7 +112,7 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
     waiting = [r for r in rows if r["requirement"]["needs_review"]]
     if waiting and re.search(r"rủi ro|nguy cơ|nghiêm trọng|làm gì|trước khi nộp|hành động|kế hoạch|chưa đạt|không đạt|chặn|nên tham gia|có nên|đánh giá", q):
         return _reply([f"Chưa kết luận được: {len(waiting)}/{len(rows)} yêu cầu do máy đọc đang chờ bạn xác nhận.",
-                       "Hãy đối chiếu với câu gốc rồi xác nhận ở trang Phân tích HSMT. Kết quả sẽ được tính lại ngay."], waiting[:3],
+                       "Hãy đối chiếu với câu gốc rồi xác nhận ở bước 3, Xác nhận. Kết quả sẽ được tính lại ngay."], waiting[:3],
                       ["Tài liệu nào đang làm minh chứng?"])
     if re.search(r"rủi ro|nguy cơ|nghiêm trọng", q):
         worst = [r for r in open_rows if r["requirement"]["mandatory"]] or open_rows

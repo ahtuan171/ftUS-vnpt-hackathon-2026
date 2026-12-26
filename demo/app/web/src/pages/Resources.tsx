@@ -2,7 +2,9 @@ import { useState } from "react";
 import { api, type Portfolio, type Reuse, type Task } from "../api";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { Badge, ErrorNote, hours, Icon, Kpi, Num, PageHead, percentSaved } from "../ui";
+import type { Opportunity } from "../decision";
+import { StepDone, StepHead } from "../StepBar";
+import { Badge, ErrorNote, hours, Icon, Num } from "../ui";
 
 const T = TEXT.resources;
 const pct = (part: number, whole: number) => `${whole ? (part / whole) * 100 : 0}%`;
@@ -151,7 +153,7 @@ function ReusePanel() {
                   <details><summary>{R.quotes(g.requirement_ids.length)}</summary>
                     <ul>{g.requirement_ids.map((id) => {
                       const r = requirements.find((x) => x.id === id);
-                      return r && <li key={id}><a href={`#/analysis/${r.tender_id}/${id}`}>{r.tender_id}, {TEXT.analysis.page(r.page).toLowerCase()}</a>: {r.quote ?? r.text}</li>;
+                      return r && <li key={id}><a href={`#/confirm/${r.tender_id}/${id}`}>{r.tender_id}, {TEXT.analysis.page(r.page).toLowerCase()}</a>: {r.quote ?? r.text}</li>;
                     })}</ul></details>
                 </div>
                 <span className={g.counted ? "tone ok" : "muted small"}>{g.counted ? R.once(hours(g.separate_minutes!), hours(g.shared_minutes!)) : R.uncounted}</span>
@@ -170,7 +172,8 @@ function ReusePanel() {
   );
 }
 
-export default function Resources() {
+/** Bước 5 của một gói, nhưng luôn tính chung mọi gói vì đội chỉ có một. */
+export default function Resources({ o }: { o: Opportunity }) {
   const w = useWorkspace();
   const { plan, plans, staff, tasks, planned: tenders, hours: cap, opportunities } = w;
   const unplanned = w.tenders.filter((t) => !tenders.includes(t)).map((t) => t.id);
@@ -180,44 +183,28 @@ export default function Resources() {
     .filter((r) => r.attribute === "ram" && r.value !== null)
     .sort((a, b) => a.tender_id.localeCompare(b.tender_id))
     .map((r) => `${r.tender_id} cần ${r.value} ${r.unit}`).join(", ");
+  const saved = plan && w.sharing ? plan.baseline_minutes - plan.optimized_minutes : 0;
+  const source = w.reuse?.applied ? T.reuse.applied(w.reuse.applied.length) : T.preset;
   const edited = staff.some((s) => cap[s.id] !== s.hours);
-  const have = staff.reduce((n, s) => n + cap[s.id], 0) * 60;
   const scale = Math.max(40, ...staff.map((s) => cap[s.id])) * 60;
 
   return (
     <div className={`stack ${w.computing && plans ? "dimmed" : ""}`} aria-busy={w.computing}>
-      <PageHead title={T.title} sub={T.sub}>
-        <span className="muted small">{T.assumed}. {w.computing ? T.recomputing : plans && T.solved(plans.shared.solve_ms + plans.separate.solve_ms)}</span>
-      </PageHead>
+      <StepHead step="resources" />
+      {!o.planned && <StepDone o={o} step="resources" tone="warn" text={T.unplannedHere(o.tender.id)} />}
+      {o.feasible === true && <StepDone o={o} step="resources" text={T.fitsHere(o.tender.id)} />}
       {plan && (
-        <dl className="kpis five">
-          <Kpi label={T.kpi.fits} value={`${plan.selected.length}/${tenders.length}`} />
-          <Kpi label={T.kpi.have} value={hours(have)} unit={TEXT.hour} />
-          <Kpi label={T.kpi.used} value={hours(plan.optimized_minutes)} unit={TEXT.hour} />
-          <Kpi label={T.kpi.free} value={hours(have - plan.optimized_minutes)} unit={TEXT.hour} />
-          <Kpi label={T.kpi.staff} value={staff.length} unit={T.people} />
-        </dl>
-      )}
-
-      {plans && (
-        <section className="panel pad">
-          <div aria-live="polite">
-            <h2 className="answer">{plan && T.headline(plan.selected.length, tenders.length)}</h2>
-            {plan && plan.selected.length > 0 && (
-              <p>{w.sharing ? T.saved(hours(plan.optimized_minutes), hours(plan.baseline_minutes), percentSaved(plan.baseline_minutes, plan.optimized_minutes))
-                : T.notShared(hours(plan.optimized_minutes))}</p>
-            )}
-          </div>
-          <div className="plans" role="group" aria-label={T.plans}>
-            <Plan title={T.separate} plan={plans.separate} on={!w.sharing} onUse={() => w.setSharing(false)} />
-            <Plan title={T.shared} plan={plans.shared} on={w.sharing} onUse={() => w.setSharing(true)} />
-          </div>
-          <p className="muted">{T.allSeparate(tenders.length, hours(tasks.baseline_minutes))} {unplanned.length > 0 && T.unplanned(unplanned)}</p>
+        <section className="panel pad stack tight" aria-live="polite">
+          <h2 className="answer">{T.headline(plan.selected.length, tenders.length)}</h2>
+          {plan.selected.length > 0 && <p className="lead">{w.sharing ? T.saving(hours(saved), hours(plan.baseline_minutes), hours(plan.optimized_minutes)) : T.notShared(hours(plan.optimized_minutes))}</p>}
+          {o.shortage && <p className="tone bad wrap"><Icon name="bad" />{o.tender.id}: {TEXT.why.shortage(o.shortage, hours)} {T.shortHint}</p>}
+          <p className="muted small">{w.sharing ? `${source}. ` : ""}{T.assumed}. {unplanned.length > 0 && T.unplanned(unplanned)}</p>
         </section>
       )}
 
-      <ReusePanel key={reuseKey(w.reuse)} />
-
+      <details className="panel" key={`hours-${o.feasible === false}`} open={o.feasible === false}>
+        <summary>{T.adjust}</summary>
+        <div className="inset">
       <div className="duo even">
         <section className="panel pad">
           <div className="line"><h2>{T.team}</h2>{edited && <button onClick={w.restoreHours}>{T.restore}</button>}</div>
@@ -247,10 +234,32 @@ export default function Resources() {
         <SkillChart tasks={tasks.tasks} staff={staff} capacity={cap} total={tenders.length} />
       </div>
 
-      {plan && <section className="panel"><h2 className="panel-title">{T.matrix}</h2><Matrix plan={plan} /></section>}
-
-      <section className="panel">
-        <h2 className="panel-title">{T.sharedTitle}</h2>
+        </div>
+      </details>
+      {plan && (
+        <details className="panel"><summary>{T.matrix}</summary>
+          <Matrix plan={plan} />
+          {plan.assignments.length > 0 && <details className="sub"><summary>{T.details(plan.assignments.length)}</summary>
+          <div className="scroll">
+            <table>
+              <thead><tr><th>{T.person}</th><th>{T.task}</th><th>{T.tenderCol}</th><th>{T.why2}</th><th className="num">{T.hours}</th></tr></thead>
+              <tbody>
+                {[...plan.assignments].sort((a, b) => a.staff_id.localeCompare(b.staff_id)).map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.staff_id}</td><td>{a.name} ({T.kind[a.kind]})</td>
+                    <td>{a.tender_ids.filter((t) => plan.selected.includes(t)).join(", ")}</td>
+                    <td className="muted">{T.reason(TEXT.skill[a.skill] ?? a.skill, canDo(a.skill, a.staff_id))}</td>
+                    <td className="num"><Num>{hours(a.minutes)}</Num></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </details>}
+        </details>
+      )}
+      <details className="panel"><summary>{T.sharedTitle}</summary>
+        <div className="inset"><ReusePanel key={reuseKey(w.reuse)} /></div>
         <div className="scroll">
           <table>
             <thead><tr><th>{T.task}</th><th className="num">{T.doOnce}</th><th className="num">{T.check}</th><th className="num">{T.instead}</th><th className="num">{T.saves}</th></tr></thead>
@@ -272,28 +281,14 @@ export default function Resources() {
           </table>
         </div>
         {ram && <p className="note">{T.ramNote(ram)}</p>}
-      </section>
-
-      {plan && plan.assignments.length > 0 && (
-        <details className="panel">
-          <summary>{T.details(plan.assignments.length)}</summary>
-          <div className="scroll">
-            <table>
-              <thead><tr><th>{T.person}</th><th>{T.task}</th><th>{T.tenderCol}</th><th>{T.why2}</th><th className="num">{T.hours}</th></tr></thead>
-              <tbody>
-                {[...plan.assignments].sort((a, b) => a.staff_id.localeCompare(b.staff_id)).map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.staff_id}</td><td>{a.name} ({T.kind[a.kind]})</td>
-                    <td>{a.tender_ids.filter((t) => plan.selected.includes(t)).join(", ")}</td>
-                    <td className="muted">{T.reason(TEXT.skill[a.skill] ?? a.skill, canDo(a.skill, a.staff_id))}</td>
-                    <td className="num"><Num>{hours(a.minutes)}</Num></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      </details>
+      {plans && <details className="panel"><summary>{T.plans}</summary><div className="pad">
+          <div className="plans" role="group" aria-label={T.plans}>
+            <Plan title={T.separate} plan={plans.separate} on={!w.sharing} onUse={() => w.setSharing(false)} />
+            <Plan title={T.shared} plan={plans.shared} on={w.sharing} onUse={() => w.setSharing(true)} />
           </div>
-        </details>
-      )}
+          <p className="muted">{T.allSeparate(tenders.length, hours(tasks.baseline_minutes))} {unplanned.length > 0 && T.unplanned(unplanned)}</p>
+      </div></details>}
     </div>
   );
 }

@@ -39,7 +39,7 @@ export default function Report({ id, kind }: { id: string; kind?: string }) {
     <>
       <div className="no-print stack">
         <PageHead title={T.title} sub={T.sub}>
-          <a className="button" href={`#/analysis/${id}`}><Icon name="back" />{TEXT.nav.analysis}</a>
+          <a className="button" href={`#/decide/${id}`}><Icon name="back" />{T.back}</a>
           <a className="button" href={api.exportUrl(id)} title={T.excelNote}><Icon name="download" />{T.excel}</a>
           <button className="primary" onClick={() => print()}>{T.print}</button>
         </PageHead>
@@ -53,9 +53,9 @@ export default function Report({ id, kind }: { id: string; kind?: string }) {
         <h1>{T.kinds[show]}: {o.tender.name}</h1>
         <p className="muted">{T.made(clock(new Date().toISOString()))}</p>
         <dl className="facts">
-          <div><dt>{TEXT.opportunities.name}</dt><dd>{[id, o.tender.code].filter(Boolean).join(", ")}</dd></div>
+          <div><dt>{TEXT.mine.name}</dt><dd>{[id, o.tender.code].filter(Boolean).join(", ")}</dd></div>
           <div><dt>{TEXT.deadline}</dt><dd>{dmy(o.tender.deadline)}</dd></div>
-          <div><dt>{TEXT.opportunities.filter.rec}</dt><dd>{TEXT.recommendation[o.recommendation]}</dd></div>
+          <div><dt>{TEXT.decide.recommend}</dt><dd>{TEXT.recommendation[o.recommendation]}</dd></div>
           <div><dt>{TEXT.analysis.decision}</dt><dd>{TEXT.package[o.pack.status]}{o.pack.approver && ` ${TEXT.analysis.approvedBy(o.pack.approver)}`}</dd></div>
         </dl>
         {open > 0 && <p className="notice"><Icon name="warn" />{T.unconfirmed(open)}</p>}

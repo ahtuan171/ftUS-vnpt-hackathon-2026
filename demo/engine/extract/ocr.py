@@ -75,8 +75,15 @@ def recognize(image: Image.Image) -> str:
     return plain_text(result.markdown["markdown_texts"])
 
 
+class UnreadScan(str):
+    """Trang scan chưa đọc được vì máy chưa cài PaddleOCR."""
+
+
 def fill_scanned_pages(pdf: bytes, texts: list[str]) -> list[str]:
-    """Thay văn bản của các trang scan bằng `OcrText`, giữ nguyên các trang còn lại."""
+    """Thay văn bản của các trang scan bằng `OcrText`, giữ nguyên các trang còn lại.
+
+    Chưa cài PaddleOCR thì trang scan thành `UnreadScan`, để nơi gọi báo rõ trang nào bị bỏ qua.
+    """
     pages = list(texts)
     with _lock, pdfium.PdfDocument(BytesIO(pdf)) as document:
         for i, text in enumerate(texts):
@@ -85,8 +92,9 @@ def fill_scanned_pages(pdf: bytes, texts: list[str]) -> list[str]:
                 continue
             try:
                 recognized = recognize(image)
-            except OcrNotReady as e:
-                raise OcrNotReady(f"trang {i + 1} là bản scan, {e}") from e
+            except OcrNotReady:
+                pages[i] = UnreadScan(text)
+                continue
             if recognized.strip():
                 pages[i] = OcrText(recognized)
     return pages
