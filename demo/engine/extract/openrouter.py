@@ -14,7 +14,8 @@ log = logging.getLogger(__name__)
 URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODEL = "anthropic/claude-opus-5.6"
 CHUNK_CHARS = 40_000
-MAX_OUTPUT_TOKENS = 64_000
+# OpenRouter giữ trước tiền theo mức này cho mỗi lần gọi đang chạy; đặt cao thì gọi song song bị lỗi 402.
+MAX_OUTPUT_TOKENS = 16_000
 PARALLEL_CALLS = 4
 RETRY_DELAYS = (2, 8)  # giây
 RETRY_CODES = {408, 429, 500, 502, 503, 504, 529}
@@ -34,6 +35,7 @@ ATTRIBUTES = {
     "energy_label": "chứng nhận tiết kiệm năng lượng",
 }
 OTHER = "other"
+WRONG_SHAPE = "AI trả kết quả không đúng mẫu, hãy thử lại"
 MANDATORY = {"yes": True, "no": False, "unclear": None}
 
 PROMPT = """Bạn trích xuất yêu cầu đối với nhà thầu từ hồ sơ mời thầu (HSMT) của Việt Nam.
@@ -85,7 +87,7 @@ SCHEMA = {
 }
 
 
-class _TooLong(Exception):
+class AnswerTooLong(ProviderNotReady):
     """Kết quả bị cắt vì vượt giới hạn token đầu ra."""
 
 
@@ -131,24 +133,33 @@ class OpenRouterProvider:
     def _extract_chunk(self, chunk: list[tuple[int, str]]) -> list[dict]:
         try:
             return self._call(chunk)
-        except _TooLong:
+        except AnswerTooLong:
             if len(chunk) == 1:
                 raise ProviderNotReady(f"Trang {chunk[0][0]} có quá nhiều yêu cầu, AI không trả hết được") from None
             middle = len(chunk) // 2
             return self._extract_chunk(chunk[:middle]) + self._extract_chunk(chunk[middle:])
 
     def _call(self, chunk: list[tuple[int, str]]) -> list[dict]:
+        text = "\n".join(f'<page number="{n}">\n{text}\n</page>' for n, text in chunk)
+        answer = self.complete_json(PROMPT, text, "requirements", SCHEMA, f"trang {chunk[0][0]}-{chunk[-1][0]}")
+        try:
+            drafts = answer["requirements"]
+            # Không phải nơi nào cũng ép đúng mẫu, nên kiểm tra lại các trường dùng ngay ở đây.
+            if all(_ITEM.keys() <= d.keys() and isinstance(d["text"], str) and d["mandatory"] in MANDATORY for d in drafts):
+                return drafts
+        except (KeyError, TypeError, AttributeError):
+            pass
+        raise ProviderNotReady(WRONG_SHAPE)
+
+    def complete_json(
+        self, system: str, user: str, name: str, schema: dict, label: str, max_tokens: int = MAX_OUTPUT_TOKENS
+    ) -> dict:
+        """Gọi model một lần, trả JSON theo `schema`. `label` chỉ để ghi log."""
         body = {
             "model": self.model,
-            "max_tokens": MAX_OUTPUT_TOKENS,
-            "messages": [
-                {"role": "system", "content": PROMPT},
-                {"role": "user", "content": "\n".join(f'<page number="{n}">\n{text}\n</page>' for n, text in chunk)},
-            ],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "requirements", "strict": True, "schema": SCHEMA},
-            },
+            "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "response_format": {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}},
             # Chỉ dùng nơi hỗ trợ JSON theo mẫu và không giữ dữ liệu để huấn luyện.
             "provider": {"require_parameters": True, "data_collection": "deny"},
         }
@@ -157,20 +168,18 @@ class OpenRouterProvider:
         choice = data["choices"][0]
         usage = data.get("usage") or {}
         log.info(
-            "%s, trang %s-%s: %.1f giây, %s token vào, %s token ra, %s USD", data.get("model", self.model), chunk[0][0],
-            chunk[-1][0], time.monotonic() - started, usage.get("prompt_tokens"), usage.get("completion_tokens"),
-            usage.get("cost"),
+            "%s, %s: %.1f giây, %s token vào, %s token ra, %s USD", data.get("model", self.model), label,
+            time.monotonic() - started, usage.get("prompt_tokens"), usage.get("completion_tokens"), usage.get("cost"),
         )
         if choice.get("finish_reason") == "length":
-            raise _TooLong
+            raise AnswerTooLong("AI trả lời quá dài nên bị cắt")
         try:
-            drafts = json.loads(choice["message"]["content"])["requirements"]
-            # Không phải nơi nào cũng ép đúng mẫu, nên kiểm tra lại các trường dùng ngay ở đây.
-            if all(_ITEM.keys() <= d.keys() and isinstance(d["text"], str) and d["mandatory"] in MANDATORY for d in drafts):
-                return drafts
-        except (KeyError, TypeError, ValueError, AttributeError):
-            pass
-        raise ProviderNotReady("AI trả kết quả không đúng mẫu, hãy thử lại")
+            answer = json.loads(choice["message"]["content"])
+        except (KeyError, TypeError, ValueError):
+            answer = None
+        if not isinstance(answer, dict):
+            raise ProviderNotReady(WRONG_SHAPE)
+        return answer
 
     def _post(self, body: dict) -> dict:
         for delay in (*RETRY_DELAYS, None):
