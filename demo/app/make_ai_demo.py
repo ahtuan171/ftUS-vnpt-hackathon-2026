@@ -48,7 +48,7 @@ REUSE = {"groups": [
 EMAILS = {
     "REQUEST_DOCUMENT": {"subject": "Đề nghị cấp giấy ủy quyền bán hàng Demo Book 14 (giả lập)", "body": """Kính gửi Hãng giả lập Demo Computer,
 
-Công ty giả lập An Phát Demo đang chuẩn bị dự thầu gói “Mua sắm thiết bị CNTT cho cơ sở đào tạo” và dự kiến chào sản phẩm Demo Book 14 (giả lập) của Quý hãng.
+Công ty giả lập ftUS Demo đang chuẩn bị dự thầu gói “Mua sắm thiết bị CNTT cho cơ sở đào tạo” và dự kiến chào sản phẩm Demo Book 14 (giả lập) của Quý hãng.
 
 HSMT yêu cầu nhà thầu có giấy ủy quyền bán hàng của nhà sản xuất. Kính đề nghị Quý hãng:
 - Xem xét cấp giấy ủy quyền bán hàng cho sản phẩm trên, ghi rõ tên gói thầu.
@@ -61,7 +61,7 @@ Trân trọng cảm ơn,
 [Chức vụ]"""},
     "RENEW": {"subject": "Đề nghị gia hạn chứng chỉ ISO 27001", "body": """Kính gửi Đơn vị cấp chứng chỉ,
 
-Chứng chỉ ISO 27001 của Công ty giả lập An Phát Demo đã hết hạn ngày 30/11/2026. Chúng tôi cần gia hạn để dự thầu gói “Trang bị máy trạm di động và phần mềm bảo mật”, trong đó HSMT yêu cầu chứng chỉ còn hiệu lực đến thời điểm đóng thầu là ngày 15/01/2027.
+Chứng chỉ ISO 27001 của Công ty giả lập ftUS Demo đã hết hạn ngày 30/11/2026. Chúng tôi cần gia hạn để dự thầu gói “Trang bị máy trạm di động và phần mềm bảo mật”, trong đó HSMT yêu cầu chứng chỉ còn hiệu lực đến thời điểm đóng thầu là ngày 15/01/2027.
 
 Kính đề nghị Quý đơn vị cho biết:
 - Hồ sơ và các bước cần thực hiện.

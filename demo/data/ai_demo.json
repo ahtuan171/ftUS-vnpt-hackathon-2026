@@ -2,9 +2,6 @@
  "003472bb09e907516a90d1b3": {
   "text": "- RAM 32 GB, cần 16 GB [cau-hinh-laptop.pdf, bản 1]\n- SSD 512 GB, cần 512 GB [cau-hinh-laptop.pdf, bản 1]"
  },
- "041a2856f5fbbf567133e516": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm thiết bị CNTT cho cơ sở đào tạo”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
- },
  "08c989d8b61a83ed3417b543": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1]."
  },
@@ -14,8 +11,8 @@
  "0d466748eeca9bb4477fc9fe": {
   "text": "Nhà thầu cam kết bảo hành 36 tháng, đáp ứng thời gian tối thiểu 24 tháng mà HSMT yêu cầu [cam-ket-bao-hanh.pdf, bản 1]."
  },
- "120f96a9d26dca54b0653593": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Trang bị máy trạm di động và phần mềm bảo mật”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
+ "1171dd202051e81766b9dba1": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm máy tính xách tay cho khối văn phòng”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "13038790192b304eb7719156": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- ISO 27001 còn hiệu lực [iso27001-moi_gia-lap.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 30 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 10 tỷ [hop-dong-2024.pdf, bản 1]"
@@ -59,6 +56,9 @@
  "2813a869bc1044552b95025b": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 15 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 5 tỷ [hop-dong-2024.pdf, bản 1]"
  },
+ "2a54e5599c5fe630f6b1ef74": {
+  "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
+ },
  "2fee3d3fbffd3f0cc4763111": {
   "text": "Không có yêu cầu nào chưa đạt. Gói T1 đã sẵn sàng về điều kiện."
  },
@@ -83,27 +83,32 @@
  "412200ec99ef67e964aa961b": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- ISO 27001 còn hiệu lực [iso27001-moi_gia-lap.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 30 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 10 tỷ [hop-dong-2024.pdf, bản 1]"
  },
- "41756623fbe29f210f117156": {
-  "subject": "Đề nghị cấp giấy ủy quyền bán hàng Demo Book 14 (giả lập)",
-  "body": "Kính gửi Hãng giả lập Demo Computer,\n\nCông ty giả lập An Phát Demo đang chuẩn bị dự thầu gói “Mua sắm thiết bị CNTT cho cơ sở đào tạo” và dự kiến chào sản phẩm Demo Book 14 (giả lập) của Quý hãng.\n\nHSMT yêu cầu nhà thầu có giấy ủy quyền bán hàng của nhà sản xuất. Kính đề nghị Quý hãng:\n- Xem xét cấp giấy ủy quyền bán hàng cho sản phẩm trên, ghi rõ tên gói thầu.\n- Cho biết hồ sơ chúng tôi cần gửi và thời gian xử lý dự kiến.\n\nHạn nộp thầu là 15/01/2027. Để kịp kiểm tra hồ sơ, chúng tôi mong nhận được giấy trước ngày 12/01/2027. Nếu không kịp thời hạn này, xin Quý hãng báo sớm để chúng tôi chủ động phương án khác.\n\nTrân trọng cảm ơn,\n[Người ký]\n[Chức vụ]"
- },
  "429455a718fdd1b293ef56a2": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 30 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 10 tỷ [hop-dong-2024.pdf, bản 1]"
  },
  "43151c7d0f91c226b9167899": {
   "text": "Việc của gói T2 nên chia theo chuyên môn:\n- NV2 soạn, ghép hồ sơ; NV1 rà soát cuối.\n- NV2 cùng NV3 làm hồ sơ pháp lý, ISO 9001 và hợp đồng tương tự.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
  },
- "4385a1e2606bca7e23c104e2": {
-  "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
+ "43426883e1495a9a8fb73a6b": {
+  "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
  },
  "447fa724ed6c30da81e15608": {
   "text": "Gói T2 mua máy trạm di động và phần mềm bảo mật, hạn nộp 15/01/2027. HSMT có 10 yêu cầu, 9 bắt buộc.\n- Pháp lý: đăng ký doanh nghiệp (trang 9), ISO 9001 (trang 13), ISO 27001 (trang 14).\n- Tài chính và kinh nghiệm: báo cáo tài chính 3 năm, doanh thu từ 30 tỷ VND (trang 16), hợp đồng tương tự từ 10 tỷ VND (trang 18).\n- Kỹ thuật: RAM từ 32 GB, SSD từ 512 GB (trang 24), bảo hành từ 36 tháng (trang 29).\nĐiểm cần để ý là ISO 27001 phải còn hiệu lực đến lúc đóng thầu."
+ },
+ "4930266d9d7375e3c96b096a": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm thiết bị CNTT cho cơ sở đào tạo”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "496913c08acd3bff9068b766": {
   "text": "- Bảo hành 36 tháng, cần 36 tháng [cam-ket-bao-hanh.pdf, bản 1]"
  },
  "499184934e38de3932226550": {
   "text": "Cần cân nhắc. Công ty đạt 8/10 yêu cầu, trong đó 8/9 điều kiện bắt buộc.\nChỉ còn một điểm chặn: ISO 27001 hết hạn ngày 30/11/2026. Đội vẫn đủ giờ làm gói này cùng các gói khác, nên có thể theo tiếp nếu gia hạn kịp.\nĐây là gợi ý, không phải xác suất trúng thầu."
+ },
+ "4a2fbc72b575f6623b33ccb7": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm máy tính xách tay cho khối văn phòng”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
+ },
+ "4a67f66eedc2ddc43fcf056f": {
+  "text": "Trang bị máy trạm di động và phần mềm bảo mật\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
  },
  "4a95f68e514473c677e17a8b": {
   "text": "Còn 2 yêu cầu chưa đạt:\n- Chưa có giấy ủy quyền bán hàng của nhà sản xuất. Mục này bắt buộc nên phải xử lý trước.\n- SSD của máy đang chào là 512 GB, HSMT ưu tiên 1024 GB. Mục này không bắt buộc."
@@ -116,9 +121,6 @@
  },
  "5753f9d5ad7a643d81b9cb08": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1].\nNhà thầu có giấy ủy quyền bán hàng của nhà sản xuất cho sản phẩm dự kiến chào [giay-uy-quyen_gia-lap.pdf, bản 1]."
- },
- "592ac6322cd4f472e439d547": {
-  "text": "Trang bị máy trạm di động và phần mềm bảo mật\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
  },
  "596b02422a930c305e85bd33": {
   "text": "Còn 1 yêu cầu chưa đạt: chứng nhận tiết kiệm năng lượng chưa có minh chứng. Đây là điểm ưu tiên, không chặn hồ sơ."
@@ -155,17 +157,14 @@
  "69b9c41f4df4bc61afd9901c": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 30 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 10 tỷ VND [hop-dong-2024.pdf, bản 1]."
  },
- "6a1004d26ec164b993efbbcf": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm máy tính xách tay cho khối văn phòng”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
- },
  "6ad78dc3cb41900407858ec5": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nNhà thầu duy trì chứng chỉ an toàn thông tin ISO 27001, còn hiệu lực đến thời điểm đóng thầu [iso27001-moi_gia-lap.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 30 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 10 tỷ VND [hop-dong-2024.pdf, bản 1]."
  },
- "6b2a9b19d3c0adcec66df931": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm thiết bị CNTT cho cơ sở đào tạo”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
- },
  "6ce59b40137f79b651ba2ed6": {
   "text": "- RAM 32 GB, cần 16 GB [cau-hinh-laptop.pdf, bản 1]\n- SSD 512 GB, cần 512 GB [cau-hinh-laptop.pdf, bản 1]"
+ },
+ "6db62ce44972e51d256542d8": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Trang bị máy trạm di động và phần mềm bảo mật”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "6eb8255ee1197e8ab1cb9f04": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 15 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 5 tỷ [hop-dong-2024.pdf, bản 1]\n- Có giấy ủy quyền của nhà sản xuất [giay-uy-quyen_gia-lap.pdf, bản 1]"
@@ -173,14 +172,8 @@
  "70d4f63370eadabf5b0a35d0": {
   "text": "- RAM 32 GB, cần 32 GB [cau-hinh-laptop.pdf, bản 1]\n- SSD 512 GB, cần 512 GB [cau-hinh-laptop.pdf, bản 1]"
  },
- "721996177e34fb513e45052c": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Trang bị máy trạm di động và phần mềm bảo mật”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
- },
  "73c048703490c86ac0c3527c": {
   "text": "- RAM 32 GB, cần 16 GB [cau-hinh-laptop.pdf, bản 1]"
- },
- "74449df9de8ff20eead24f4c": {
-  "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
  },
  "75efaed1dbbfacb9c4f16a8f": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 20 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 6 tỷ VND [hop-dong-2024.pdf, bản 1]."
@@ -202,6 +195,9 @@
  },
  "89ead8a3142ac4d96f8909de": {
   "text": "- Bảo hành 36 tháng, cần 36 tháng [cam-ket-bao-hanh.pdf, bản 1]"
+ },
+ "8ab94fc7d6ff999992d7b33a": {
+  "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
  },
  "8b37414a46ae39c2e4ffa40c": {
   "text": "Gói T1 đang dùng các tài liệu sau:\n- Pháp lý: Giấy đăng ký doanh nghiệp, ISO 9001.\n- Tài chính: Báo cáo tài chính 2023–2025, dùng cho cả yêu cầu về doanh thu.\n- Kinh nghiệm: Hợp đồng cung cấp laptop 2024.\n- Kỹ thuật: Cấu hình laptop dự kiến chào và Cam kết bảo hành."
@@ -233,17 +229,14 @@
  "921180df31703a02880f78bf": {
   "text": "Sản phẩm dự kiến chào có RAM 32 GB, đáp ứng mức tối thiểu 16 GB của HSMT [cau-hinh-laptop.pdf, bản 1].\nỔ cứng SSD có dung lượng 512 GB, đáp ứng mức tối thiểu 512 GB [cau-hinh-laptop.pdf, bản 1]."
  },
+ "926a3bbd9f2f37e349368cb9": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm máy tính xách tay cho khối văn phòng”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
+ },
  "940fd897e4198357ab1f75a6": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 15 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 5 tỷ [hop-dong-2024.pdf, bản 1]\n- Có giấy ủy quyền của nhà sản xuất [giay-uy-quyen_gia-lap.pdf, bản 1]"
  },
  "947ebf71d7c1e4f9bcba9146": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1]."
- },
- "94a1167027403830a5e80579": {
-  "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
- },
- "96f822245dc1db0cb221d9e7": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm thiết bị CNTT cho cơ sở đào tạo”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "990910c30b51dbd52f986d7f": {
   "text": "Nhà thầu cam kết bảo hành 36 tháng, đáp ứng thời gian tối thiểu 36 tháng mà HSMT yêu cầu [cam-ket-bao-hanh.pdf, bản 1]."
@@ -271,12 +264,6 @@
  "a162738617b0667c955ead53": {
   "text": "Việc của gói T1 nên chia theo chuyên môn:\n- NV3 soạn, ghép hồ sơ và lo hợp đồng tương tự.\n- NV1 cùng NV3 làm hồ sơ pháp lý và ISO 9001, rồi rà soát cuối.\n- NV4 làm phương án kỹ thuật, khảo sát cấu hình và cam kết bảo hành.\n- NV5 làm báo cáo tài chính 3 năm và bảng giá.\nRà soát cuối nên để NV1 giữ vì cần nhìn toàn bộ hồ sơ. Đây là đề xuất của bộ tối ưu, bạn quyết định cuối cùng."
  },
- "a1d71fd03527aff6d96a49d5": {
-  "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
- },
- "a1e756e57f44fee879c84d75": {
-  "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
- },
  "a3e69f8a0d6baefa2edb7d4a": {
   "text": "R03 đạt vì công ty có Báo cáo tài chính 2023–2025, đúng 3 năm gần nhất mà HSMT yêu cầu. Đây là điều kiện bắt buộc."
  },
@@ -292,6 +279,10 @@
  "a77bad4fadca9cac4f638c49": {
   "text": "Đối chiếu yêu cầu không còn rủi ro nào ở gói T1. Việc còn lại là giữ minh chứng đúng phiên bản và kiểm tra kỹ báo giá trước khi nộp."
  },
+ "a8eaab700e68df7d01873e96": {
+  "subject": "Đề nghị gia hạn chứng chỉ ISO 27001",
+  "body": "Kính gửi Đơn vị cấp chứng chỉ,\n\nChứng chỉ ISO 27001 của Công ty giả lập ftUS Demo đã hết hạn ngày 30/11/2026. Chúng tôi cần gia hạn để dự thầu gói “Trang bị máy trạm di động và phần mềm bảo mật”, trong đó HSMT yêu cầu chứng chỉ còn hiệu lực đến thời điểm đóng thầu là ngày 15/01/2027.\n\nKính đề nghị Quý đơn vị cho biết:\n- Hồ sơ và các bước cần thực hiện.\n- Lịch đánh giá sớm nhất có thể sắp xếp.\n- Chi phí và thời gian cấp chứng chỉ mới.\n\nChúng tôi cần nhận chứng chỉ trước ngày 12/01/2027. Nếu chưa thể cấp kịp, xin Quý đơn vị thông báo sớm.\n\nTrân trọng cảm ơn,\n[Người ký]\n[Chức vụ]"
+ },
  "aa0061b84fc98cba01a7f8f6": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 20 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 6 tỷ VND [hop-dong-2024.pdf, bản 1]."
  },
@@ -301,14 +292,8 @@
  "ae89b3aa111c38963a0d504d": {
   "text": "Gói T1 không còn vấn đề nào về điều kiện. Bạn có thể duyệt tham gia và chuẩn bị hồ sơ, hạn nộp là 15/01/2027."
  },
- "af9b51a4c235f152a3a6166d": {
-  "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
- },
  "b16a688ad52fe28de7cb23e9": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1].\nNhà thầu có giấy ủy quyền bán hàng của nhà sản xuất cho sản phẩm dự kiến chào [giay-uy-quyen_gia-lap.pdf, bản 1]."
- },
- "b4202fa1601ea46cb1003255": {
-  "text": "Trang bị máy trạm di động và phần mềm bảo mật\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
  },
  "b4c1e274388c7c95b643ec6e": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1].\nNhà thầu có giấy ủy quyền bán hàng của nhà sản xuất cho sản phẩm dự kiến chào [giay-uy-quyen_gia-lap.pdf, bản 1]."
@@ -328,6 +313,9 @@
  "b95c7bd84f1ed8d0ec9e82e3": {
   "text": "Nhà thầu cam kết bảo hành 36 tháng, đáp ứng thời gian tối thiểu 24 tháng mà HSMT yêu cầu [cam-ket-bao-hanh.pdf, bản 1]."
  },
+ "b98a9e3fcd1d56ddf1baf6e9": {
+  "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
+ },
  "b98c7ad30f3ad2f6a0534c12": {
   "text": "Sản phẩm dự kiến chào có RAM 32 GB, đáp ứng mức tối thiểu 16 GB của HSMT [cau-hinh-laptop.pdf, bản 1].\nỔ cứng SSD có dung lượng 512 GB, đáp ứng mức tối thiểu 512 GB [cau-hinh-laptop.pdf, bản 1]."
  },
@@ -339,9 +327,6 @@
  },
  "bd912bf98c0d6774a5b886c2": {
   "text": "- Bảo hành 36 tháng, cần 36 tháng [cam-ket-bao-hanh.pdf, bản 1]"
- },
- "bf7a827165ebf28622f8e36f": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm máy tính xách tay cho khối văn phòng”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "c0b29c23ef5aadd41232f0fc": {
   "text": "Mọi yêu cầu đã được xác nhận. Nếu có thời gian soát lại, nên ưu tiên ba mục có con số:\n- Doanh thu tối thiểu 30 tỷ VND, trang 16.\n- Hợp đồng tương tự tối thiểu 10 tỷ VND, trang 18.\n- RAM tối thiểu 32 GB, trang 24.\nCác con số trên lấy theo câu gốc trong HSMT."
@@ -456,6 +441,9 @@
  "d4b246319434a7c5b1f7e562": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 15 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 5 tỷ [hop-dong-2024.pdf, bản 1]"
  },
+ "d5ed0a091258a69688aac714": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Trang bị máy trạm di động và phần mềm bảo mật”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
+ },
  "d7a36419add85bb951b6012b": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1]."
  },
@@ -465,11 +453,20 @@
  "daf83761b96fcde18d256fa9": {
   "text": "Gói T3 mua thiết bị CNTT cho cơ sở đào tạo, hạn nộp 15/01/2027. HSMT có 9 yêu cầu, 8 bắt buộc.\n- Pháp lý: đăng ký doanh nghiệp (trang 7), giấy ủy quyền của nhà sản xuất (trang 9), ISO 9001 (trang 11).\n- Tài chính và kinh nghiệm: báo cáo tài chính 3 năm, doanh thu từ 15 tỷ VND (trang 13), hợp đồng tương tự từ 5 tỷ VND (trang 15).\n- Kỹ thuật: RAM từ 16 GB (trang 20), bảo hành từ 24 tháng (trang 25).\nĐiểm cần để ý là giấy ủy quyền, vì phải xin từ hãng."
  },
+ "db3ef703993e65197514bb26": {
+  "text": "Trang bị máy trạm di động và phần mềm bảo mật\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
+ },
+ "debfa1185f502cb4c9401f51": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm thiết bị CNTT cho cơ sở đào tạo”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
+ },
+ "e13c8c831244fe7c71c50432": {
+  "text": "Trang bị máy trạm di động và phần mềm bảo mật\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
+ },
  "e39e0cf6ccc05a30af10bdcf": {
   "text": "- Bảo hành 36 tháng, cần 24 tháng [cam-ket-bao-hanh.pdf, bản 1]"
  },
- "e512a12dafdadfc0db814483": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Trang bị máy trạm di động và phần mềm bảo mật”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
+ "e5c6ac9ad91872875d08e563": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm thiết bị CNTT cho cơ sở đào tạo”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "e68465b9045021e6ed6fa04c": {
   "text": "Còn 1 yêu cầu chưa đạt: SSD 512 GB, thấp hơn mức 1024 GB. Đây là mục không bắt buộc nên không chặn hồ sơ."
@@ -480,14 +477,17 @@
  "e877ea90363b8e8617e00d07": {
   "text": "Nội dung giả lập: Nhà thầu đề xuất triển khai theo ba giai đoạn. Trước hết, nhà thầu giao thử 10 máy để hai bên thống nhất cấu hình. Sau khi cấu hình được chốt, số máy còn lại được giao theo hai đợt. Tại nơi sử dụng, nhà thầu cài đặt máy và hướng dẫn người dùng."
  },
- "ea8c4ec220ca637d367699c1": {
-  "text": "Trang bị máy trạm di động và phần mềm bảo mật\nCông ty giả lập An Phát Demo\nChào: Demo Book 14 (giả lập)"
+ "ead252a480693af7dda20bf2": {
+  "text": "Công ty giả lập ftUS Demo trân trọng gửi hồ sơ tham dự gói thầu “Trang bị máy trạm di động và phần mềm bảo mật”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
  },
  "ee3223dbe9a15575d98157c3": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- ISO 27001 còn hiệu lực [iso27001-moi_gia-lap.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 30 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 10 tỷ [hop-dong-2024.pdf, bản 1]"
  },
  "f0aa7dc8a86b7c1e2a9fe8e0": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 30 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 10 tỷ VND [hop-dong-2024.pdf, bản 1]."
+ },
+ "f100236a9b0cbe10ab8cc8dd": {
+  "text": "Mua sắm thiết bị CNTT cho cơ sở đào tạo\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
  },
  "f397bb6abc7597eb2e3f1814": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 1].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 15 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 5 tỷ VND [hop-dong-2024.pdf, bản 1]."
@@ -497,6 +497,13 @@
  },
  "f85f2a20047e426d1a8b5448": {
   "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1].\nHệ thống quản lý chất lượng của nhà thầu được chứng nhận theo ISO 9001, còn hiệu lực đến thời điểm đóng thầu [iso9001.pdf, bản 2].\nVề năng lực tài chính, nhà thầu nộp kèm báo cáo tài chính giai đoạn 2023–2025 [bctc-2023-2025.pdf, bản 1].\nDoanh thu bình quân trong giai đoạn này đạt 45 tỷ VND mỗi năm, cao hơn mức tối thiểu 20 tỷ VND mà HSMT yêu cầu [bctc-2023-2025.pdf, bản 1].\nVề kinh nghiệm, nhà thầu đã hoàn thành hợp đồng cung cấp laptop năm 2024 trị giá 12 tỷ VND, cao hơn mức tối thiểu 6 tỷ VND [hop-dong-2024.pdf, bản 1]."
+ },
+ "f912d979e1ce7fadcd078251": {
+  "text": "Mua sắm máy tính xách tay cho khối văn phòng\nCông ty giả lập ftUS Demo\nChào: Demo Book 14 (giả lập)"
+ },
+ "f97ecad2089fab6c17282bbd": {
+  "subject": "Đề nghị cấp giấy ủy quyền bán hàng Demo Book 14 (giả lập)",
+  "body": "Kính gửi Hãng giả lập Demo Computer,\n\nCông ty giả lập ftUS Demo đang chuẩn bị dự thầu gói “Mua sắm thiết bị CNTT cho cơ sở đào tạo” và dự kiến chào sản phẩm Demo Book 14 (giả lập) của Quý hãng.\n\nHSMT yêu cầu nhà thầu có giấy ủy quyền bán hàng của nhà sản xuất. Kính đề nghị Quý hãng:\n- Xem xét cấp giấy ủy quyền bán hàng cho sản phẩm trên, ghi rõ tên gói thầu.\n- Cho biết hồ sơ chúng tôi cần gửi và thời gian xử lý dự kiến.\n\nHạn nộp thầu là 15/01/2027. Để kịp kiểm tra hồ sơ, chúng tôi mong nhận được giấy trước ngày 12/01/2027. Nếu không kịp thời hạn này, xin Quý hãng báo sớm để chúng tôi chủ động phương án khác.\n\nTrân trọng cảm ơn,\n[Người ký]\n[Chức vụ]"
  },
  "f9fc81c847da7dec80220c97": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 20 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 6 tỷ [hop-dong-2024.pdf, bản 1]"
@@ -519,14 +526,7 @@
  "fdc3c29490e9a891522610a2": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 1]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 20 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 6 tỷ [hop-dong-2024.pdf, bản 1]"
  },
- "fe36a264acab69d3a445fdab": {
-  "text": "Công ty giả lập An Phát Demo trân trọng gửi hồ sơ tham dự gói thầu “Mua sắm máy tính xách tay cho khối văn phòng”. Sản phẩm dự kiến chào là Demo Book 14 (giả lập)."
- },
  "fe4afc47ab72d95f62c084be": {
   "text": "- Đăng ký doanh nghiệp còn hiệu lực [dkkd.pdf, bản 1]\n- ISO 9001 còn hiệu lực [iso9001.pdf, bản 2]\n- Báo cáo tài chính 2023–2025 [bctc-2023-2025.pdf, bản 1]\n- Doanh thu bình quân 45 tỷ VND, cần 20 tỷ [bctc-2023-2025.pdf, bản 1]\n- Hợp đồng laptop 2024 trị giá 12 tỷ VND, cần 6 tỷ [hop-dong-2024.pdf, bản 1]"
- },
- "ff3064829c1e3d8ac7beae42": {
-  "subject": "Đề nghị gia hạn chứng chỉ ISO 27001",
-  "body": "Kính gửi Đơn vị cấp chứng chỉ,\n\nChứng chỉ ISO 27001 của Công ty giả lập An Phát Demo đã hết hạn ngày 30/11/2026. Chúng tôi cần gia hạn để dự thầu gói “Trang bị máy trạm di động và phần mềm bảo mật”, trong đó HSMT yêu cầu chứng chỉ còn hiệu lực đến thời điểm đóng thầu là ngày 15/01/2027.\n\nKính đề nghị Quý đơn vị cho biết:\n- Hồ sơ và các bước cần thực hiện.\n- Lịch đánh giá sớm nhất có thể sắp xếp.\n- Chi phí và thời gian cấp chứng chỉ mới.\n\nChúng tôi cần nhận chứng chỉ trước ngày 12/01/2027. Nếu chưa thể cấp kịp, xin Quý đơn vị thông báo sớm.\n\nTrân trọng cảm ơn,\n[Người ký]\n[Chức vụ]"
  }
 }

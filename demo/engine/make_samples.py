@@ -25,7 +25,7 @@ from engine.extract.pipeline import read_pages
 DATA = Path(__file__).resolve().parents[1] / "data"
 OUT = DATA / "samples"
 NOTICE = "Tài liệu giả lập cho bản demo BidScale AI, không có giá trị pháp lý."
-COMPANY = "Công ty giả lập An Phát Demo"
+COMPANY = "Công ty giả lập ftUS Demo"
 WIDTH, HEIGHT = A4[0] - 120, A4[1] - 130
 
 BODY = ParagraphStyle("body", fontName="Serif", fontSize=13, leading=20, alignment=TA_JUSTIFY, spaceAfter=8)
