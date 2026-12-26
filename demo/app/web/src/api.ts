@@ -51,7 +51,7 @@ export interface ReuseGroup {
   id: string; name: string; tender_ids: string[]; requirement_ids: string[]; reasons: string[]; differences: string[];
   counted: boolean; separate_minutes?: number; shared_minutes?: number; // chỉ có khi việc nằm trong định mức giờ
 }
-export interface Reuse { by: "ai" | "rules"; note: string; groups: ReuseGroup[]; applied: string[] | null }
+export interface Reuse { by: "ai" | "rules"; note: string; groups: ReuseGroup[]; applied: string[] | null; tender_ids: string[] }
 export interface Activity { kind: string; tender_id: string | null; text: string; at: string }
 export interface Answer {
   lines: string[]; sources: { kind: "requirement" | "evidence"; id: string; label: string }[]; followups: string[]; understood: boolean;

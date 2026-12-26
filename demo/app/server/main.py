@@ -59,10 +59,11 @@ def get_assessment(tender_id: str):
 @app.get("/api/tasks")
 def get_tasks():
     ids = [t["id"] for t in state.tenders]
+    tasks = state.tasks
     return {
-        "tasks": state.tasks,
-        "baseline_minutes": solver.total_minutes(state.tasks, ids, sharing=False),
-        "shared_minutes": solver.total_minutes(state.tasks, ids, sharing=True),
+        "tasks": tasks,
+        "baseline_minutes": solver.total_minutes(tasks, ids, sharing=False),
+        "shared_minutes": solver.total_minutes(tasks, ids, sharing=True),
     }
 
 

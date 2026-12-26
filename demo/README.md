@@ -104,7 +104,7 @@ AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`)
 - **B:** đo độ chính xác trích xuất trên HSMT thật.
 - **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
-- Chưa hỗ trợ: DOCX, lưu dữ liệu lâu dài, đăng nhập và phân quyền, tự lập giờ công cho gói mới.
+- Chưa hỗ trợ: DOCX, lưu dữ liệu lâu dài, đăng nhập và phân quyền, giờ công riêng cho từng gói mới (đang dùng chung định mức giả định của gói mẫu).
 
 Máy chưa chạy `make setup-ocr` thì trang scan bị bỏ qua, và bước "Đọc chữ trong PDF" nêu rõ là trang nào. File chỉ toàn trang scan thì bị từ chối.
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from engine import rules
+from engine import reuse, rules
 
 DEMO_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = DEMO_DIR / "data"
@@ -21,8 +21,8 @@ class State:
         self.tenders = load("tenders")
         self.requirements = load("requirements")
         self.matches = load("matches")
-        self.tasks = load("tasks")
-        self.base_tasks = load("tasks")  # định mức gốc, để tính lại khi đổi việc dùng chung
+        self.norm = load("tasks")  # định mức giờ của các gói mẫu, gói mới dùng theo
+        self.shared_by = {t["id"]: t["tender_ids"] for t in self.norm if t["shared"]}  # việc nào các gói nào làm chung
         self.reuse = None  # đề xuất việc trùng gần nhất
         self.company = load("company")
         self.package = {}  # tender_id -> {"status": READY | APPROVED, "approver": str | None}
@@ -72,10 +72,30 @@ class State:
             raise HTTPException(404, f"Không có yêu cầu {requirement_id}")
         return found
 
+    def why_unplanned(self, tender_id: str) -> str | None:
+        """Lý do chưa đưa gói vào bộ tối ưu. Gói mẫu luôn được xét."""
+        if any(tender_id in t["tender_ids"] for t in self.norm):
+            return None
+        rows = self.assess(tender_id)
+        if not rows["rows"]:
+            return "Gói này chưa có yêu cầu nào"
+        if any(r["requirement"]["needs_review"] for r in rows["rows"]):
+            return "Cần bạn xác nhận hết yêu cầu trước, rồi mới xếp giờ cho gói này"
+        return "Công ty không đạt điều kiện bắt buộc nên không xếp giờ cho gói này" if rows["recommendation"] == "No-bid" else None
+
     def planned_tenders(self) -> list[dict]:
-        """Gói mới chưa có danh sách việc thì chưa đưa vào bộ tối ưu, vì sẽ thành gói tốn 0 giờ."""
-        known = {t for task in self.tasks for t in task["tender_ids"]}
-        return [t for t in self.tenders if t["id"] in known]
+        return [t for t in self.tenders if self.why_unplanned(t["id"]) is None]
+
+    @property
+    def base_tasks(self) -> list[dict]:
+        """Việc của mọi gói đang xét, trước khi chia việc nào làm chung."""
+        sample = {x for t in self.norm for x in t["tender_ids"]}
+        return reuse.with_tenders(self.norm, [t["id"] for t in self.planned_tenders() if t["id"] not in sample])
+
+    @property
+    def tasks(self) -> list[dict]:
+        """Gói mới tự làm riêng mọi việc cho tới khi người dùng duyệt việc làm chung."""
+        return reuse.split(self.base_tasks, self.shared_by)
 
     def usable_evidence(self, tender_id: str) -> list[dict]:
         allowed = self.scope.get(tender_id)

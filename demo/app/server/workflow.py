@@ -306,8 +306,8 @@ def _stage_risk(run, files):
 
 def _stage_resource(run, files):
     planned = state.planned_tenders()
-    if run["tender_id"] not in {t["id"] for t in planned}:
-        return "attention", "solver", "Gói này chưa có danh sách việc và giờ công, nên chưa kiểm tra được nguồn lực"
+    if reason := state.why_unplanned(run["tender_id"]):
+        return "attention", "solver", reason
     plan = solver.optimize(planned, state.tasks, state.company["staff"], {}, True)
     if run["tender_id"] in plan["selected"]:
         return "done", "solver", f"Đội đủ giờ. Có thể làm cùng lúc {len(plan['selected'])}/{len(planned)} gói"
@@ -389,7 +389,7 @@ def post_apply_reuse(body: ApplyReuse):
         allowed = {g["id"] for g in state.reuse["groups"] if g["counted"]}
         if not set(body.approved) <= allowed:
             raise HTTPException(422, "Có việc không nằm trong đề xuất")
-        state.tasks = reuse.apply(state.base_tasks, state.reuse["groups"], set(body.approved))
+        state.shared_by = {g["id"]: g["tender_ids"] for g in state.reuse["groups"] if g["id"] in body.approved}
         state.reuse["applied"] = sorted(set(body.approved))
         state.log("reuse", None, f"Bạn duyệt {len(set(body.approved))} việc làm chung")
     return state.reuse

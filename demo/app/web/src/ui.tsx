@@ -104,7 +104,7 @@ export function reasonsOf(o: Opportunity): { tone: Tone; text: string }[] {
   }));
   if (out.length === 0) out.push({ tone: "ok", text: TEXT.why.allMandatory(o.mandatory.total) });
   if (o.shortage) out.push({ tone: "bad", text: TEXT.why.shortage(o.shortage, hours) });
-  else if (!o.planned) out.push({ tone: "wait", text: TEXT.why.unplanned });
+  else if (!o.planned) out.push({ tone: "wait", text: o.recommendation === "skip" ? TEXT.why.skipped : TEXT.why.unplanned });
   else if (o.feasible) out.push({ tone: "ok", text: TEXT.why.enough });
   if (o.optionalOpen) out.push({ tone: "warn", text: TEXT.why.optional(o.optionalOpen) });
   return out;

@@ -76,18 +76,27 @@ def find(tenders: list[dict], requirements: list[dict], tasks: list[dict]) -> di
         groups, by, note = _check(reply.data.get("groups"), requirements, catalog), "ai", reply.label
     except llm.AIUnavailable as e:
         groups, by, note = _check(_by_rules(requirements), requirements, catalog), "rules", f"AI chưa dùng được: {e}"
-    return {"by": by, "note": note, "groups": groups, "applied": None}
+    return {"by": by, "note": note, "groups": groups, "applied": None, "tender_ids": ids}
 
 
-def apply(base_tasks: list[dict], groups: list[dict], approved: set[str]) -> list[dict]:
-    """Việc được duyệt thì làm một lần; việc còn lại tách riêng cho từng gói."""
-    shared_by = {g["id"]: g["tender_ids"] for g in groups if g["counted"] and g["id"] in approved}
+def with_tenders(norm: list[dict], tender_ids: list[str]) -> list[dict]:
+    """Thêm gói mới vào định mức. Gói nào cũng dùng một định mức giả định như gói mẫu, AI không ước tính giờ."""
+    own = [t for t in norm if not t["shared"]]
+    pattern = [t for t in own if t["tender_ids"] == own[0]["tender_ids"]]
+    return ([t | {"tender_ids": t["tender_ids"] + tender_ids} if t["shared"] else t for t in norm]
+            + [t | {"id": f"{x}-{t['id'].split('-', 1)[1]}", "tender_ids": [x]} for x in tender_ids for t in pattern])
+
+
+def split(base_tasks: list[dict], shared_by: dict[str, list[str]]) -> list[dict]:
+    """shared_by: mã việc -> các gói làm chung việc đó. Gói không có tên thì tự làm riêng."""
     tasks = []
     for t in base_tasks:
         if not t["shared"]:
             tasks.append(t)
             continue
-        together = shared_by.get(t["id"], [])
+        together = [x for x in t["tender_ids"] if x in shared_by.get(t["id"], [])]
+        if len(together) < 2:
+            together = []
         if together:
             tasks.append(t | {"tender_ids": together})
         tasks += [t | {"id": f"{t['id']}-{x}-own", "tender_ids": [x], "review_minutes": 0, "shared": False}

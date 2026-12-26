@@ -62,7 +62,7 @@ def test_uploaded_tender_is_read_then_waits_for_human(api):
     run = analyse(api, tender["id"], [file["id"]])
     assert run["status"] == "attention"
     assert stage(run, "extract")["by"] == "rules" and "AI chưa dùng được" in stage(run, "extract")["detail"]
-    assert stage(run, "resource")["status"] == "attention"  # gói mới chưa có giờ công
+    assert stage(run, "resource")["status"] == "attention"  # còn yêu cầu chờ xác nhận
     rows = api.get("/api/assessment", params={"tender_id": tender["id"]}).json()["rows"]
     assert len(rows) == 10 and all(r["status"] == "UNVERIFIED" for r in rows)
     assert api.post(f"/api/tenders/{tender['id']}/approve", json={"approver": "A"}).status_code == 409
@@ -70,7 +70,7 @@ def test_uploaded_tender_is_read_then_waits_for_human(api):
     assert api.post(f"/api/tenders/{tender['id']}/confirm-extracted").json() == {"confirmed": 10}
     counts = api.get("/api/assessment", params={"tender_id": tender["id"]}).json()["counts"]
     assert counts["MET"] == 7  # ISO 9001 và 27001 hết hạn trước 2099, thiếu nhãn năng lượng
-    # Gói mới không được làm sai kết quả tối ưu của ba gói có giờ công.
+    # Giờ mặc định chỉ đủ ba gói, nên thêm gói mới không đổi kết quả.
     assert api.post("/api/optimize", json={}).json()["selected"] == ["T1", "T2", "T3"]
 
 

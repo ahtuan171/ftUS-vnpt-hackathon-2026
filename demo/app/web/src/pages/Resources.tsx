@@ -115,7 +115,7 @@ function Matrix({ plan }: { plan: Portfolio }) {
   );
 }
 
-const reuseKey = (r: Reuse | null) => (r ? r.by + r.groups.map((g) => g.id + g.requirement_ids.join()).join() + r.applied?.join() : "");
+const reuseKey = (r: Reuse | null) => (r ? r.by + r.tender_ids.join() + r.groups.map((g) => g.id + g.requirement_ids.join()).join() + r.applied?.join() : "");
 
 /** AI đề xuất việc làm chung; người dùng chọn việc nào được tính. */
 function ReusePanel() {
@@ -183,6 +183,8 @@ export default function Resources({ o }: { o: Opportunity }) {
     .filter((r) => r.attribute === "ram" && r.value !== null)
     .sort((a, b) => a.tender_id.localeCompare(b.tender_id))
     .map((r) => `${r.tender_id} cần ${r.value} ${r.unit}`).join(", ");
+  // Gói mới chưa làm chung việc nào, và lần tìm việc trùng gần nhất chưa xét tới nó.
+  const alone = o.planned && !shared.some((t) => t.tender_ids.includes(o.tender.id)) && !w.reuse?.tender_ids.includes(o.tender.id);
   const saved = plan && w.sharing ? plan.baseline_minutes - plan.optimized_minutes : 0;
   const source = w.reuse?.applied ? T.reuse.applied(w.reuse.applied.length) : T.preset;
   const edited = staff.some((s) => cap[s.id] !== s.hours);
@@ -191,13 +193,14 @@ export default function Resources({ o }: { o: Opportunity }) {
   return (
     <div className={`stack ${w.computing && plans ? "dimmed" : ""}`} aria-busy={w.computing}>
       <StepHead step="resources" />
-      {!o.planned && <StepDone o={o} step="resources" tone="warn" text={T.unplannedHere(o.tender.id)} />}
+      {!o.planned && <StepDone o={o} step="resources" tone="warn" text={T.unplannedHere(o.tender.id, o.recommendation === "skip")} />}
       {o.feasible === true && <StepDone o={o} step="resources" text={T.fitsHere(o.tender.id)} />}
       {plan && (
         <section className="panel pad stack tight" aria-live="polite">
           <h2 className="answer">{T.headline(plan.selected.length, tenders.length)}</h2>
           {plan.selected.length > 0 && <p className="lead">{w.sharing ? T.saving(hours(saved), hours(plan.baseline_minutes), hours(plan.optimized_minutes)) : T.notShared(hours(plan.optimized_minutes))}</p>}
           {o.shortage && <p className="tone bad wrap"><Icon name="bad" />{o.tender.id}: {TEXT.why.shortage(o.shortage, hours)} {T.shortHint}</p>}
+          {alone && w.sharing && <p className="notice info"><Icon name="spark" />{T.alone(o.tender.id)}</p>}
           <p className="muted small">{w.sharing ? `${source}. ` : ""}{T.assumed}. {unplanned.length > 0 && T.unplanned(unplanned)}</p>
         </section>
       )}
@@ -258,7 +261,7 @@ export default function Resources({ o }: { o: Opportunity }) {
           </details>}
         </details>
       )}
-      <details className="panel"><summary>{T.sharedTitle}</summary>
+      <details className="panel" open={alone || !!w.reuse}><summary>{T.sharedTitle}</summary>
         <div className="inset"><ReusePanel key={reuseKey(w.reuse)} /></div>
         <div className="scroll">
           <table>

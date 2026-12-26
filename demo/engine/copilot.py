@@ -98,7 +98,7 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
     if re.search(r"nhân sự|\bai\b(?! copilot)|người nào|phù hợp để làm|phân công|nguồn lực|đủ giờ", q):
         plan = context["plan"]
         if not context["has_tasks"]:
-            return _reply(["Gói này chưa có danh sách việc và giờ công, nên chưa thể đề xuất người."])
+            return _reply(["Gói này chưa được xếp giờ: cần xác nhận hết yêu cầu trước, và công ty phải đủ khả năng đạt điều kiện bắt buộc."])
         if tender["id"] not in plan["selected"]:
             reason = next((e["reason"] for e in plan["excluded"] if e["tender_id"] == tender["id"]), "")
             return _reply([f"Đội chưa đủ giờ cho gói này. {reason}."], followups=["Gói này có nên tham gia không?"])

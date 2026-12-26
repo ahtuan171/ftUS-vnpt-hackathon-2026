@@ -109,7 +109,7 @@ def test_reuse_without_ai_uses_rules_and_keeps_numbers(api):
     assert found["by"] == "rules" and "chưa có khóa" in found["note"]
     api.post("/api/reuse/apply", json={"approved": [g["id"] for g in found["groups"]]})
     assert api.get("/api/tasks").json()["shared_minutes"] == 3990
-    assert reuse.apply([], [], set()) == [] and not llm.status()["connected"]
+    assert reuse.split([], {}) == [] and not llm.status()["connected"]
 
 
 def test_openrouter_settings(monkeypatch):

@@ -72,7 +72,8 @@ export const TEXT = {
     allMandatory: (n: number) => `Đạt đủ ${n} điều kiện bắt buộc.`,
     optional: (n: number) => `${n} yêu cầu không bắt buộc chưa đạt hoặc thiếu minh chứng.`,
     enough: "Đội đủ giờ làm cùng các gói khác.",
-    unplanned: "Gói này chưa có danh sách việc và giờ công.",
+    unplanned: "Chưa xếp giờ công vì còn yêu cầu chờ xác nhận.",
+    skipped: "Không xếp giờ công vì gói không phù hợp.",
     shortage: (e: Portfolio["excluded"][number], hours: (m: number) => string) =>
       e.skill === null || e.need_minutes === null || e.have_minutes === null ? e.reason
         : `Thiếu ${hours(e.need_minutes - e.have_minutes)} giờ ${(TEXT.skill[e.skill] ?? e.skill).toLowerCase()} (cần ${hours(e.need_minutes)}, có ${hours(e.have_minutes)}).`,
@@ -232,14 +233,16 @@ export const TEXT = {
     preset: "Việc làm chung lấy từ danh sách soạn sẵn",
     adjust: "Chỉnh giờ của đội và xem vì sao",
     fitsHere: (id: string) => `Đội đủ giờ làm gói ${id} cùng các gói khác.`,
-    unplannedHere: (id: string) => `Gói ${id} chưa có danh sách việc và giờ công nên chưa tính được. Bước này không chặn bạn đi tiếp.`,
+    unplannedHere: (id: string, skip: boolean) => skip ? `Gói ${id} không đạt điều kiện bắt buộc nên không được xếp giờ. Bước này không chặn bạn đi tiếp.`
+      : `Xác nhận hết yêu cầu của gói ${id} ở bước 3 thì mới xếp giờ được. Bước này không chặn bạn đi tiếp.`,
+    alone: (id: string) => `Gói ${id} đang tính như tự làm riêng mọi việc. Bấm “Tìm việc trùng” bên dưới để xét làm chung với các gói khác.`,
     shortHint: "Thử tăng giờ hoặc dùng chung việc trùng bên dưới.",
     kpi: { have: "Giờ khả dụng", used: "Đã phân bổ", free: "Còn trống", staff: "Nhân sự", fits: "Gói kịp làm" },
     people: "người",
     headline: (n: number, total: number) =>
       n === total ? `Đội kịp làm cả ${total} gói cùng lúc` : n === 0 ? "Đội chưa kịp làm gói nào" : `Đội kịp làm ${n} trên ${total} gói`,
     notShared: (h: string) => `${h} giờ công, mỗi gói tự làm mọi việc.`,
-    assumed: "Giờ công là số giả định",
+    assumed: "Giờ công là số giả định, gói nào cũng dùng chung một định mức",
     
     plans: "So sánh hai cách làm",
     separate: "Làm riêng từng gói", shared: "Dùng chung việc trùng",
@@ -285,7 +288,7 @@ export const TEXT = {
     ramNote: (items: string) => `Khảo sát laptop làm một lần, nhưng ngưỡng RAM vẫn kiểm tra riêng: ${items}.`,
     why2: "Vì sao chọn",
     reason: (skill: string, others: string[]) => `Đúng kỹ năng ${skill.toLowerCase()}. ${others.length ? `Người thay được: ${others.join(", ")}` : "Không có người thay"}`,
-    unplanned: (ids: string[]) => `Chưa tính ${ids.join(", ")} vì chưa có danh sách việc và giờ công.`,
+    unplanned: (ids: string[]) => `Chưa tính ${ids.join(", ")} vì chưa xác nhận hết yêu cầu hoặc gói không phù hợp.`,
     details: (n: number) => `Danh sách phân công chi tiết (${n} việc)`,
     person: "Người", tenderCol: "Gói", hours: "Giờ",
     kind: { shared: "làm một lần", review: "kiểm tra riêng", own: "việc riêng" },
