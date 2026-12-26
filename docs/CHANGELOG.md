@@ -1,5 +1,14 @@
 # Thay đổi tài liệu
 
+## 26/12/2026
+
+Thêm trợ lý AI theo gói (`FR-64`, mức Should) cho Round 2. Chỉ đổi tài liệu, chưa có code.
+
+- **SRS 0.4:** thêm FR-64, tổng 64 FR.
+- **EER 0.6:** thêm 5 bảng `notice_fact`, `chat_thread`, `chat_message`, `advice`, `message_source` (mục 5.3, 5.4, 6.7), từ 72 lên 77 bảng; bảng P1 chuyển sang mục 6.8; mục 6.9 ghi đúng 9 file migration đã có.
+- **SDD 0.6:** thêm RPC `GenerateAdvice` (8 RPC), nhóm API trợ lý và mục 5.4.
+- **Plan Round 2:** thêm task 26–29, sửa task 4 và 22, hoãn màn hình so sánh kịch bản.
+
 ## 25/12/2026
 
 - **SRS 0.3:** thống nhất Node.js + Python; tách thời gian giải của solver; ngưỡng AI ghi là mục tiêu; FR-26, 38, 39, 51, 52, 59, 60, 61 chuyển từ Must sang Should.

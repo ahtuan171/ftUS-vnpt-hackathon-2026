@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS)
 ## Hệ thống hỗ trợ và tối ưu hoạt động đấu thầu – BidScale AI
 
-> **Phiên bản:** 0.3 — Cấu trúc theo chuẩn IEEE 830-1998  
+> **Phiên bản:** 0.4 — Cấu trúc theo chuẩn IEEE 830-1998  
 > **Tagline:** Scale opportunities, not headcount.
 
 ---
@@ -56,7 +56,7 @@ Tài liệu Đặc tả Yêu cầu Phần mềm (SRS) này mô tả đầy đủ
 ### 1.5. Overview (Tổng quan tài liệu)
 Phần còn lại của tài liệu được tổ chức theo cấu trúc chuẩn IEEE 830:
 * **Mục 2 (Overall Description):** Bối cảnh sản phẩm, nhóm chức năng cấp cao, đặc điểm người dùng, ràng buộc chung, giả định/phụ thuộc và phân kỳ phát triển.
-* **Mục 3 (Specific Requirements):** Đặc tả giao diện bên ngoài, 63 yêu cầu chức năng (`FR-01` – `FR-63`), yêu cầu hiệu năng, yêu cầu dữ liệu logic, ràng buộc thiết kế và thuộc tính chất lượng hệ thống (`NFR-01` – `NFR-45` kèm ngưỡng đo định lượng).
+* **Mục 3 (Specific Requirements):** Đặc tả giao diện bên ngoài, 64 yêu cầu chức năng (`FR-01` – `FR-64`), yêu cầu hiệu năng, yêu cầu dữ liệu logic, ràng buộc thiết kế và thuộc tính chất lượng hệ thống (`NFR-01` – `NFR-45` kèm ngưỡng đo định lượng).
 
 ---
 
@@ -160,7 +160,7 @@ Các yêu cầu chức năng được gắn nhãn ưu tiên theo mô hình MoSCo
 
 ### 3.2. Functional Requirements (Yêu cầu chức năng)
 
-Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** được tổ chức theo 8 nhóm domain. Trong cột `Hành vi hệ thống`, chủ ngữ *"Hệ thống phải"* được hiểu ngầm ở đầu mỗi dòng.
+Bộ yêu cầu gồm **64 Functional Requirements (`FR-01` – `FR-64`)** được tổ chức theo 8 nhóm domain. Trong cột `Hành vi hệ thống`, chủ ngữ *"Hệ thống phải"* được hiểu ngầm ở đầu mỗi dòng.
 
 #### 3.2.1. Tài khoản, phân quyền & dữ liệu doanh nghiệp (`FR-01` – `FR-08`)
 
@@ -245,7 +245,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-52 | Knowledge Invalidation | Phát hiện tri thức hết hạn, bị thay thế hoặc thu hồi; ngừng tái sử dụng tự động và cảnh báo hồ sơ phụ thuộc. | S |
 | FR-53 | Business Analytics | Tổng hợp bidding funnel, nguồn lực, giờ công, giờ tiết kiệm, tỷ lệ tái sử dụng, kết quả và chi phí dự thầu. | M |
 
-#### 3.2.7. Vận hành hệ thống, cộng tác & tích hợp (`FR-54` – `FR-61`)
+#### 3.2.7. Vận hành hệ thống, cộng tác & tích hợp (`FR-54` – `FR-61`, `FR-64`)
 
 | ID | Tên FR | Hành vi hệ thống | P |
 |---|---|---|:---:|
@@ -257,6 +257,7 @@ Bộ yêu cầu gồm **63 Functional Requirements (`FR-01` – `FR-63`)** đư�
 | FR-59 | Data Lifecycle Management | Quản lý vòng đời dữ liệu; hỗ trợ lưu trữ (archive) và xóa theo chính sách. | S |
 | FR-60 | AI & Integration Configuration | Cấu hình kết nối tới các dịch vụ AI và nguồn dữ liệu ngoài đã được cấp quyền. | S |
 | FR-61 | Integration Monitoring | Theo dõi trạng thái tích hợp, lỗi, quota và chi phí sử dụng API. | S |
+| FR-64 | Tender AI Advisor | Trả lời câu hỏi về gói thầu có nhớ hội thoại và tự đưa lời khuyên theo từng bước, dựa trên thông tin đã trích xuất từ HSMT và kết quả của Rule Engine; mỗi lời khuyên kèm nguồn; người dùng nhận làm hoặc bỏ qua; không tự thay đổi kết luận đáp ứng hay phê duyệt. | S |
 
 #### 3.2.8. Tính năng mở rộng giai đoạn sau (`FR-62` – `FR-63`)
 
