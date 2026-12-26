@@ -74,6 +74,7 @@ export default function Discover() {
   const [high, medium, low] = [of("high"), of("medium"), of("low")];
   const countries = [...new Set(data.items.flatMap((n) => n.country ?? []))].sort((a, b) => a.localeCompare(b, "vi"));
   const last = data.last_sync;
+  const searching = query.trim() !== ""; // đang tìm thì hiện cả tin ngoài ngành hàng, để không tưởng là không có
 
   const card = (n: Notice) => {
     // Nhóm "Cần cân nhắc" nêu điểm vướng trước, vì đó là điều người dùng phải nghĩ.
@@ -110,31 +111,27 @@ export default function Discover() {
       </PageHead>
       <ErrorNote message={failure || error} />
       {last && !last.ok && <p className="notice"><Icon name="warn" />{T.failed(clock(last.at), last.error ?? "")}</p>}
-      <details className="panel">
-        <summary>{T.setup}</summary>
-        <div className="filters three">
+      <section className="panel" aria-label={T.setup}>
+        <div className="filters three with-action">
           <label>{T.search}<input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} /></label>
           <label>{T.source}<select value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="">{T.all}</option>{Object.entries(T.sources).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>
           <label>{T.country}<select value={country} onChange={(e) => setCountry(e.target.value)}>
             <option value="">{T.all}</option>{countries.map((c) => <option key={c}>{c}</option>)}</select></label>
-        </div>
-        <div className="pad stack tight">
           <button onClick={() => setEditing(true)}><Icon name="target" />{T.profile}</button>
-          <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a><a className="inline-link" href={api.sampleUrl("goi-thau_gia-lap.csv")} download="goi-thau_gia-lap.csv">{T.sample}</a></p>
-          <p className="muted small">{T.note}</p>
         </div>
-      </details>
+      </section>
 
       <section className="panel"><h2 className="panel-title">{T.level.high} ({high.length})</h2>
         {high.length ? <ul className="notice-list">{high.map(card)}</ul> : <p className="pad muted">{!data.last_success && syncing ? T.firstSync : T.emptyHigh}</p>}</section>
       {medium.length > 0 && <section className="panel"><h2 className="panel-title">{T.level.medium} ({medium.length})</h2><ul className="notice-list">{medium.map(card)}</ul></section>}
-      {low.length > 0 && <p><button className="link small" aria-expanded={others} onClick={() => setOthers(!others)}>{others ? T.hideLow : T.showLow(low.length)}</button></p>}
-      {others && low.length > 0 && (
+      {low.length > 0 && !searching && <p><button className="link small" aria-expanded={others} onClick={() => setOthers(!others)}>{others ? T.hideLow : T.showLow(low.length)}</button></p>}
+      {(others || searching) && low.length > 0 && (
         <section className="panel"><h2 className="panel-title">{T.level.low} ({low.length})</h2><ul className="notice-list">{low.slice(0, limit).map(card)}</ul>
           {low.length > limit && <div className="more"><button onClick={() => setLimit(limit + PAGE)}>{T.more(Math.min(PAGE, low.length - limit))}</button></div>}</section>
       )}
       <p className="muted small">{T.noteShort}</p>
+      <p className="muted small">{data.last_success ? T.updated(clock(data.last_success)) : T.never} {T.importNote} <a className="inline-link" href={api.templateUrl}>{T.template}</a><a className="inline-link" href={api.sampleUrl("goi-thau_gia-lap.csv")} download="goi-thau_gia-lap.csv">{T.sample}</a> {T.note}</p>
       {editing && <ProfileDialog profile={data.profile} onSaved={() => { notify(T.saved); reload(); }} onClose={() => setEditing(false)} />}
     </>
   );

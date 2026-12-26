@@ -179,6 +179,7 @@ tbody th { font-weight: 500; }
 /* Bộ lọc */
 .filters { display: grid; grid-template-columns: minmax(200px, 1.6fr) repeat(5, minmax(120px, 1fr)); gap: 12px; padding: 16px 20px; }
 .filters.three { grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); }
+.filters.three.with-action { grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) auto; align-items: end; }
 .filters label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .filters input, .filters select { font-size: 15px; color: var(--ink); }
 
@@ -402,7 +403,7 @@ details.sub { border-top: 1px solid var(--line); }
   .kpi { padding: 12px 14px; }
   .segments { display: flex; overflow-x: auto; }
   .segments button, .segments a { flex: none; min-height: 40px; }
-  .filters:not(.three), .filters.three, .plans { grid-template-columns: minmax(0, 1fr); }
+  .filters:not(.three), .filters.three, .filters.three.with-action, .plans { grid-template-columns: minmax(0, 1fr); }
   .reqs { grid-row: auto; max-height: 360px; overflow-y: auto; }
   .todo li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .todo .actions { grid-column: 1; }

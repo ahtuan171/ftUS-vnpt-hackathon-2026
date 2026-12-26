@@ -280,7 +280,7 @@ export const TEXT = {
   discover: {
     title: "Tìm gói",
     sub: "Hệ thống lấy tin và gợi ý. Bấm Theo dõi gói bạn muốn làm.",
-    manual: "Tự thêm gói", setup: "Tìm kiếm, nguồn tin và tiêu chí gợi ý", noBuyer: "Chưa rõ bên mời thầu",
+    manual: "Tự thêm gói", setup: "Tìm kiếm và lọc tin", noBuyer: "Chưa rõ bên mời thầu",
     showLow: (n: number) => `Xem ${n} tin ngoài ngành hàng`, hideLow: "Ẩn tin ngoài ngành hàng",
     noteShort: "Lọc sơ bộ theo tên gói, chưa đọc HSMT nên chưa biết công ty có đạt hay không.",
     sync: "Cập nhật ngay", syncing: "Đang cập nhật…",
