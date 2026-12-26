@@ -14,6 +14,16 @@ make start   # quay video: http://localhost:8000
 make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 ```
 
+## Trích xuất bằng AI
+
+Chép `.env.example` thành `.env`, điền `OPENROUTER_API_KEY`, rồi chạy lại `make dev`. Văn bản HSMT được gửi tới OpenRouter, nên chỉ dùng HSMT công khai.
+
+Chạy trước một HSMT để soát tay (in thời gian, token và chi phí, không ghi vào `data/`):
+
+```bash
+uv run --env-file .env python -m engine.extract.pipeline HSMT_T1.pdf --tender T1 > T1.json
+```
+
 ## Ai giữ phần nào
 
 | Thư mục | Người | Nội dung |
@@ -28,7 +38,7 @@ make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
 
 ## Còn phải làm
 
-- **B:** viết provider trích xuất trong `engine/extract/provider.py`. Hiện nút "Tải HSMT" báo chưa có quyền API.
+- **B:** chạy provider OpenRouter trên HSMT thật và soát tay kết quả. VNPT thêm vào `engine/extract/provider.py` khi có quyền API.
 - **B:** thay 3 HSMT giả lập trong `data/` bằng HSMT thật và đặt `is_synthetic: false`. Không sửa câu gốc của HSMT thật.
 - **A:** kiểm tra ở 1920×1080, phóng 125% trước khi quay.
 

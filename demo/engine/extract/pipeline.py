@@ -1,11 +1,12 @@
 """PDF -> văn bản từng trang (trang scan qua OCR) -> provider -> kiểm tra trích dẫn -> requirements.json.
 
 Chạy trước cho 1 HSMT (in ra màn hình để soát tay, không ghi đè demo/data):
-    uv run python -m engine.extract.pipeline HSMT_T1.pdf --tender T1
+    uv run --env-file .env python -m engine.extract.pipeline HSMT_T1.pdf --tender T1
 """
 
 import argparse
 import json
+import logging
 from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
@@ -66,6 +67,8 @@ def extract(pages: list[str], tender_id: str, document: str, provider: Provider)
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")  # ra stderr: thời gian, token, chi phí
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser()
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--tender", required=True)

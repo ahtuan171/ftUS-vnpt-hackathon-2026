@@ -1,3 +1,7 @@
+# Cấu hình AI nằm trong .env (không commit), mẫu ở .env.example
+-include .env
+export AI_PROVIDER OPENROUTER_API_KEY OPENROUTER_MODEL
+
 .PHONY: setup setup-ocr dev start test
 
 setup:
