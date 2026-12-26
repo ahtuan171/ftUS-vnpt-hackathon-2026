@@ -5,7 +5,7 @@ from typing import Protocol
 
 
 class ProviderNotReady(RuntimeError):
-    """Chưa cấu hình được dịch vụ AI. App báo lỗi rõ ràng, không trả dữ liệu giả."""
+    """Không dùng được dịch vụ AI: chưa cấu hình hoặc gọi lỗi. App báo lỗi rõ ràng, không trả dữ liệu giả."""
 
 
 class Provider(Protocol):
@@ -20,13 +20,19 @@ class Provider(Protocol):
 
 class VNPTProvider:
     def extract_requirements(self, pages: list[str]) -> list[dict]:
-        # TODO(B): gọi SmartReader/SmartBot khi có quyền API. Quá 19:30 ngày 25/12 thì
-        # viết provider LLM khác và thêm vào get_provider().
+        # TODO(B): gọi SmartReader/SmartBot khi có quyền API.
         raise ProviderNotReady("Chưa tích hợp VNPT API, đang chờ quyền truy cập")
 
 
 def get_provider() -> Provider:
-    name = os.environ.get("AI_PROVIDER", "vnpt")
+    name = os.environ.get("AI_PROVIDER") or "vnpt"
     if name == "vnpt":
         return VNPTProvider()
+    if name == "openrouter":
+        from .openrouter import DEFAULT_MODEL, OpenRouterProvider
+
+        api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        if not api_key:
+            raise ProviderNotReady("Chưa đặt OPENROUTER_API_KEY")
+        return OpenRouterProvider(api_key, os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL)
     raise ProviderNotReady(f"AI_PROVIDER không hỗ trợ: {name}")

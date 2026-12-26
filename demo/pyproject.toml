@@ -8,6 +8,7 @@ dependencies = [
   "uvicorn",
   "ortools",
   "openpyxl",
+  "httpx",
   "pypdf",
   "pypdfium2>=5",
   "pillow",
@@ -15,7 +16,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "httpx"]
+dev = ["pytest"]
 # Chỉ cần khi HSMT có trang scan; nặng vì kèm PyTorch. Cài bằng `make setup-ocr`.
 ocr = ["paddleocr>=3.8", "paddlex[ocr]", "torch", "torchvision", "transformers", "accelerate"]
 
