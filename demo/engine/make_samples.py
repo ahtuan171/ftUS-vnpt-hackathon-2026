@@ -540,6 +540,9 @@ def company_docs() -> dict[str, list[list]]:
         "cong-ty/cau-hinh-laptop.pdf": [[Paragraph("Bảng cấu hình máy tính xách tay dự kiến chào", BIG), Paragraph(COMPANY, MID),
             table(["Hạng mục", "Thông số"], [["Model", "Demo Book 14 (sản phẩm giả lập)"], ["Bộ nhớ RAM", "32 GB DDR5"], ["Ổ cứng SSD", "512 GB NVMe"], ["Bộ xử lý", "10 nhân, xung nhịp cơ bản 2,1 GHz"], ["Màn hình", "14 inch, Full HD, chống chói"], ["Kết nối", "Wi-Fi 6E, Bluetooth 5.3, 02 USB-C, 02 USB-A, HDMI"], ["Bảo mật", "TPM 2.0, cảm biến vân tay"], ["Trọng lượng", "1,38 kg"]], [.35, .65]),
             p("Tài liệu này dùng để đối chiếu cả hai điều kiện về bộ nhớ và ổ lưu trữ."), sign]],
+        "cong-ty/cau-hinh-laptop-plus.pdf": [[Paragraph("Bảng cấu hình máy tính xách tay phương án 2", BIG), Paragraph(COMPANY, MID),
+            table(["Hạng mục", "Thông số"], [["Model", "Demo Book 14 Plus (sản phẩm giả lập)"], ["Bộ nhớ RAM", "32 GB DDR5"], ["Ổ cứng SSD", "1024 GB NVMe"], ["Bảo hành", "24 tháng"], ["Bộ xử lý", "12 nhân, xung nhịp cơ bản 2,2 GHz"], ["Màn hình", "14 inch, Full HD, chống chói"], ["Trọng lượng", "1,42 kg"]], [.35, .65]),
+            p("Khả năng cung ứng, số lượng và giá chưa được xác nhận trong tài liệu này."), sign]],
         "cong-ty/cam-ket-bao-hanh.pdf": [[Paragraph("Cam kết bảo hành", BIG), p(f"{COMPANY} cam kết bảo hành 36 tháng cho máy tính xách tay, tính từ ngày ký biên bản nghiệm thu."),
             table(["Nội dung", "Cam kết"], [["Tiếp nhận sự cố", "Từ 08 giờ đến 17 giờ các ngày làm việc"], ["Phản hồi", "Trong 04 giờ làm việc"], ["Khắc phục tại chỗ", "Trong 02 ngày làm việc"], ["Máy dự phòng", "Cho mượn khi thời gian sửa quá 02 ngày"], ["Linh kiện", "Hàng mới, chính hãng"]], [.35, .65]), sign]],
         "cong-ty/iso9001.pdf": iso("ISO 9001:2015", "DEMO-QMS-0091", "Cung cấp, lắp đặt và bảo trì thiết bị công nghệ thông tin", "01/04/2025", "31/03/2028"),
@@ -557,7 +560,8 @@ def company_docs() -> dict[str, list[list]]:
 
 def check_company(files: dict[str, bytes]):
     """Bộ đọc tài liệu phải ra đúng những gì company.json ghi."""
-    want = {f"cong-ty/{e['source']}": e for e in reversed(json.loads((DATA / "company.json").read_text(encoding="utf-8"))["evidence"])}
+    evidence = [e for name in ("company", "catalog") for e in json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))["evidence"]]
+    want = {f"cong-ty/{e['source']}": e for e in reversed(evidence)}
     want |= {"giay-uy-quyen_gia-lap.pdf": {"attribute": "manufacturer_authorization", "value": None, "valid_until": "2027-12-31"},
              "iso27001-moi_gia-lap.pdf": {"attribute": "iso_27001", "value": None, "valid_until": "2027-11-30"}}
     for name, e in want.items():

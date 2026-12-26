@@ -135,7 +135,7 @@ def test_wrong_document_fails_and_keeps_old_result(api):
 ])
 def test_copilot_answers_from_data(api, question, expected, source):
     r = api.post("/api/copilot", json={"tender_id": "T2", "question": question}).json()
-    assert r["understood"] and r["mode"] == "rules" and expected in " ".join(r["lines"])
+    assert r["understood"] and r["by"] == "rules" and expected in " ".join(r["lines"])
     assert source is None or source in [s["label"] for s in r["sources"]]
 
 
@@ -181,3 +181,46 @@ def test_sample_company_documents_open_and_follow_renewal(api):
 def test_sample_downloads(api):
     assert api.get("/api/samples/goi-thau_gia-lap.csv").content.startswith(b"\xef\xbb\xbf")
     assert api.get("/api/samples/khong-co.pdf").status_code == 404
+
+
+def test_added_tender_gets_worklist_then_joins_the_plan(api):
+    tid = api.post("/api/tenders", json={"name": "Gói thử", "deadline": "2099-01-15"}).json()["id"]
+    file = upload(api, "HSMT_T2_gia-lap.pdf", tender_id=tid).json()
+    analyse(api, tid, [file["id"]])
+    url = f"/api/tenders/{tid}/worklist"
+    draft = api.get(url).json()
+    assert draft["editable"] and not draft["saved"]
+    assert [t["id"] for t in draft["shared"] if t["on"]] == ["S1", "S2", "S3", "S4", "S5"] and len(draft["own"]) == 4
+    assert api.get("/api/tasks").json()["shared_minutes"] == 3990  # gợi ý chưa lưu thì chưa tính
+
+    own = [{"name": "Bảng giá", "skill": "finance", "minutes": 60}]
+    assert api.put(url, json={"shared": ["S1"], "own": own}).json()["saved"]
+    # Thêm 20 phút kiểm tra việc chung S1 và 60 phút việc riêng.
+    assert api.get("/api/tasks").json()["shared_minutes"] == 3990 + 20 + 60
+    plan = api.post("/api/optimize", json={}).json()
+    assert tid in plan["selected"] + [e["tender_id"] for e in plan["excluded"]]
+    api.put(url, json={"shared": [], "own": own})  # lưu lại thì thay, không cộng dồn
+    assert api.get("/api/tasks").json()["shared_minutes"] == 3990 + 60
+
+
+def test_worklist_change_respects_approved_reuse(api):
+    tid = api.post("/api/tenders", json={"name": "Gói thử", "deadline": "2099-01-15"}).json()["id"]
+    file = upload(api, "HSMT_T2_gia-lap.pdf", tender_id=tid).json()
+    analyse(api, tid, [file["id"]])
+    url, own = f"/api/tenders/{tid}/worklist", [{"name": "Bảng giá", "skill": "finance", "minutes": 60}]
+    api.put(url, json={"shared": ["S1"], "own": own})
+    api.post("/api/reuse/find")
+    api.post("/api/reuse/apply", json={"approved": ["S1"]})
+    s1 = lambda: next(t for t in api.get("/api/tasks").json()["tasks"] if t["id"] == "S1")
+    assert tid in s1()["tender_ids"]
+    api.put(url, json={"shared": [], "own": own})
+    assert s1()["tender_ids"] == ["T1", "T2", "T3"]
+    assert not next(t for t in api.get("/api/tasks").json()["tasks"] if t["id"].startswith("S2"))["shared"]  # lần duyệt cũ còn hiệu lực
+
+
+def test_worklist_refuses_bad_input(api):
+    tid = api.post("/api/tenders", json={"name": "Gói thử", "deadline": "2099-01-15"}).json()["id"]
+    put = lambda t, **body: api.put(f"/api/tenders/{t}/worklist", json={"shared": [], "own": []} | body).status_code
+    assert put(tid) == 422 and put(tid, shared=["S9"]) == 422
+    assert put(tid, own=[{"name": "Việc", "skill": "tech", "minutes": 0}]) == 422
+    assert put("T1", shared=["S1"]) == 409 and put("T99", shared=["S1"]) == 404

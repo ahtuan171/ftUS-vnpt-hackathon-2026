@@ -29,6 +29,7 @@ export default function Decide({ o }: { o: Opportunity }) {
         <Reasons o={o} />
         {o.rows.length > 0 && <p className="muted small">{TEXT.decide.source([...new Set(o.rows.map((r) => T.origin[r.requirement.origin]))])}</p>}
         {waiting > 0 && <p className="notice"><Icon name="warn" />{T.waiting(waiting)}</p>}
+        {status === "DRAFT" && o.pack.stale_reason && <p className="notice"><Icon name="warn" />{TEXT.decide.stale(o.pack.stale_reason)}</p>}
         <p><b>{TEXT.package[status]}</b>{approver && ` ${T.approvedBy(approver)}`}</p>
         {blocked && next && (
           <div className="notice line"><span><Icon name="warn" />{o.rows.length ? T.blocked(o.blockers.length) : TEXT.confirm.empty}</span>
@@ -36,7 +37,7 @@ export default function Decide({ o }: { o: Opportunity }) {
         )}
         <div className="toolbar">
           <button className="primary" disabled={busy || blocked || status === "APPROVED"} onClick={() => setApproving(true)}><Icon name="verified" />{T.approve}</button>
-          <button disabled={busy || blocked || status !== "DRAFT"} onClick={() => act(() => api.ready(id), T.readyDone)}>{T.ready}</button>
+          {status === "APPROVED" && <a className="button outline" href={`#/bid/${id}`}><Icon name="document" />{TEXT.bid.open}</a>}
           <a className="button" href={`#/report/${id}`}><Icon name="download" />{TEXT.decide.report}</a>
         </div>
         <p className="muted small">{TEXT.decide.note}</p>

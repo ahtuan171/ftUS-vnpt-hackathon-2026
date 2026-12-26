@@ -1,5 +1,5 @@
 /** Suy ra khuyến nghị từ kết quả của luật và bộ tối ưu. Mọi trang dùng chung file này để số liệu luôn khớp. */
-import type { Assessment, Compliance, MatchRow, Portfolio, Tender } from "./api";
+import type { Assessment, Compliance, MatchRow, Portfolio, Qualification, Tender } from "./api";
 
 export type View = "MET" | "NOT_MET" | "MISSING" | "REVIEW";
 export type Recommendation = "join" | "consider" | "skip";
@@ -33,6 +33,8 @@ export interface Opportunity {
   blockers: MatchRow[]; // điều kiện bắt buộc chưa đạt, thiếu minh chứng hoặc cần xem lại
   optionalOpen: number;
   eligibility: Eligibility;
+  qualification: Qualification;
+  remedies: Assessment["remedies"];
   feasible: boolean | null; // null: chưa tính xong hoặc gói chưa có giờ công
   planned: boolean;
   shortage: Portfolio["excluded"][number] | null;
@@ -62,6 +64,8 @@ export function toOpportunity(tender: Tender, a: Assessment, c: Compliance, plan
     optionalOpen: a.rows.filter((r) => !r.requirement.mandatory && viewOf(r) !== "MET").length,
     eligibility: blockers.some((r) => viewOf(r) === "NOT_MET") ? "blocked"
       : blockers.length > 0 || a.rows.length === 0 ? "pending" : "eligible",
+    qualification: a.qualification,
+    remedies: a.remedies,
     feasible,
     planned,
     shortage: plan?.excluded.find((e) => e.tender_id === tender.id) ?? null,

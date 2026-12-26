@@ -16,6 +16,7 @@ from pathlib import Path
 DEMO_DIR = Path(__file__).resolve().parents[1]
 ENV_FILE = DEMO_DIR / ".env"
 CACHE_DIR = DEMO_DIR / "data" / "ai_cache"
+DEMO_FILE = DEMO_DIR / "data" / "ai_demo.json"  # câu trả lời AI soạn trước cho kịch bản demo, sinh từ app/make_ai_demo.py
 DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 DEFAULT_MODEL = "gemini-flash-latest"
 TIMEOUT_SECONDS = 80  # đường hầm chia sẻ demo cắt kết nối ở khoảng 100 giây
@@ -30,9 +31,16 @@ class Reply:
     data: dict
     model: str
     saved_at: str | None  # None: vừa gọi thật
+    preset: bool = False  # soạn trước cho kịch bản demo, không phải app gọi AI
+
+    @property
+    def by(self) -> str:
+        return "preset" if self.preset else "ai"
 
     @property
     def label(self) -> str:
+        if self.preset:
+            return "Câu trả lời có sẵn cho kịch bản demo, không gọi AI lúc này"
         return f"Mô hình {self.model}" + (f", kết quả đã lưu lúc {self.saved_at}" if self.saved_at else "")
 
 
@@ -81,11 +89,15 @@ def _call(s: dict, system: str, user: str) -> dict:
     return data
 
 
+def key_of(system: str, user: str) -> str:
+    return hashlib.sha256(f"{system}\0{user}".encode()).hexdigest()[:24]
+
+
 def ask_json(system: str, user: str) -> Reply:
     s = _settings()
     if s["off"]:
         raise AIUnavailable("dịch vụ AI đang tắt")
-    path = CACHE_DIR / (hashlib.sha256(f"{system}\0{user}".encode()).hexdigest()[:24] + ".json")
+    path = CACHE_DIR / (key_of(system, user) + ".json")
     problem = "chưa có khóa API"
     if s["key"]:
         try:
@@ -100,4 +112,6 @@ def ask_json(system: str, user: str) -> Reply:
     if path.is_file():
         saved = json.loads(path.read_text(encoding="utf-8"))
         return Reply(saved["data"], saved["model"], saved["at"])
+    if DEMO_FILE.is_file() and (data := json.loads(DEMO_FILE.read_text(encoding="utf-8")).get(key_of(system, user))):
+        return Reply(data, "", None, preset=True)
     raise AIUnavailable(problem)

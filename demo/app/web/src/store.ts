@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { api, type Activity, type AiStatus, type Answer, type Company, type Portfolio, type Reuse, type Run, type Staff, type StoredFile, type TaskSummary, type Tender } from "./api";
+import { api, type Activity, type AiStatus, type Answer, type Catalog, type Company, type Portfolio, type Reuse, type Run, type Staff, type StoredFile, type TaskSummary, type Tender } from "./api";
 import { byPriority, toOpportunity, type Opportunity } from "./decision";
 import { TEXT } from "./text";
 import { useLoad } from "./ui";
@@ -10,11 +10,11 @@ export const APPROVER = "Bid Manager (NV1)";
 const hasTasks = (tasks: TaskSummary, t: Tender) => tasks.tasks.some((x) => x.tender_ids.includes(t.id));
 
 async function loadAll() {
-  const [tenders, staff, tasks, company, files, runs, activity, ai, reuse] = await Promise.all([
-    api.tenders(), api.staff(), api.tasks(), api.company(), api.files(), api.runs(), api.activity(), api.ai(), api.reuse(),
+  const [tenders, staff, tasks, company, files, runs, activity, ai, reuse, catalog] = await Promise.all([
+    api.tenders(), api.staff(), api.tasks(), api.company(), api.files(), api.runs(), api.activity(), api.ai(), api.reuse(), api.catalog(),
   ]);
   const checks = await Promise.all(tenders.map((t) => Promise.all([api.assessment(t.id), api.compliance(t.id)])));
-  return { tenders, staff, tasks, company, files, runs, activity, ai, reuse, checks };
+  return { tenders, staff, tasks, company, files, runs, activity, ai, reuse, catalog, checks };
 }
 
 export interface Message { from: "user" | "bot"; text: string; answer?: Answer }
@@ -28,6 +28,7 @@ export interface Workspace {
   staff: Staff[];
   tasks: TaskSummary;
   company: Company;
+  catalog: Catalog;
   ai: AiStatus;
   reuse: Reuse | null;
   files: StoredFile[];
@@ -115,6 +116,9 @@ export function useWorkspaceState() {
   };
   return { workspace, error, reload, reset, toast };
 }
+
+/** Mở khung trợ lý từ trong một trang. */
+export const OpenAssistContext = createContext<() => void>(() => {});
 
 export const WorkspaceContext = createContext<Workspace | null>(null);
 export function useWorkspace() {

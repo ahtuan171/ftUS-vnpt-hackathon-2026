@@ -4,7 +4,7 @@ export type Status = "MET" | "NOT_MET" | "UNVERIFIED";
 
 export interface Tender {
   id: string; name: string; deadline: string; priority: number; is_synthetic: boolean;
-  requirement_count: number; mandatory_count: number; code?: string | null; description?: string | null; source_url?: string | null;
+  requirement_count: number; mandatory_count: number; offered_product_id: string; code?: string | null; description?: string | null; source_url?: string | null;
 }
 export interface Requirement {
   id: string; tender_id: string; text: string; type: string; attribute: string;
@@ -15,13 +15,33 @@ export interface Requirement {
 export interface Evidence {
   id: string; type: string; attribute: string | null; name: string; value: number | null; unit: string | null;
   valid_until: string | null; source: string; file_id: string | null; confirmed: boolean; origin: "sample" | "user";
+  product_id: string | null; version: number;
 }
-export type EvidenceInput = Pick<Evidence, "name" | "type" | "attribute" | "value" | "unit" | "valid_until">;
+export type EvidenceInput = Pick<Evidence, "name" | "type" | "attribute" | "value" | "unit" | "valid_until"> & { product_id?: string | null };
 export interface MatchRow {
   requirement: Requirement; evidence: Evidence | null; status: Status; reason: string; review: "confirmed" | "rejected" | null;
 }
 export interface Assessment {
   tender_id: string; counts: Record<Status, number>; recommendation: string; rows: MatchRow[];
+  qualification: Qualification; remedies: { requirement_id: string; mandatory: boolean; options: Remedy[] }[];
+}
+export type Qualification = "UNASSESSED" | "UNKNOWN" | "CONDITIONAL" | "QUALIFIED" | "INELIGIBLE";
+export type RemedyStatus = "PROPOSED" | "ACCEPTED_FOR_ACTION" | "IN_PROGRESS" | "EVIDENCE_RECEIVED" | "VERIFIED" | "REJECTED" | "EXPIRED";
+export interface Remedy {
+  id: string; requirement_id: string; source_id: string; title: string; notes: string[];
+  kind: "USE_EXISTING" | "RENEW" | "REQUEST_DOCUMENT" | "SWITCH_PRODUCT" | "MANUAL_REVIEW";
+  feasibility: "FEASIBLE" | "NOT_FEASIBLE" | "UNKNOWN"; status: RemedyStatus; owner: string | null; reason: string | null;
+  lead_time_days: number | null; estimated_cost_vnd: number | null; partner_confirmation: "PENDING" | "CONFIRMED" | "DECLINED" | null;
+}
+export interface RemedyView {
+  qualification: Qualification; due: string; review_days: number;
+  verified: { id: string; requirement_id: string; title: string; owner: string | null; evidence_version: number }[];
+}
+export type RemedyPatch = Partial<Pick<Remedy, "owner" | "reason" | "lead_time_days" | "estimated_cost_vnd" | "partner_confirmation">>
+  & { status?: "PROPOSED" | "ACCEPTED_FOR_ACTION" | "IN_PROGRESS" | "REJECTED" };
+export interface Catalog {
+  products: { id: string; name: string; partner_id: string; evidence: Evidence[]; tender_ids: string[] }[];
+  partners: { id: string; name: string; documents: string[]; lead_days: number }[];
 }
 export interface Company { name: string; evidence: Evidence[] }
 export interface Staff { id: string; role: string; skills: string[]; hours: number }
@@ -51,16 +71,27 @@ export interface ReuseGroup {
   id: string; name: string; tender_ids: string[]; requirement_ids: string[]; reasons: string[]; differences: string[];
   counted: boolean; separate_minutes?: number; shared_minutes?: number; // chỉ có khi việc nằm trong định mức giờ
 }
-export interface Reuse { by: "ai" | "rules"; note: string; groups: ReuseGroup[]; applied: string[] | null }
+export interface Reuse { by: Author; note: string; groups: ReuseGroup[]; applied: string[] | null }
+export interface OwnTask { name: string; skill: string; minutes: number }
+export interface Worklist {
+  editable: boolean; saved: boolean; own: OwnTask[];
+  shared: { id: string; name: string; skill: string; minutes: number; on: boolean; requirement_ids: string[]; with: string[] }[];
+}
 export interface Activity { kind: string; tender_id: string | null; text: string; at: string }
+/** preset: câu trả lời viết sẵn cho kịch bản demo, không gắn nhãn AI; rules: luật hoặc mẫu. */
+export type Author = "ai" | "preset" | "rules";
+/** Bản đề xuất của trợ lý. `rules`: soạn theo mẫu, `note` nêu vì sao AI không được dùng. */
+export interface EmailDraft { by: Author; note: string; subject: string; body: string }
+export type RewriteStyle = "formal" | "short";
+export interface Rewrite { by: Author; note: string; current: string; text: string | null }
 export interface Answer {
-  lines: string[]; sources: { kind: "requirement" | "evidence"; id: string; label: string }[]; followups: string[]; understood: boolean;
+  lines: string[]; sources: { kind: "requirement" | "evidence"; id: string; label: string }[]; followups: string[]; understood: boolean; by: Author; note: string;
 }
 export interface Compliance {
   rows: MatchRow[];
   issues: { requirement_id: string; severity: "CRITICAL" | "WARNING"; description: string; fix: string; renewable_evidence_id: string | null }[];
   critical_count: number;
-  package: { status: "DRAFT" | "READY" | "APPROVED"; approver: string | null };
+  package: { status: "DRAFT" | "READY" | "APPROVED"; approver: string | null; stale_reason?: string };
 }
 
 export type Level = "high" | "medium" | "low";
@@ -77,6 +108,43 @@ export interface Discovery {
   last_sync: { at: string; ok: boolean; error: string | null } | null;
 }
 export interface Imported { added: number; changed: number; total: number; expired: number }
+
+export interface Check { name: string; ok: boolean; problems: string[] }
+export type JobStatus = "PLANNED" | "READY" | "NEEDS_REVIEW" | "VERIFIED" | "STALE" | "BLOCKED";
+export interface PlanJob {
+  id: string; name: string; kind: "shared" | "review" | "own"; tender_ids: string[]; staff_id: string; skill: string; minutes: number;
+  start: number; end: number; start_date: string; end_date: string; mode: "STANDARD" | "ASSISTED" | "EXPERT" | "REVIEW"; mode_reason: string;
+}
+export interface Plan { status: string; selected: string[]; excluded: Portfolio["excluded"]; baseline_minutes: number; optimized_minutes: number; jobs: PlanJob[]; checks: Check[] }
+export interface PlannedTask extends Task { reuse_type: "FULL" | "PARTIAL" | "UNIQUE" | "UNVERIFIED"; reuse_reason: string; differences: Record<string, Record<string, string>>; requirement_ids: string[] }
+export interface Overview { main: { shared: Plan; separate: Plan }; conditional: Plan | null; outside: { tender_id: string; reason: string }[]; tasks: PlannedTask[]; day_hours: number }
+export interface OutputLine { evidence_id: string; evidence_version: number; name: string; source: string; file_id: string | null; value: string; valid_until: string | null; needs: Record<string, string> }
+export interface Output { id: string; name: string; version: number; status: string; note: string; reviewer: string | null; created_at: string; lines: OutputLine[]; tender_ids: string[] }
+export interface Use { status: "WAITING" | "READY" | "PASS" | "FAIL" | "STALE"; checks: { requirement_id: string; text: string; need: string; mandatory: boolean; ok: boolean; reason: string }[]; reviewer: string | null }
+export interface WorkJob extends PlanJob {
+  task_id: string;
+  status: JobStatus; output: Output | null; use: Use | null; result: { text: string; by: string } | null; actual: { minutes: number; simulated: boolean } | null;
+}
+export interface Work { selected: string[]; approver: string; approved_at: string; stale: boolean; baseline_minutes: number; optimized_minutes: number; jobs: WorkJob[] }
+export interface QuoteItem { name: string; unit: string; quantity: number; unit_price: number; total: number }
+export interface Quote { items: QuoteItem[]; tax_percent: number; grand_total: number; warranty_months: number; validity_days: number }
+export type BidStatus = "NONE" | "IN_PREPARATION" | "READY_FOR_REVIEW" | "READY_FOR_SUBMISSION" | "STALE" | "SUBMITTED";
+export type OutcomeKey = "WON" | "LOST" | "DISQUALIFIED" | "CANCELLED";
+export interface Bid {
+  status: BidStatus; revision: number; matrix: MatchRow[]; quote: Quote | null; outcome: OutcomeKey | null;
+  checklist: { requirement_id: string; text: string; mandatory: boolean; document: string | null; action: string; owner: string | null; done: boolean; due: string }[];
+  sections: { key: string; title: string; text: string; edited: boolean }[];
+  findings: { code: string; name: string; status: "PASS" | "FAIL" | "NOT_CHECKED"; detail: string; blocking: boolean; source: string | null }[];
+  final: { approver: string; at: string; revision: number } | null; submission: { receipt: string; by: string; at: string; revision: number } | null;
+}
+export interface Suggestion { id: string; name: string; version: number; tender_ids: string[]; created_at: string; use: Use; rejected: string | null }
+export interface Knowledge extends Output { used_by: string[]; reused: number }
+export interface Metrics {
+  tenders: number; with_requirements: number; qualified: string[]; recovered: string[]; selected: string[]; baseline_minutes: number; optimized_minutes: number;
+  jobs: number; jobs_done: number; logged_jobs: number; logged_estimate: number; logged_actual: number; logged_simulated: boolean; bids: number; ready: string[]; submitted: string[];
+  won: string[]; failed: number; not_checked: number; shared_uses: number; outputs: number; reused: number;
+}
+export type DemoStage = "qualified" | "planned" | "executed" | "drafted";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
@@ -98,6 +166,33 @@ export const api = {
   tenders: () => request<Tender[]>("/tenders"),
   company: () => request<Company>("/company"),
   assessment: (id: string) => request<Assessment>(`/assessment?tender_id=${id}`),
+  catalog: () => request<Catalog>("/catalog"),
+  remedies: (id: string) => request<RemedyView>(`/tenders/${id}/remedies`),
+  updateRemedy: (id: string, body: RemedyPatch) => post(`/remedies/${id}`, body, "PATCH"),
+  setProduct: (id: string, product_id: string) => post(`/tenders/${id}/product`, { product_id }),
+  useEvidence: (id: string, evidence_id: string) => post(`/tenders/${id}/evidence`, { evidence_id }),
+  overview: (staff_hours: Record<string, number>) => post<Overview>("/portfolio/plan", { staff_hours }),
+  approvePlan: (staff_id: string, staff_hours: Record<string, number>) => post<Work>("/portfolio/approve", { staff_id, staff_hours }),
+  work: () => request<Work | null>("/work"),
+  execute: (id: string) => post(`/work/${id}/execute`),
+  verify: (id: string, staff_id: string, note = "") => post(`/work/${id}/verify`, { staff_id, note }),
+  submitResult: (id: string, staff_id: string, text: string) => post(`/work/${id}/result`, { staff_id, text }),
+  logTime: (id: string, minutes: number) => post(`/work/${id}/time`, { minutes }, "PUT"),
+  bid: (id: string) => request<Bid>(`/bids/${id}`),
+  generateBid: (id: string) => post(`/bids/${id}/generate`),
+  editSection: (id: string, key: string, text: string) => post(`/bids/${id}/sections/${key}`, { text }, "PATCH"),
+  sampleQuote: (id: string, broken: boolean) => request<Quote>(`/bids/${id}/sample-quote?broken=${broken}`),
+  saveQuote: (id: string, quote: Quote) => post(`/bids/${id}/quote`, quote, "PUT"),
+  approveBid: (id: string, staff_id: string) => post(`/bids/${id}/approve`, { staff_id }),
+  recordSubmission: (id: string, staff_id: string, receipt: string) => post(`/bids/${id}/submission`, { staff_id, receipt }),
+  setOutcome: (id: string, outcome: OutcomeKey) => post(`/bids/${id}/outcome`, { outcome }),
+  bidFileUrl: (id: string, kind: "xlsx" | "docx") => `/api/bids/${id}/export.${kind}`,
+  knowledge: () => request<Knowledge[]>("/knowledge"),
+  revoke: (id: string, staff_id: string) => post(`/knowledge/${id}/revoke`, { staff_id }),
+  suggestions: (id: string) => request<Suggestion[]>(`/tenders/${id}/suggestions`),
+  reuseOutput: (id: string, output_id: string, accept: boolean, staff_id: string, reason = "") => post(`/tenders/${id}/reuse`, { output_id, accept, staff_id, reason }),
+  metrics: () => request<Metrics>("/metrics"),
+  prepareDemo: (stage: DemoStage) => post("/demo/prepare", { stage }),
   staff: () => request<Staff[]>("/staff"),
   tasks: () => request<TaskSummary>("/tasks"),
   optimize: (sharing: boolean, staff_hours: Record<string, number>) =>
@@ -127,6 +222,8 @@ export const api = {
       xhr.send(form);
     }),
   addTender: (body: { name: string; code?: string; deadline: string; description?: string }) => post<Tender>("/tenders", body),
+  worklist: (id: string) => request<Worklist>(`/tenders/${id}/worklist`),
+  saveWorklist: (id: string, body: { shared: string[]; own: OwnTask[] }) => post<Worklist>(`/tenders/${id}/worklist`, body, "PUT"),
   discovery: () => request<Discovery>("/discovery"),
   syncNotices: () => post<{ added: number; changed: number; total: number }>("/discovery/sync"),
   saveProfile: (body: DiscoveryProfile) => post<DiscoveryProfile>("/discovery/profile", body, "PUT"),
@@ -151,6 +248,8 @@ export const api = {
   editEvidence: (id: string, body: EvidenceInput) => post<Evidence>(`/evidence/${id}`, body, "PATCH"),
   ai: () => request<AiStatus>("/ai"),
   reuse: () => request<Reuse | null>("/reuse"),
+  draftEmail: (remedy_id: string) => post<EmailDraft>("/assist/email", { remedy_id }),
+  rewriteSection: (tender_id: string, key: string, style: RewriteStyle) => post<Rewrite>("/assist/section", { tender_id, key, style }),
   findReuse: () => post<Reuse>("/reuse/find"),
   applyReuse: (approved: string[]) => post<Reuse>("/reuse/apply", { approved }),
   ask: (body: { tender_id: string; question: string; requirement_id?: string }) => post<Answer>("/copilot", body),

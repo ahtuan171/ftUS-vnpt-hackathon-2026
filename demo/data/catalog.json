@@ -1,0 +1,15 @@
+{
+  "products": [
+    { "id": "P01", "name": "Demo Book 14 (giả lập)", "partner_id": "N01", "evidence_ids": ["E03", "E04", "E05"] },
+    { "id": "P02", "name": "Demo Book 14 Plus (giả lập)", "partner_id": "N01", "evidence_ids": ["E10", "E11", "E12"] }
+  ],
+  "evidence": [
+    { "id": "E10", "type": "product", "attribute": "ram", "name": "Cấu hình Demo Book 14 Plus: RAM", "value": 32, "unit": "GB", "valid_until": null, "source": "cau-hinh-laptop-plus.pdf" },
+    { "id": "E11", "type": "product", "attribute": "ssd", "name": "Cấu hình Demo Book 14 Plus: SSD", "value": 1024, "unit": "GB", "valid_until": null, "source": "cau-hinh-laptop-plus.pdf" },
+    { "id": "E12", "type": "product", "attribute": "warranty", "name": "Bảo hành Demo Book 14 Plus", "value": 24, "unit": "tháng", "valid_until": null, "source": "cau-hinh-laptop-plus.pdf" }
+  ],
+  "partners": [
+    { "id": "N01", "name": "Hãng giả lập Demo Computer", "documents": ["manufacturer_authorization"], "lead_days": 7 }
+  ],
+  "renewals": { "E07": { "lead_days": 14 } }
+}

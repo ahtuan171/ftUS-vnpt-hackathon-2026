@@ -1,4 +1,4 @@
-.PHONY: setup setup-ocr dev start test ai-check samples
+.PHONY: setup setup-ocr dev start test ai-check ai-demo samples
 
 setup:
 	uv sync
@@ -23,6 +23,9 @@ start:
 # Gọi AI thật với 3 HSMT giả lập, so kết quả và lưu lại để phát khi mất mạng
 ai-check:
 	uv run python -m engine.check_ai
+
+ai-demo:
+	uv run python -m app.make_ai_demo
 
 test:
 	uv run pytest -q

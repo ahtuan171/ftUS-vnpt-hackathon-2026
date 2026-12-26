@@ -30,6 +30,11 @@ def _source(row: dict) -> list[dict]:
     return out
 
 
+def _low(text: str) -> str:
+    """Chữ đầu viết thường để nối câu; giữ nguyên đơn vị như GB."""
+    return text[:1].lower() + text[1:]
+
+
 def _reply(lines: list[str], rows: list[dict] = (), followups: list[str] = (), understood: bool = True) -> dict:
     sources = {s["kind"] + s["id"]: s for row in rows for s in _source(row)}
     return {"lines": lines, "sources": list(sources.values()), "followups": list(followups) or SUGGESTIONS[:3],
@@ -76,6 +81,45 @@ def _replacement(row: dict, evidence: list[dict], deadline: str) -> list[str]:
             "Tài liệu khác loại không thay được theo luật hiện tại. Nếu muốn dùng tài liệu tương đương, hãy hỏi bên mời thầu."]
 
 
+def _summary(tender: dict, rows: list[dict]) -> dict:
+    must = [r for r in rows if r["requirement"]["mandatory"]]
+    lines = [f"HSMT của gói {tender['id']} có {len(rows)} yêu cầu, {len(must)} bắt buộc. Hạn nộp {_dmy(tender['deadline'])}.", "Điều kiện bắt buộc:"]
+    return _reply(lines + [f"- {r['requirement']['text']} (trang {r['requirement']['page']})" for r in must], must[:3], ["Yêu cầu nào nên soát kỹ?"])
+
+
+def _to_check(rows: list[dict]) -> dict:
+    waiting = [r for r in rows if r["requirement"]["needs_review"]]
+    # Con số đọc sai thì kết luận sai ngay, nên soát trước; câu chưa khớp trang còn gấp hơn.
+    rank = lambda r: (r["requirement"].get("quote_verified", True), r["requirement"]["value"] is None, not r["requirement"]["mandatory"])
+    picked = sorted(waiting or rows, key=rank)[:3]
+    why = lambda r: "câu gốc chưa khớp với trang" if not r["requirement"].get("quote_verified", True) else "có con số, đọc sai là kết luận sai" if r["requirement"]["value"] is not None else "điều kiện bắt buộc" if r["requirement"]["mandatory"] else "nên xem lại cách hiểu"
+    head = f"Còn {len(waiting)} yêu cầu chờ xác nhận. Nên soát trước:" if waiting else "Mọi yêu cầu đã được xác nhận. Nếu soát lại, nên bắt đầu từ:"
+    return _reply([head] + [f"- {r['requirement']['text']}: {why(r)}. Câu gốc ở trang {r['requirement']['page']}: “{r['requirement']['quote'] or r['requirement']['text']}”" for r in picked],
+                  picked, ["Yêu cầu nào chưa đạt?"])
+
+
+FEASIBLE = {"FEASIBLE": "kịp hạn", "NOT_FEASIBLE": "không kịp hạn", "UNKNOWN": "chưa rõ có kịp không"}
+
+
+def _compare(rows: list[dict], remedies: list[dict]) -> dict:
+    row_of = {r["requirement"]["id"]: r for r in rows}
+    lines, used = [], []
+    for item in sorted(remedies, key=lambda i: not i["mandatory"]):
+        options = [o for o in item["options"] if o["status"] != "REJECTED"]
+        if not options:
+            continue
+        row = row_of[item["requirement_id"]]
+        used.append(row)
+        lines.append(f"{row['requirement']['text']} ({'bắt buộc' if item['mandatory'] else 'không bắt buộc'}):")
+        for o in options:
+            days = "chưa biết số ngày" if o["lead_time_days"] is None else f"{o['lead_time_days']} ngày"
+            lines.append(f"- {o['title']}: {o['kind'] == 'MANUAL_REVIEW' and 'cần người kiểm tra' or f'{days}, ' + FEASIBLE[o['feasibility']]}.")
+    if not lines:
+        waiting = any(r["requirement"]["needs_review"] for r in rows)
+        return _reply(["Còn yêu cầu chờ xác nhận, hãy xong bước 3 trước." if waiting else "Không còn điều kiện nào cần bù."])
+    return _reply(lines + ["Số ngày là ước tính, bạn quyết định dùng cách nào."], used, ["Rủi ro lớn nhất là gì?"])
+
+
 def answer(question: str, context: dict, requirement_id: str | None = None) -> dict:
     """context: tender, assessment, issues, evidence, plan, staff, has_tasks."""
     q = question.lower()
@@ -86,6 +130,14 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
     if not rows:
         return _reply([f"Gói {tender['id']} chưa có yêu cầu nào được trích xuất. Hãy chạy phân tích hồ sơ trước."],
                       followups=["Gói này có nên tham gia không?"])
+
+    # Ba câu gợi ý cố định của khung trợ lý ở bước 2, 3 và 4.
+    if "tóm tắt hsmt" in q:
+        return _summary(tender, rows)
+    if re.search(r"soát kỹ|soát lại", q):
+        return _to_check(rows)
+    if re.search(r"cách bù|cách xử lý", q):
+        return _compare(rows, context["assessment"]["remedies"])
 
     found = _find_rows(question, requirement_id, rows)
     if found and re.search(r"thay thế|thay được|chứng chỉ khác|tài liệu khác", q):
@@ -98,7 +150,7 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
     if re.search(r"nhân sự|\bai\b(?! copilot)|người nào|phù hợp để làm|phân công|nguồn lực|đủ giờ", q):
         plan = context["plan"]
         if not context["has_tasks"]:
-            return _reply(["Gói này chưa có danh sách việc và giờ công, nên chưa thể đề xuất người."])
+            return _reply(["Gói này chưa có danh sách việc và giờ công, nên chưa thể đề xuất người. Hãy lập danh sách việc ở bước 5, Xếp nguồn lực."])
         if tender["id"] not in plan["selected"]:
             reason = next((e["reason"] for e in plan["excluded"] if e["tender_id"] == tender["id"]), "")
             return _reply([f"Đội chưa đủ giờ cho gói này. {reason}."], followups=["Gói này có nên tham gia không?"])
@@ -118,7 +170,7 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
         worst = [r for r in open_rows if r["requirement"]["mandatory"]] or open_rows
         if not worst:
             return _reply(["Không còn rủi ro nào từ việc đối chiếu yêu cầu."])
-        return _reply(["Rủi ro lớn nhất của gói này:"] + [f"{r['requirement']['text']}: {r['reason'].lower()}." for r in worst], worst,
+        return _reply(["Rủi ro lớn nhất của gói này:"] + [f"{r['requirement']['text']}: {_low(r['reason'])}." for r in worst], worst,
                       ["Cần làm gì trước khi nộp?"])
     if re.search(r"làm gì|trước khi nộp|hành động|kế hoạch|chuẩn bị|khắc phục|xử lý", q):
         if not issues:
@@ -130,7 +182,7 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
         if not open_rows:
             return _reply(["Mọi yêu cầu đều đã đạt."])
         return _reply([f"Có {len(open_rows)} yêu cầu chưa đạt hoặc chưa đủ minh chứng:"]
-                      + [f"{r['requirement']['text']}: {r['reason'].lower()}." for r in open_rows], open_rows,
+                      + [f"{r['requirement']['text']}: {_low(r['reason'])}." for r in open_rows], open_rows,
                       ["Cần làm gì trước khi nộp?", "Rủi ro lớn nhất là gì?"])
     if re.search(r"tài liệu|minh chứng|hồ sơ nào|chứng chỉ", q):
         used = [r for r in rows if r["evidence"]]
@@ -148,7 +200,7 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
         lines = [f"Gợi ý: {RECOMMEND[result]}. Công ty đạt {met}/{len(rows)} yêu cầu, trong đó {ok}/{len(must)} điều kiện bắt buộc."]
         blocking = [r for r in open_rows if r["requirement"]["mandatory"]]
         if blocking:
-            lines.append("Đang chặn: " + "; ".join(f"{r['requirement']['text']} ({r['reason'].lower()})" for r in blocking) + ".")
+            lines.append("Đang chặn: " + "; ".join(f"{r['requirement']['text']} ({_low(r['reason'])})" for r in blocking) + ".")
         lines.append({True: "Đội đủ giờ làm cùng các gói khác.", False: "Đội chưa đủ giờ cho gói này.",
                       None: "Chưa có giờ công để kiểm tra nguồn lực."}[fits])
         lines.append("Đây là gợi ý, không phải xác suất trúng thầu.")

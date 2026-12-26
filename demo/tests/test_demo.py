@@ -66,7 +66,7 @@ def test_assessment_covers_all_statuses(api):
 
 def test_company_lists_all_evidence_and_reflects_renewal(api):
     expiry = lambda: {e["id"]: e["valid_until"] for e in api.get("/api/company").json()["evidence"]}
-    assert len(expiry()) == 9 and expiry()["E07"] == "2026-11-30"
+    assert len(expiry()) == 12 and expiry()["E07"] == "2026-11-30"
     api.post("/api/evidence/E07/renew", json={"valid_until": "2027-11-30"})
     assert expiry()["E07"] == "2027-11-30"
 

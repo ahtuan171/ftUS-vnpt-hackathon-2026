@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from engine import copilot, llm, patterns, reuse, rules, solver
+from engine import assist, copilot, llm, patterns, remedy, reuse, rules, solver, worklist
 from engine.extract.ocr import UnreadScan
 from engine.extract.pipeline import extract, quote_in_page, read_pages
 from engine.extract.provider import ProviderNotReady, get_provider
@@ -129,7 +129,7 @@ def add_tender(name: str, deadline: str, code: str | None, description: str | No
     """Người gọi phải giữ `lock`."""
     number = max(int(t["id"][1:]) for t in state.tenders) + 1
     tender = {"id": f"T{number}", "name": name, "deadline": deadline, "priority": 0,
-              "is_synthetic": False, "code": code, "description": description} | source
+              "is_synthetic": False, "code": code, "description": description, "offered_product_id": state.default_product} | source
     state.tenders.append(tender)
     state.log("tender", tender["id"], f"{'Theo dõi' if source else 'Tạo'} gói {name}")
     return tender | {"requirement_count": 0, "mandatory_count": 0}
@@ -258,6 +258,7 @@ def _stage_extract(run, files):
     state.requirements = [r for r in state.requirements if r["tender_id"] != tender_id] + rows
     state.matches = [m for m in state.matches if m["requirement_id"] not in old]
     state.reviews = {k: v for k, v in state.reviews.items() if k not in old}
+    state.remedies = {k: v for k, v in state.remedies.items() if v["requirement_id"] not in old}
     if not run["sample"]:
         state.tender(tender_id)["is_synthetic"] = False
     state.reuse = None  # đề xuất cũ dựa trên yêu cầu đã bị thay
@@ -307,7 +308,7 @@ def _stage_risk(run, files):
 def _stage_resource(run, files):
     planned = state.planned_tenders()
     if run["tender_id"] not in {t["id"] for t in planned}:
-        return "attention", "solver", "Gói này chưa có danh sách việc và giờ công, nên chưa kiểm tra được nguồn lực"
+        return "attention", "solver", "Gói này chưa có danh sách việc và giờ công. Hãy lập ở bước 5, Xếp nguồn lực"
     plan = solver.optimize(planned, state.tasks, state.company["staff"], {}, True)
     if run["tender_id"] in plan["selected"]:
         return "done", "solver", f"Đội đủ giờ. Có thể làm cùng lúc {len(plan['selected'])}/{len(planned)} gói"
@@ -330,7 +331,7 @@ def post_step(run_id: str):
             stage |= {"status": "failed", "by": "code", "detail": f"Lỗi khi chạy bước này: {e}"}
         stage["ms"] = round((time.perf_counter() - started) * 1000)
         if stage["key"] == "match" and stage["status"] != "failed":
-            state.package.pop(run["tender_id"], None)
+            state.unapprove(run["tender_id"], "Hồ sơ đã được phân tích lại")
         if stage["status"] == "failed":
             run["status"] = "failed"
         elif not any(s["status"] == "pending" for s in run["stages"]):
@@ -389,10 +390,56 @@ def post_apply_reuse(body: ApplyReuse):
         allowed = {g["id"] for g in state.reuse["groups"] if g["counted"]}
         if not set(body.approved) <= allowed:
             raise HTTPException(422, "Có việc không nằm trong đề xuất")
-        state.tasks = reuse.apply(state.base_tasks, state.reuse["groups"], set(body.approved))
+        state.approved_reuse = (state.reuse["groups"], set(body.approved))
+        state.rebuild_tasks()
         state.reuse["applied"] = sorted(set(body.approved))
         state.log("reuse", None, f"Bạn duyệt {len(set(body.approved))} việc làm chung")
     return state.reuse
+
+
+# ---------- Danh sách việc của gói tự thêm ----------
+
+class OwnTask(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    skill: Literal["manage", "bid", "tech", "finance"]
+    minutes: int = Field(ge=15, le=200 * 60)
+
+
+class Worklist(BaseModel):
+    shared: list[str]
+    own: list[OwnTask] = Field(max_length=30)
+
+
+def _worklist(tender_id: str) -> dict:
+    mine = [r for r in state.requirements if r["tender_id"] == tender_id and state.reviews.get(r["id"]) != "rejected"]
+    return worklist.suggest(tender_id, mine, state.base_tasks) | {"editable": tender_id not in state.preset}
+
+
+@router.get("/tenders/{tender_id}/worklist")
+def get_worklist(tender_id: str):
+    state.tender(tender_id)
+    return _worklist(tender_id)
+
+
+@router.put("/tenders/{tender_id}/worklist")
+def put_worklist(tender_id: str, body: Worklist):
+    with lock:
+        state.tender(tender_id)
+        if tender_id in state.preset:
+            raise HTTPException(409, "Gói mẫu dùng danh sách việc soạn sẵn, không sửa được")
+        if not set(body.shared) <= {t["id"] for t in state.base_tasks if t["shared"]}:
+            raise HTTPException(422, "Có việc không nằm trong định mức")
+        own = [t.model_dump() | {"name": t.name.strip()} for t in body.own]
+        if any(len(t["name"]) < 2 for t in own):
+            raise HTTPException(422, "Mỗi việc cần có tên")
+        if not own and not body.shared:
+            raise HTTPException(422, "Cần ít nhất một việc")
+        state.base_tasks = worklist.save(tender_id, set(body.shared), own, state.base_tasks)
+        state.rebuild_tasks()
+        if state.reuse and state.reuse["applied"] is None:
+            state.reuse = None  # đề xuất chưa duyệt được lập khi chưa có danh sách việc này
+        state.log("worklist", tender_id, f"Lưu danh sách {len(own) + len(set(body.shared))} việc")
+        return _worklist(tender_id)
 
 
 # ---------- Con người kiểm tra ----------
@@ -411,7 +458,7 @@ def post_review(requirement_id: str, body: Review):
         else:
             state.reviews[requirement_id] = body.decision
             requirement["needs_review"] = False
-        state.package.pop(requirement["tender_id"], None)
+        state.unapprove(requirement["tender_id"], "Yêu cầu hoặc đánh giá đã thay đổi")
     return requirement
 
 
@@ -431,7 +478,7 @@ def patch_requirement(requirement_id: str, body: RequirementEdit):
         requirement |= {"text": body.text.strip(), "mandatory": body.mandatory, "needs_review": False, "edited": True,
                         "value": int(value) if value is not None and value == int(value) else value}
         state.reviews[requirement_id] = "confirmed"
-        state.package.pop(requirement["tender_id"], None)
+        state.unapprove(requirement["tender_id"], "Yêu cầu hoặc đánh giá đã thay đổi")
     return requirement
 
 
@@ -445,7 +492,7 @@ def post_confirm_extracted(tender_id: str):
             r["needs_review"] = False
             state.reviews[r["id"]] = "confirmed"
         if rows:
-            state.package.pop(tender_id, None)
+            state.unapprove(tender_id, "Yêu cầu hoặc đánh giá đã thay đổi")
             state.log("review", tender_id, f"Xác nhận {len(rows)} yêu cầu có câu gốc khớp đúng trang")
     return {"confirmed": len(rows)}
 
@@ -459,6 +506,7 @@ class EvidenceInput(BaseModel):
     value: float | None = None
     unit: str | None = Field(default=None, max_length=20)
     valid_until: date | None = None
+    product_id: str | None = None
 
 
 class NewEvidence(EvidenceInput):
@@ -472,8 +520,13 @@ def post_read_evidence(file_id: str):
     return patterns.company_document(_pages(f), f["name"], state.company["name"])
 
 
-def _fields(body: EvidenceInput) -> dict:
+def _fields(body: EvidenceInput, product_id: str | None = None) -> dict:
     data = body.model_dump(exclude={"file_id"})
+    data["product_id"] = product_id = body.product_id or product_id
+    if product_id and product_id not in {p["id"] for p in state.catalog["products"]}:
+        raise HTTPException(422, f"Không có sản phẩm {product_id}")
+    if body.attribute in remedy.PRODUCT_ATTRIBUTES and not product_id:
+        raise HTTPException(422, "Thông số này cần gắn với một sản phẩm")
     value = data["value"]
     return data | {"valid_until": body.valid_until and body.valid_until.isoformat(),
                    "value": int(value) if value is not None and value == int(value) else value}
@@ -484,7 +537,8 @@ def post_evidence(body: NewEvidence):
     f = _file(body.file_id)
     with lock:
         number = max(int(e["id"][1:]) for e in state.company["evidence"]) + 1
-        item = {"id": f"E{number:02}", "source": f["name"], "file_id": f["id"], "confirmed": True, "origin": "user"} | _fields(body)
+        item = {"id": f"E{number:02}", "source": f["name"], "file_id": f["id"], "confirmed": True, "origin": "user",
+                "version": 1, "history": [], "file_hash": state.file_hash(f["id"])} | _fields(body)
         state.company["evidence"].append(item)
         for allowed in state.scope.values():
             allowed.add(item["id"])  # tài liệu vừa bổ sung là để dùng cho các gói đang xét
@@ -500,10 +554,12 @@ def patch_evidence(evidence_id: str, body: EvidenceInput):
         item = next((e for e in state.company["evidence"] if e["id"] == evidence_id), None)
         if not item:
             raise HTTPException(404, f"Không có minh chứng {evidence_id}")
+        fields = _fields(body, item["product_id"])
         state.invalidate_users_of(evidence_id)
+        state.new_version(item)
         if item["attribute"] != body.attribute:
             state.matches = [m for m in state.matches if m["evidence_id"] != evidence_id]
-        item |= _fields(body)
+        item |= fields
         state.link_evidence(item)
         state.invalidate_users_of(evidence_id)
         state.log("document", None, f"Sửa thông tin tài liệu {item['name']}")
@@ -528,4 +584,6 @@ def post_copilot(body: Question):
         "has_tasks": body.tender_id in {t["id"] for t in planned},
         "plan": solver.optimize(planned, state.tasks, state.company["staff"], {}, True),
     }
-    return copilot.answer(body.question, context, body.requirement_id) | {"mode": "rules"}
+    answer = copilot.answer(body.question, context, body.requirement_id)
+    # Luật kết luận trước, AI chỉ diễn đạt lại. Câu luật không hiểu thì không hỏi AI, để khỏi trả lời ngoài dữ liệu của gói.
+    return answer | (assist.chat(body.tender_id, body.question, answer["lines"]) if answer["understood"] else {"by": "rules", "note": ""})

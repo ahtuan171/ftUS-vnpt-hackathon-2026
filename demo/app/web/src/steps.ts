@@ -22,10 +22,10 @@ function isDone(o: Opportunity, key: StepKey): boolean {
   }
 }
 
-/** Gói chưa có giờ công, hoặc bộ tối ưu chưa tính xong, thì bước 5 không chặn các bước sau. */
+/** Gói chưa có danh sách việc thì phải lập ở bước 5. Bộ tối ưu chưa tính xong thì không chặn các bước sau. */
 export function nextStep(o: Opportunity): StepKey | null {
   if (o.pack.status === "APPROVED") return null;
-  return STEPS.find((key) => !isDone(o, key) && !(key === "resources" && o.feasible === null)) ?? null;
+  return STEPS.find((key) => !isDone(o, key) && !(key === "resources" && o.planned && o.feasible === null)) ?? null;
 }
 
 export function stepStates(o: Opportunity): Record<StepKey, StepState> {
@@ -45,10 +45,11 @@ export function nextAction(o: Opportunity, hours: (minutes: number) => string): 
   const first = must[0] ? `${must[0].fix}${about ? `: ${about}` : ""}` : T.name.fix;
   const text = step === "confirm" ? T.action.confirm(waitingOf(o).length)
     : step === "fix" ? T.action.fix(first, Math.max(0, must.length - 1))
+      : step === "resources" && !o.planned ? T.action.plan
       : step === "resources" && o.shortage ? TEXT.why.shortage(o.shortage, hours)
         : step === "decide" ? (o.pack.status === "APPROVED" ? T.action.approved : T.action.decide)
           : T.action.upload;
-  return { step, text, button: o.pack.status === "APPROVED" ? T.button.approved : T.button[step] };
+  return { step, text, button: o.pack.status === "APPROVED" ? T.button.approved : step === "resources" && !o.planned ? T.button.plan : T.button[step] };
 }
 
 export const byDeadline = (a: Opportunity, b: Opportunity) =>

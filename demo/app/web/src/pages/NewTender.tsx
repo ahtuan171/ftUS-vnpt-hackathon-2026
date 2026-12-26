@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { NewTenderBar } from "../StepBar";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { ErrorNote, Icon, PageHead } from "../ui";
@@ -20,6 +21,7 @@ export default function NewTender() {
   }).then(setError);
   return (
     <>
+      <NewTenderBar />
       <PageHead title={T.newTitle} sub={T.newSub} />
       <ErrorNote message={error} />
       <form className="panel wizard" onSubmit={(e) => { e.preventDefault(); save(); }}>

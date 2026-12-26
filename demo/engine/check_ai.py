@@ -35,7 +35,7 @@ def main() -> int:
             print("   thiếu hoặc khác:", miss)
     found = reuse.find(tenders, expected, load("tasks"))
     print(f"Việc trùng ({found['by']}): " + "; ".join(f"{g['name']} [{', '.join(g['tender_ids'])}]" for g in found["groups"]))
-    return 0 if found["by"] == "ai" else 1
+    return 0 if found["by"] == "ai" else 1  # câu soạn trước cho demo không được tính là AI chạy được
 
 
 if __name__ == "__main__":

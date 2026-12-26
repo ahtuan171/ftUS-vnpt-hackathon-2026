@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { api, type Portfolio, type Reuse, type Task } from "../api";
-import { useWorkspace } from "../store";
+import { OpenAssistContext, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import type { Opportunity } from "../decision";
 import { StepDone, StepHead } from "../StepBar";
+import WorklistPanel from "./Worklist";
 import { Badge, ErrorNote, hours, Icon, Num } from "../ui";
 
 const T = TEXT.resources;
@@ -115,10 +116,10 @@ function Matrix({ plan }: { plan: Portfolio }) {
   );
 }
 
-const reuseKey = (r: Reuse | null) => (r ? r.by + r.groups.map((g) => g.id + g.requirement_ids.join()).join() + r.applied?.join() : "");
+export const reuseKey = (r: Reuse | null) => (r ? r.by + r.groups.map((g) => g.id + g.requirement_ids.join()).join() + r.applied?.join() : "");
 
 /** AI đề xuất việc làm chung; người dùng chọn việc nào được tính. */
-function ReusePanel() {
+export function ReusePanel() {
   const { reuse, opportunities, busy, run } = useWorkspace();
   const R = T.reuse;
   const counted = reuse?.groups.filter((g) => g.counted) ?? [];
@@ -131,16 +132,16 @@ function ReusePanel() {
   const toggle = (id: string) => { const next = new Set(picked); if (!next.delete(id)) next.add(id); setPicked(next); };
 
   return (
-    <section className="panel pad reuse" aria-busy={finding}>
+    <section className="reuse" aria-busy={finding}>
       <div className="line">
-        <div><h2><Icon name="spark" size={20} />{R.title}</h2><p className="muted">{R.intro}</p></div>
+        <p className="muted">{R.intro}</p>
         <button className={reuse ? "" : "primary"} disabled={busy || finding} onClick={find}>{finding ? <span className="spinner" /> : <Icon name="spark" />}{finding ? R.finding : reuse ? R.again : R.start}</button>
       </div>
       <ErrorNote message={error} />
       {!reuse && <p className="muted small">{R.initial}</p>}
       {reuse && (
         <>
-          <p className="by"><span className="who">{R.by[reuse.by]}</span><span className="muted small">{reuse.note}</span></p>
+          {reuse.by !== "preset" && <p className="by"><span className="who">{R.by[reuse.by]}</span><span className="muted small">{reuse.note}</span></p>}
           {reuse.groups.length === 0 && <p>{R.none}</p>}
           <ul className="groups">
             {reuse.groups.map((g) => (
@@ -175,6 +176,7 @@ function ReusePanel() {
 /** Bước 5 của một gói, nhưng luôn tính chung mọi gói vì đội chỉ có một. */
 export default function Resources({ o }: { o: Opportunity }) {
   const w = useWorkspace();
+  const openAssist = useContext(OpenAssistContext);
   const { plan, plans, staff, tasks, planned: tenders, hours: cap, opportunities } = w;
   const unplanned = w.tenders.filter((t) => !tenders.includes(t)).map((t) => t.id);
   const canDo = (skill: string, except: string) => staff.filter((s) => s.id !== except && s.skills.includes(skill)).map((s) => s.id);
@@ -183,6 +185,7 @@ export default function Resources({ o }: { o: Opportunity }) {
     .filter((r) => r.attribute === "ram" && r.value !== null)
     .sort((a, b) => a.tender_id.localeCompare(b.tender_id))
     .map((r) => `${r.tender_id} cần ${r.value} ${r.unit}`).join(", ");
+  const unqualified = opportunities.filter((x) => plan?.selected.includes(x.tender.id) && x.qualification !== "QUALIFIED").map((x) => x.tender.id).sort();
   const saved = plan && w.sharing ? plan.baseline_minutes - plan.optimized_minutes : 0;
   const source = w.reuse?.applied ? T.reuse.applied(w.reuse.applied.length) : T.preset;
   const edited = staff.some((s) => cap[s.id] !== s.hours);
@@ -192,11 +195,13 @@ export default function Resources({ o }: { o: Opportunity }) {
     <div className={`stack ${w.computing && plans ? "dimmed" : ""}`} aria-busy={w.computing}>
       <StepHead step="resources" />
       {!o.planned && <StepDone o={o} step="resources" tone="warn" text={T.unplannedHere(o.tender.id)} />}
+      <WorklistPanel o={o} />
       {o.feasible === true && <StepDone o={o} step="resources" text={T.fitsHere(o.tender.id)} />}
       {plan && (
         <section className="panel pad stack tight" aria-live="polite">
           <h2 className="answer">{T.headline(plan.selected.length, tenders.length)}</h2>
           {plan.selected.length > 0 && <p className="lead">{w.sharing ? T.saving(hours(saved), hours(plan.baseline_minutes), hours(plan.optimized_minutes)) : T.notShared(hours(plan.optimized_minutes))}</p>}
+          {unqualified.length > 0 && <p className="notice"><Icon name="warn" /><span>{T.unqualified(TEXT.list(unqualified))} <a className="text-link" href="#/portfolio/plan">{T.toMain}</a></span></p>}
           {o.shortage && <p className="tone bad wrap"><Icon name="bad" />{o.tender.id}: {TEXT.why.shortage(o.shortage, hours)} {T.shortHint}</p>}
           <p className="muted small">{w.sharing ? `${source}. ` : ""}{T.assumed}. {unplanned.length > 0 && T.unplanned(unplanned)}</p>
         </section>
@@ -259,7 +264,7 @@ export default function Resources({ o }: { o: Opportunity }) {
         </details>
       )}
       <details className="panel"><summary>{T.sharedTitle}</summary>
-        <div className="inset"><ReusePanel key={reuseKey(w.reuse)} /></div>
+        <div className="inset"><button className="outline" onClick={openAssist}><Icon name="spark" />{T.reuse.open}</button></div>
         <div className="scroll">
           <table>
             <thead><tr><th>{T.task}</th><th className="num">{T.doOnce}</th><th className="num">{T.check}</th><th className="num">{T.instead}</th><th className="num">{T.saves}</th></tr></thead>

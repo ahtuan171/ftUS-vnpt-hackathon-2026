@@ -19,7 +19,7 @@ def expand_tasks(tasks: list, tender_ids: list, sharing: bool) -> list[dict]:
         tenders = [t for t in task["tender_ids"] if t in tender_ids]
         if not tenders:
             continue
-        if task["shared"] and sharing:
+        if task["shared"] and sharing and len(tenders) > 1:  # một gói thì không có gì để dùng chung
             add(task, task["id"], "shared", tenders, task["minutes"])
             for t in tenders:
                 add(task, f"{task['id']}-{t}-review", "review", [t], task["review_minutes"])

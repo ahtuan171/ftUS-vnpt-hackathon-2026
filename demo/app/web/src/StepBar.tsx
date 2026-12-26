@@ -15,7 +15,6 @@ export function TenderBar({ o, viewing }: { o: Opportunity; viewing: StepKey | n
       <div className="line">
         <div><p className="tender-name"><span className="id">{t.id}</span>{t.name}</p>
           <p className="meta"><Deadline o={o} />{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}</p></div>
-        <a className="button" href={`#/copilot/${t.id}`}><Icon name="spark" />{T.assistant}</a>
       </div>
       <ol className="steps" aria-label={T.label}>
         {STEPS.map((key) => (
@@ -30,6 +29,23 @@ export function TenderBar({ o, viewing }: { o: Opportunity; viewing: StepKey | n
     </section>
   );
 }
+
+/** Thanh bước khi gói chưa được tạo: cho biết sau khi nhập tên còn phải làm gì. */
+export const NewTenderBar = () => (
+  <section className="panel tender-bar no-print">
+    <p className="tender-name">{T.newTender}</p>
+    <ol className="steps" aria-label={T.label}>
+      {STEPS.map((key, i) => (
+        <li key={key} className={i ? "todo" : "next"}>
+          <a aria-current={i ? undefined : "step"}>
+            <span className="step-no">{i + 1}</span>
+            <span>{i ? T.name[key] : T.enter}<span className="step-state">{T.state[i ? "todo" : "next"]}</span></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
 
 /** Tiêu đề của một bước, kèm một câu nói phải làm gì. */
 export const StepHead = ({ step, children }: { step: StepKey; children?: ReactNode }) => (
