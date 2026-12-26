@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from engine import planning
 
-from . import delivery, remedies, workflow
+from . import cluster, delivery, remedies, workflow
 from .state import DATA_DIR, state
 
 router = APIRouter(prefix="/api")
@@ -35,7 +35,9 @@ def _qualify():
 
 
 def _plan():
-    delivery.post_approve_plan(delivery.ApprovePlan(staff_id=MANAGER))
+    view = cluster.post_analysis(cluster.Analyse(tender_ids=[t["id"] for t in state.planned_tenders()]))
+    cluster.post_decide(cluster.Decide(staff_id=MANAGER, versions={g["id"]: g["version"] for g in view["groups"] if not g["problem"]}))
+    delivery.post_approve_plan(delivery.ApprovePlan(staff_id=MANAGER, reason="Kịch bản demo: hai giấy tờ còn lại kiểm tra tay ở checklist, mặt hàng chưa có số liệu sẽ hỏi nhà cung cấp"))
 
 
 def _execute():
@@ -45,14 +47,18 @@ def _execute():
         elif job["kind"] != "review" and planning.work_of(job["task_id"]):
             delivery.post_execute(job["id"])
         delivery.post_verify(job["id"], delivery.ReviewOutput(staff_id=MANAGER))
-        state.timelogs[job["id"]] = {"minutes": job["minutes"], "simulated": True}
+        spent = {"execution": 0, "review": job["minutes"], "rework": 0} if job["kind"] == "review" else {"execution": job["minutes"], "review": 0, "rework": 0}
+        state.timelogs[job["id"]] = spent | {"minutes": job["minutes"], "simulated": True}
 
 
 def _draft():
     from . import main
     for tender_id in state.portfolio["selected"]:
         main.post_approve(tender_id, main.ApproveRequest(approver=f"Bid Manager ({MANAGER})"))
-        delivery.post_generate(tender_id)
+        bid = delivery.post_generate(tender_id)
+        for c in bid["checklist"]:
+            if c["manual"]:
+                delivery.post_checklist(tender_id, c["requirement_id"], delivery.ManualCheck(staff_id=MANAGER))
         # T1 cố ý có lỗi để cho thấy hệ thống chặn.
         delivery.put_quote(tender_id, delivery.Quote(**delivery.get_sample_quote(tender_id, broken=tender_id == "T1")))
 

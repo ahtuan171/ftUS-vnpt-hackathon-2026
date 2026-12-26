@@ -14,6 +14,7 @@ make start   # quay video: http://localhost:8000
 make ai-check # gọi AI thật, xem mục Nối AI
 make ai-demo # tạo lại câu trả lời viết sẵn cho kịch bản quay demo
 make test    # nghiệm thu 3 kịch bản, luật và luồng chặn lỗi
+make eval    # đo bộ đọc theo mẫu câu, không dùng AI
 make samples # tạo lại file giả lập trong data/samples
 ```
 
@@ -30,9 +31,12 @@ make samples # tạo lại file giả lập trong data/samples
 | `engine/discovery.py` | A | Lấy tin mời thầu từ World Bank hoặc CSV, lọc sơ bộ theo ngành hàng |
 | `app/server/feed.py` | A | Kho tin mời thầu (SQLite), tự cập nhật mỗi 6 giờ |
 | `engine/remedy.py` | A | Đề xuất cách bù điều kiện thiếu, tính kịp hạn, trạng thái đủ điều kiện |
+| `engine/cluster.py` | A | Tách yêu cầu thành việc, tìm nhóm dùng chung, kiểm tra từng gói trong nhóm |
 | `engine/planning.py` | A | Phân loại việc dùng chung, xếp lịch, kiểm tra độc lập kế hoạch |
 | `engine/execution.py` | A | Kết quả chung, kiểm tra dùng được cho từng gói |
 | `engine/bidfile.py` | A | Checklist, bản nháp, báo giá và các mục kiểm tra trước khi nộp |
+| `engine/supply.py` | A | Cộng số lượng các gói, so với tồn kho, hàng về và sức lắp đặt |
+| `engine/breakdown.py` | A | Gợi ý bước làm cho việc chưa có định mức, không đưa ra giờ |
 | `engine/patterns.py` | A | Đọc HSMT và tài liệu công ty theo mẫu câu, dùng khi chưa có AI |
 | `engine/assist.py` | A | Soạn email và viết lại bản nháp; bỏ bản AI thêm số liệu, địa chỉ hoặc làm mất nguồn |
 | `engine/copilot.py` | A | Trợ lý demo: nhận dạng câu hỏi theo từ khóa, trả lời từ dữ liệu thật |
@@ -102,7 +106,7 @@ Bước 5 vẫn xét cả gói chưa đủ điều kiện. Kế hoạch chính �
 | Trang | Làm gì |
 |---|---|
 | `#/portfolio/plan` | So làm chung với làm riêng, lịch dự kiến, 6 kiểm tra độc lập, duyệt kế hoạch |
-| `#/portfolio/shared` | Việc nào dùng chung toàn phần, một phần, làm riêng và khác nhau ở đâu |
+| `#/portfolio/shared` | Tách việc, xem nhóm dùng chung, kiểm tra từng gói, sửa và duyệt nhóm. Nhóm chưa duyệt thì chưa tính vào kế hoạch |
 | `#/portfolio/work` | Tạo kết quả chung một lần, duyệt, rồi kiểm tra riêng cho từng gói |
 | `#/bid/T1` | Checklist, ma trận đáp ứng, bản nháp, báo giá, kiểm tra, duyệt để nộp, xuất Word và Excel |
 | `#/knowledge` | Kết quả đã duyệt để dùng lại; mỗi lần dùng đều kiểm tra lại |
@@ -110,8 +114,19 @@ Bước 5 vẫn xét cả gói chưa đủ điều kiện. Kế hoạch chính �
 
 **Dựng nhanh để quay:** cuối trang "Hiệu quả" có 4 mốc. Mỗi mốc **xóa dữ liệu hiện tại**, rồi chạy các thao tác thật tới bước đó.
 
+**Vài quy tắc cần nhớ khi trình bày:**
+
+- Checklist có bốn mức: thiếu minh chứng, có minh chứng, đã làm, đã kiểm tra. Chỉ mức cuối mới tính là xong. Yêu cầu không có việc trong kế hoạch thì người dùng kiểm tra tay.
+- Kế hoạch còn việc thiếu giờ công, hoặc chưa chắc giao được hàng, thì phải ghi lý do mới duyệt được.
+- Việc dùng chung một phần có phần điều chỉnh riêng cho từng gói, đi kèm file Word của gói.
+- Giờ thực tế tách thành làm, kiểm tra và sửa lại. Trang Hiệu quả để riêng giờ người dùng ghi và giờ giả lập.
+- "Lợi nhuận nếu trúng" là số người dùng nhập, không phải dự đoán khả năng trúng.
+
+Kết quả kiểm thử theo kế hoạch v3: [TEST_V3.md](../docs/demo/TEST_V3.md).
+
 Phần đơn giản hóa hoặc giả lập:
 
+- Tồn kho, hàng về mỗi tuần, sức lắp đặt (`data/catalog.json`) và lợi nhuận mẫu (`data/tenders.json`) là số giả lập.
 - Bản nháp đầu và kết quả chung ghép theo mẫu từ minh chứng, không dùng AI.
 - Đơn giá, nội dung chuyên gia và giờ thực tế trong kịch bản dựng sẵn là giả lập, có ghi nhãn.
 - Lịch giả định 4 giờ mỗi người mỗi ngày (`DAY_MINUTES`), xếp lần lượt, không phải lịch tối ưu.

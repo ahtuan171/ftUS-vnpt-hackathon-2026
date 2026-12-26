@@ -126,7 +126,7 @@ export default function App() {
               {page === "staff" && <Staff />}
               {page === "products" && <Products />}
               {page === "knowledge" && <Knowledge />}
-              {page === "portfolio" && <Portfolio tab={id} />}
+              {page === "portfolio" && <Portfolio tab={id} focus={sub} />}
               {page === "bid" && <Bid id={id} tab={sub} />}
               {page === "impact" && <Impact />}
               {page === "run" && <RunView key={id} id={id} />}

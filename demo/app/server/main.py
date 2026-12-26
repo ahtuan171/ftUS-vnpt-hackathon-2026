@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from engine import rules, solver
 
-from . import assist, delivery, demo, feed, persist, remedies, workflow
+from . import assist, cluster, delivery, demo, feed, persist, remedies, workflow
 from .state import DEMO_DIR, state
 
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
@@ -34,6 +34,7 @@ app = FastAPI(title="BidScale AI demo", lifespan=lifespan)
 app.include_router(workflow.router)
 app.include_router(remedies.router)
 app.include_router(delivery.router)
+app.include_router(cluster.router)
 app.include_router(assist.router)
 app.include_router(demo.router)
 app.include_router(feed.router)

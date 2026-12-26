@@ -27,9 +27,14 @@ class State:
         self.preset = {t["id"] for t in self.tenders}  # gói mẫu có danh sách việc soạn sẵn
         self.reuse = None  # đề xuất việc trùng gần nhất
         self.approved_reuse = None  # (các nhóm, mã đã duyệt) của lần duyệt gần nhất
+        self.clusters = None  # lần phân tích việc giữa các gói gần nhất và quyết định của từng nhóm
+        self.efforts = {}  # mã việc mới -> số phút người dùng ước tính
         self.company = load("company")
         catalog = load("catalog")  # sản phẩm, đối tác, thời gian gia hạn
         self.catalog = {k: catalog[k] for k in ("products", "partners", "renewals")}
+        self.supply = catalog["supply"]  # tồn kho, hàng về mỗi tuần, sức lắp đặt: số giả lập, sửa được
+        self.profits = {t["id"]: t.pop("profit_if_won") for t in self.tenders}  # lợi nhuận dự kiến nếu trúng, người dùng nhập
+        self.checks = {}  # requirement_id -> người đã kiểm tra tài liệu, cho yêu cầu không có việc trong kế hoạch
         self.company["evidence"] += catalog["evidence"]
         product_of = {e: p["id"] for p in self.catalog["products"] for e in p.pop("evidence_ids")}
         for t in self.tenders:

@@ -1,0 +1,31 @@
+{
+  "note": "Câu tự viết để thử bộ đọc theo mẫu câu với cách diễn đạt ngoài bộ HSMT giả lập. Không phải trích từ HSMT thật. Không sửa bộ đọc theo các câu này rồi báo lại kết quả như số đo độc lập.",
+  "rows": [
+    { "text": "Nhà thầu phải cung cấp bản sao giấy phép kinh doanh được chứng thực.", "attribute": "business_registration", "value": null },
+    { "text": "Nhà thầu có giấy chứng nhận đăng ký doanh nghiệp do cơ quan có thẩm quyền cấp.", "attribute": "business_registration", "value": null },
+    { "text": "Tài liệu chứng minh tư cách pháp nhân phải còn giá trị.", "attribute": "business_registration", "value": null },
+    { "text": "Hệ thống quản lý chất lượng phải được chứng nhận theo TCVN ISO 9001:2015.", "attribute": "iso_9001", "value": null },
+    { "text": "Nhà thầu có chứng nhận hệ thống quản lý chất lượng do tổ chức độc lập cấp.", "attribute": "iso_9001", "value": null },
+    { "text": "Nhà thầu có chứng nhận ISO/IEC 27001 về an toàn thông tin.", "attribute": "iso_27001", "value": null },
+    { "text": "Nhà thầu phải có hệ thống quản lý an toàn thông tin được chứng nhận.", "attribute": "iso_27001", "value": null },
+    { "text": "Hàng hóa phải kèm thư ủy quyền của hãng sản xuất hoặc nhà phân phối chính thức.", "attribute": "manufacturer_authorization", "value": null },
+    { "text": "Nhà thầu phải có giấy phép bán hàng của nhà sản xuất (MAF).", "attribute": "manufacturer_authorization", "value": null },
+    { "text": "Nộp báo cáo tài chính đã kiểm toán các năm 2023, 2024 và 2025.", "attribute": "financial_report", "value": null },
+    { "text": "Nhà thầu nộp BCTC ba năm liền kề có xác nhận của cơ quan thuế.", "attribute": "financial_report", "value": null },
+    { "text": "Doanh thu bình quân ba năm gần nhất không thấp hơn 25 tỷ đồng, có tài liệu kèm theo.", "attribute": "annual_revenue", "value": 25 },
+    { "text": "Doanh thu hằng năm tối thiểu 25.000.000.000 VND.", "attribute": "annual_revenue", "value": 25 },
+    { "text": "Đã hoàn thành ít nhất một hợp đồng tương tự trị giá từ 8 tỷ đồng.", "attribute": "similar_contract", "value": 8 },
+    { "text": "Nhà thầu có hợp đồng cung cấp thiết bị cùng loại với giá trị tối thiểu 8 tỷ đồng.", "attribute": "similar_contract", "value": 8 },
+    { "text": "Bộ nhớ trong tối thiểu 16 GB DDR5.", "attribute": "ram", "value": 16 },
+    { "text": "Máy phải có RAM 32GB trở lên.", "attribute": "ram", "value": 32 },
+    { "text": "Ổ cứng thể rắn tối thiểu 1 TB.", "attribute": "ssd", "value": 1024 },
+    { "text": "Dung lượng SSD NVMe tối thiểu 1 TB.", "attribute": "ssd", "value": 1024 },
+    { "text": "Thiết bị phải được bảo hành chính hãng 03 năm tại nơi sử dụng.", "attribute": "warranty", "value": 36 },
+    { "text": "Thời hạn bảo hành không ít hơn 24 tháng và có linh kiện thay thế.", "attribute": "warranty", "value": 24 },
+    { "text": "Khuyến khích sản phẩm có nhãn Energy Star.", "attribute": "energy_label", "value": null },
+    { "text": "Ưu tiên thiết bị được dán nhãn tiết kiệm năng lượng.", "attribute": "energy_label", "value": null },
+    { "text": "Nhà thầu có cam kết không tranh chấp tại tòa án.", "attribute": null, "value": null },
+    { "text": "Nhân sự lắp đặt phải có chứng chỉ an toàn điện.", "attribute": null, "value": null },
+    { "text": "Hồ sơ phải được nộp trước thời điểm đóng thầu.", "attribute": null, "value": null }
+  ]
+}

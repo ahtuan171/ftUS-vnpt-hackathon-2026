@@ -16,7 +16,11 @@ flowchart TD
         B5 --> B6["6. Quyết định<br/>duyệt tham gia"]
     end
     subgraph P2["Cả đội: Danh mục và nguồn lực"]
-        D1["Kế hoạch chung<br/>chọn gói, xếp lịch"] --> D2["Duyệt kế hoạch"]
+        G1["Tách yêu cầu thành việc"] --> G2["Tìm nhóm việc<br/>dùng chung"]
+        G2 --> G3["Luật kiểm tra<br/>từng gói trong nhóm"]
+        G3 --> G4["Duyệt nhóm"]
+        G4 --> D1["Kế hoạch chung<br/>chọn gói, xếp lịch"]
+        D1 --> D2["Duyệt kế hoạch"]
         D2 --> D3["Làm việc chung một lần"]
         D3 --> D4["Kiểm tra riêng<br/>cho từng gói"]
     end
@@ -27,7 +31,7 @@ flowchart TD
         Q2 -->|"Hết"| H3["Duyệt để nộp<br/>xuất Word, Excel"]
         H3 --> H4["Người dùng tự nộp<br/>ghi mã và kết quả"]
     end
-    Q1 -->|"Rồi"| D1
+    Q1 -->|"Rồi"| G1
     B6 --> H1
     D4 --> H1
     D4 --> K["Kho tri thức"]
@@ -46,13 +50,19 @@ Hai nhánh sau khi gói đủ điều kiện chạy độc lập: **duyệt tham
 | 4. Xử lý thiếu sót | `#/fix/T1` | Yêu cầu chưa đạt | Cách bù, email, minh chứng mới | Mọi điều kiện bắt buộc đã đạt |
 | 5. Xếp nguồn lực | `#/resources/T1` | Việc, giờ công, giờ của đội | Đội có kịp không, việc nào làm chung | Đội đủ giờ |
 | 6. Quyết định | `#/decide/T1` | Kết quả các bước trên | Duyệt tham gia, báo cáo | Đã duyệt tham gia |
-| Kế hoạch | `#/portfolio/plan` | Mọi gói đủ điều kiện | Gói được chọn, lịch, 6 kiểm tra độc lập | Đã duyệt kế hoạch |
+| Việc dùng chung | `#/portfolio/shared` | Yêu cầu của các gói được chọn | Nhóm việc kèm kiểm tra từng gói, việc còn thiếu giờ công | Đã duyệt các nhóm muốn làm chung |
+| Kế hoạch | `#/portfolio/plan` | Mọi gói đủ điều kiện, tồn kho và sức lắp đặt | Gói được chọn, lịch, 6 kiểm tra độc lập, khả năng giao hàng | Đã duyệt kế hoạch; còn cảnh báo thì phải ghi lý do |
 | Thực hiện | `#/portfolio/work` | Kế hoạch đã duyệt | Kết quả chung, kiểm tra riêng từng gói | Mọi việc đã xác minh |
 | Chuẩn bị hồ sơ | `#/bid/T1` | Yêu cầu, minh chứng, kết quả chung | Checklist, ma trận, bản nháp, báo giá | Đã duyệt để nộp |
 | Kho tri thức | `#/knowledge` | Kết quả chung đã dùng cho ít nhất một gói | Kết quả dùng lại được | Không áp dụng |
+| Bài học | `#/knowledge`, `#/bid/T1` | Kết quả thầu và ghi chú của người dùng | Ghi chú đọc lại được ở gói sau | Không áp dụng |
 | Hiệu quả | `#/impact` | Dữ liệu của mọi chặng | Số liệu tổng hợp | Không áp dụng |
 
 Bước 5 tính cả gói còn thiếu điều kiện và có ghi chú trên trang. Kế hoạch chính chỉ lấy gói đủ điều kiện; gói còn thiếu nằm trong kịch bản mô phỏng.
+
+**Nhóm việc chưa duyệt thì chưa được tính tiết kiệm vào kế hoạch chính.** Số giờ ở bước 5 là mô phỏng, coi như mọi việc trùng đều làm chung.
+
+Hệ thống ghép nhóm theo loại yêu cầu và sản phẩm chào. Câu chữ giống nhau chỉ để nêu cặp cần xem, không đủ để gom: ISO 9001 và ISO 27001 giống tới 95% nhưng là hai chứng chỉ khác nhau. Yêu cầu ngoài danh mục việc có sẵn thành việc mới và chờ người dùng nhập giờ, không tính là 0 giờ.
 
 ## 3. Ai quyết định việc gì
 
@@ -91,7 +101,7 @@ stateDiagram-v2
 
 Hồ sơ chỉ duyệt được khi mọi mục sau đạt:
 - Đã duyệt tham gia ở bước 6 và đủ điều kiện bắt buộc.
-- Kết quả dùng chung đã kiểm tra cho gói này.
+- Mọi phần bắt buộc đã có người kiểm tra cho gói này. Có minh chứng thôi thì chưa đủ.
 - Bản nháp không còn chỗ trống và khớp dữ liệu mới nhất.
 - Báo giá đúng số lượng, thành tiền, tổng giá, thời gian bảo hành và hiệu lực hồ sơ.
 
@@ -103,7 +113,8 @@ Mục **chưa kiểm tra** cũng chặn duyệt như mục lỗi.
 |---|---|
 | Sửa yêu cầu, đổi sản phẩm chào, đổi minh chứng đang dùng | Hủy duyệt tham gia, đối chiếu lại |
 | Minh chứng có bản mới | Kết quả chung dùng bản cũ thành "Hết hiệu lực", phải tạo và kiểm tra lại |
-| Gói, minh chứng hoặc giờ công đổi sau khi duyệt kế hoạch | Báo cần duyệt lại kế hoạch |
+| Yêu cầu, minh chứng, sản phẩm hoặc hạn nộp của một nhóm việc đổi sau khi duyệt nhóm | Nhóm hết hiệu lực, không được tính vào kế hoạch cho tới khi duyệt lại |
+| Gói, minh chứng, giờ công hoặc khả năng giao hàng đổi sau khi duyệt kế hoạch | Báo cần duyệt lại kế hoạch |
 | Sửa hồ sơ sau khi duyệt | Chuyển sang "Cần duyệt lại" |
 | Dữ liệu đổi sau khi nộp | Hồ sơ đã nộp giữ nguyên |
 
@@ -115,7 +126,7 @@ Mục **chưa kiểm tra** cũng chặn duyệt như mục lỗi.
 | Cách bù | Không cần | Gia hạn, ước tính 14 ngày | Xin hãng, ước tính 7 ngày |
 | Sau khi bù | Đủ điều kiện | Đủ điều kiện | Đủ điều kiện |
 
-Khi cả ba đủ điều kiện, làm riêng chỉ kịp T1 và T2. Làm chung thì kịp cả ba, tổng giờ công từ 90 còn 66,5 giờ. Đây là giờ giả định, chưa phải số đo thực tế.
+Khi cả ba đủ điều kiện, làm riêng chỉ kịp T1 và T2. Duyệt 5 nhóm việc chung rồi thì kịp cả ba, tổng giờ công từ 90 còn 66,5 giờ. Đây là giờ giả định, chưa phải số đo thực tế.
 
 Trang "Hiệu quả" có 4 nút dựng sẵn, mỗi nút xóa dữ liệu hiện tại rồi chạy tới một mốc:
 1. T2, T3 đã đủ điều kiện.
@@ -127,4 +138,7 @@ Trang "Hiệu quả" có 4 nút dựng sẵn, mỗi nút xóa dữ liệu hiện
 
 - HSMT T1–T3, dữ liệu công ty và đơn giá đều là giả lập.
 - Chưa có đăng nhập; quyền theo vai được chọn trên trang.
-- Chưa xử lý HSMT sửa đổi và chưa xét ràng buộc giao hàng.
+- Chưa xử lý HSMT sửa đổi.
+- Khả năng giao hàng dùng số giả lập và coi như các gói ký hợp đồng cùng ngày. Hệ thống cảnh báo, chưa tự đổi gói được chọn theo khả năng giao.
+- Đổi giờ của đội sau khi duyệt chưa làm kế hoạch hết hiệu lực.
+- Bộ đọc theo mẫu câu bỏ sót nhiều cách diễn đạt lạ. Số đo ở [TEST_V3.md](TEST_V3.md).

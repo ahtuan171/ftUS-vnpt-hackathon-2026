@@ -117,22 +117,51 @@ export interface PlanJob {
 }
 export interface Plan { status: string; selected: string[]; excluded: Portfolio["excluded"]; baseline_minutes: number; optimized_minutes: number; jobs: PlanJob[]; checks: Check[] }
 export interface PlannedTask extends Task { reuse_type: "FULL" | "PARTIAL" | "UNIQUE" | "UNVERIFIED"; reuse_reason: string; differences: Record<string, Record<string, string>>; requirement_ids: string[] }
-export interface Overview { main: { shared: Plan; separate: Plan }; conditional: Plan | null; outside: { tender_id: string; reason: string }[]; tasks: PlannedTask[]; day_hours: number }
+export interface TaskRow { requirement_id: string; text: string; page: number | null; need: string; mandatory: boolean; status: string; evidence: { id: string; name: string; source: string; version: number; file_id: string | null } | null }
+export interface TaskGroup {
+  id: string; work_id: string; name: string; version: number; status: "READY" | "APPROVED" | "REJECTED" | "STALE"; reuse_type: "FULL" | "PARTIAL" | "UNIQUE" | "REVIEW" | "BLOCKED";
+  tender_ids: string[]; proposed: string[]; core_minutes: number | null; separate_minutes: number | null; shared_minutes: number | null; saved_minutes: number | null; problem: string | null;
+  approver: string | null; at: string | null; note: string; reasons: string[]; checks: string[];
+  members: { tender_id: string; review_minutes: number; gates: { name: string; ok: boolean | null; detail: string }[]; rows: TaskRow[] }[];
+}
+interface Quoted { id: string; tender_id: string; text: string; page: number | null }
+export interface Analysis {
+  run: { tender_ids: string[]; at: string; method: "embedding" | "text"; stale: boolean }; coverage: { total: number; ready: number; missing: string[] }; groups: TaskGroup[]; unqualified: string[];
+  single: { id: string; work_id: string; name: string; tender_id: string; minutes: number | null; source: "template" | "user" | "new"; mandatory: boolean; requirements: Omit<Quoted, "tender_id">[] }[];
+  own: { id: string; name: string; tender_id: string; minutes: number }[]; near: { a: Quoted; b: Quoted; score: number; reason: string }[];
+  totals: { separate: number; approved: number; possible: number };
+}
+export type Objective = "count" | "profit";
+export interface Delivery { id: string | null; name: string; demand: Record<string, number>; stock: number | null; weekly: number | null; ok: boolean | null; detail: string }
+export interface StepHint { by: Author; note: string; steps: string[]; output: string }
+export interface NextItem { kind: "shared" | "bid"; title: string; tender_ids: string[]; detail: string }
+export interface Lesson { tender_id: string; name: string; outcome: OutcomeKey; lesson: string; at: string }
+export interface Spent { execution: number; review: number; rework: number }
+export interface Actual extends Spent { jobs: number; estimate: number; minutes: number }
+export interface Overview {
+  same_set: { tender_ids: string[]; separate_minutes: number; shared_minutes: number }; groups: { approved: number; total: number }; missing_efforts: { work_id: string; name: string; tender_ids: string[] }[];
+  objective: Objective; profits: Record<string, number | null>; delivery: Delivery[]; warnings: string[];
+  main: { shared: Plan; separate: Plan }; conditional: Plan | null; outside: { tender_id: string; reason: string }[]; tasks: PlannedTask[]; day_hours: number;
+}
 export interface OutputLine { evidence_id: string; evidence_version: number; name: string; source: string; file_id: string | null; value: string; valid_until: string | null; needs: Record<string, string> }
 export interface Output { id: string; name: string; version: number; status: string; note: string; reviewer: string | null; created_at: string; lines: OutputLine[]; tender_ids: string[] }
 export interface Use { status: "WAITING" | "READY" | "PASS" | "FAIL" | "STALE"; checks: { requirement_id: string; text: string; need: string; mandatory: boolean; ok: boolean; reason: string }[]; reviewer: string | null }
 export interface WorkJob extends PlanJob {
   task_id: string;
-  status: JobStatus; output: Output | null; use: Use | null; result: { text: string; by: string } | null; actual: { minutes: number; simulated: boolean } | null;
+  status: JobStatus; output: Output | null; use: Use | null; result: { text: string; by: string } | null; actual: (Partial<Spent> & { minutes: number; simulated: boolean }) | null;
+  adapt: { lines: { requirement_id: string; text: string; need: string; others: Record<string, string>; ok: boolean; have: string | null }[]; text: string; saved: boolean } | null;
 }
-export interface Work { selected: string[]; approver: string; approved_at: string; stale: boolean; baseline_minutes: number; optimized_minutes: number; jobs: WorkJob[] }
+export interface Work { selected: string[]; approver: string; approved_at: string; stale: boolean; baseline_minutes: number; optimized_minutes: number; jobs: WorkJob[]; warnings?: string[]; reason?: string }
 export interface QuoteItem { name: string; unit: string; quantity: number; unit_price: number; total: number }
 export interface Quote { items: QuoteItem[]; tax_percent: number; grand_total: number; warranty_months: number; validity_days: number }
 export type BidStatus = "NONE" | "IN_PREPARATION" | "READY_FOR_REVIEW" | "READY_FOR_SUBMISSION" | "STALE" | "SUBMITTED";
+export type Stage = "MISSING" | "EVIDENCE" | "PREPARED" | "VERIFIED";
 export type OutcomeKey = "WON" | "LOST" | "DISQUALIFIED" | "CANCELLED";
 export interface Bid {
   status: BidStatus; revision: number; matrix: MatchRow[]; quote: Quote | null; outcome: OutcomeKey | null;
-  checklist: { requirement_id: string; text: string; mandatory: boolean; document: string | null; action: string; owner: string | null; done: boolean; due: string }[];
+  checklist: { requirement_id: string; text: string; mandatory: boolean; document: string | null; action: string; owner: string | null; done: boolean; due: string; page: number | null;
+    stage?: Stage; work?: { id: string; name: string; tender_ids: string[] }; output?: { id: string; version: number; stale: boolean } | null; checked_by?: string | null; manual?: boolean }[];
+  lesson: string;
   sections: { key: string; title: string; text: string; edited: boolean }[];
   findings: { code: string; name: string; status: "PASS" | "FAIL" | "NOT_CHECKED"; detail: string; blocking: boolean; source: string | null }[];
   final: { approver: string; at: string; revision: number } | null; submission: { receipt: string; by: string; at: string; revision: number } | null;
@@ -141,7 +170,7 @@ export interface Suggestion { id: string; name: string; version: number; tender_
 export interface Knowledge extends Output { used_by: string[]; reused: number }
 export interface Metrics {
   tenders: number; with_requirements: number; qualified: string[]; recovered: string[]; selected: string[]; baseline_minutes: number; optimized_minutes: number;
-  jobs: number; jobs_done: number; logged_jobs: number; logged_estimate: number; logged_actual: number; logged_simulated: boolean; bids: number; ready: string[]; submitted: string[];
+  jobs: number; jobs_done: number; measured: Actual; simulated: Actual; bids: number; ready: string[]; submitted: string[];
   won: string[]; failed: number; not_checked: number; shared_uses: number; outputs: number; reused: number;
 }
 export type DemoStage = "qualified" | "planned" | "executed" | "drafted";
@@ -171,13 +200,21 @@ export const api = {
   updateRemedy: (id: string, body: RemedyPatch) => post(`/remedies/${id}`, body, "PATCH"),
   setProduct: (id: string, product_id: string) => post(`/tenders/${id}/product`, { product_id }),
   useEvidence: (id: string, evidence_id: string) => post(`/tenders/${id}/evidence`, { evidence_id }),
-  overview: (staff_hours: Record<string, number>) => post<Overview>("/portfolio/plan", { staff_hours }),
-  approvePlan: (staff_id: string, staff_hours: Record<string, number>) => post<Work>("/portfolio/approve", { staff_id, staff_hours }),
+  overview: (staff_hours: Record<string, number>, objective: Objective) => post<Overview>("/portfolio/plan", { staff_hours, objective }),
+  approvePlan: (staff_id: string, staff_hours: Record<string, number>, objective: Objective, reason: string) => post<Work>("/portfolio/approve", { staff_id, staff_hours, objective, reason }),
+  setSupply: (id: string, stock: number, weekly: number) => post(`/supply/${id}`, { stock, weekly }, "PUT"),
+  setProfit: (id: string, amount: number) => post(`/tenders/${id}/profit`, { amount }, "PUT"),
+  createGroup: (work_id: string, tender_ids: string[]) => post<Analysis>("/reuse-groups", { work_id, tender_ids }),
+  mergeWorks: (a: string, b: string) => post<Analysis>("/reuse-groups/merge", { requirement_ids: [a, b] }),
+  stepHint: (work_id: string) => post<StepHint>(`/task-analysis/works/${work_id}/steps`),
+  checkItem: (id: string, requirement_id: string, staff_id: string) => post(`/bids/${id}/checklist/${requirement_id}/verify`, { staff_id }),
+  next: () => request<NextItem[]>("/next"),
+  lessons: () => request<Lesson[]>("/lessons"),
   work: () => request<Work | null>("/work"),
   execute: (id: string) => post(`/work/${id}/execute`),
   verify: (id: string, staff_id: string, note = "") => post(`/work/${id}/verify`, { staff_id, note }),
   submitResult: (id: string, staff_id: string, text: string) => post(`/work/${id}/result`, { staff_id, text }),
-  logTime: (id: string, minutes: number) => post(`/work/${id}/time`, { minutes }, "PUT"),
+  logTime: (id: string, spent: Spent) => post(`/work/${id}/time`, spent, "PUT"),
   bid: (id: string) => request<Bid>(`/bids/${id}`),
   generateBid: (id: string) => post(`/bids/${id}/generate`),
   editSection: (id: string, key: string, text: string) => post(`/bids/${id}/sections/${key}`, { text }, "PATCH"),
@@ -185,7 +222,7 @@ export const api = {
   saveQuote: (id: string, quote: Quote) => post(`/bids/${id}/quote`, quote, "PUT"),
   approveBid: (id: string, staff_id: string) => post(`/bids/${id}/approve`, { staff_id }),
   recordSubmission: (id: string, staff_id: string, receipt: string) => post(`/bids/${id}/submission`, { staff_id, receipt }),
-  setOutcome: (id: string, outcome: OutcomeKey) => post(`/bids/${id}/outcome`, { outcome }),
+  setOutcome: (id: string, outcome: OutcomeKey, lesson: string) => post(`/bids/${id}/outcome`, { outcome, lesson }),
   bidFileUrl: (id: string, kind: "xlsx" | "docx") => `/api/bids/${id}/export.${kind}`,
   knowledge: () => request<Knowledge[]>("/knowledge"),
   revoke: (id: string, staff_id: string) => post(`/knowledge/${id}/revoke`, { staff_id }),
@@ -251,6 +288,10 @@ export const api = {
   draftEmail: (remedy_id: string) => post<EmailDraft>("/assist/email", { remedy_id }),
   rewriteSection: (tender_id: string, key: string, style: RewriteStyle) => post<Rewrite>("/assist/section", { tender_id, key, style }),
   findReuse: () => post<Reuse>("/reuse/find"),
-  applyReuse: (approved: string[]) => post<Reuse>("/reuse/apply", { approved }),
+  analysis: () => request<Analysis | null>("/task-analysis"),
+  analyse: (tender_ids: string[]) => post<Analysis>("/task-analysis", { tender_ids }),
+  editGroup: (id: string, body: { version: number; tender_ids?: string[]; core_minutes?: number }) => post<Analysis>(`/reuse-groups/${id}`, body, "PATCH"),
+  decideGroups: (staff_id: string, versions: Record<string, number>, approve: boolean, reason = "") => post<Analysis>("/reuse-groups/decide", { staff_id, versions, approve, reason }),
+  setEffort: (work_id: string, minutes: number) => post<Analysis>(`/task-analysis/works/${work_id}`, { minutes }, "PUT"),
   ask: (body: { tender_id: string; question: string; requirement_id?: string }) => post<Answer>("/copilot", body),
 };

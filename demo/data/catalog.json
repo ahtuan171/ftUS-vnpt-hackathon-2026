@@ -11,5 +11,20 @@
   "partners": [
     { "id": "N01", "name": "Hãng giả lập Demo Computer", "documents": ["manufacturer_authorization"], "lead_days": 7 }
   ],
-  "renewals": { "E07": { "lead_days": 14 } }
+  "renewals": { "E07": { "lead_days": 14 } },
+  "supply": [
+    { "id": "laptop", "name": "Máy tính xách tay", "match": "máy tính xách tay", "stock": 250, "weekly": 120, "install": true },
+    { "id": "workstation", "name": "Máy trạm di động", "match": "máy trạm di động", "stock": 60, "weekly": 40, "install": true },
+    { "id": "graphic", "name": "Máy trạm đồ họa", "match": "máy trạm đồ họa", "stock": 10, "weekly": 20, "install": true },
+    { "id": "monitor", "name": "Màn hình rời", "match": "màn hình", "stock": 80, "weekly": 60, "install": false },
+    { "id": "bag", "name": "Túi đựng máy tính", "match": "túi đựng máy", "stock": 600, "weekly": 200, "install": false },
+    { "id": "backpack", "name": "Balo đựng máy", "match": "balo đựng máy", "stock": 300, "weekly": 200, "install": false },
+    { "id": "mouse", "name": "Chuột không dây", "match": "chuột", "stock": 900, "weekly": 300, "install": false },
+    { "id": "dock", "name": "Đế chuyển đổi USB-C", "match": "đế chuyển đổi", "stock": 120, "weekly": 50, "install": false },
+    { "id": "software", "name": "Phần mềm theo bản quyền", "match": "phần mềm", "stock": 2000, "weekly": 0, "install": false },
+    { "id": "key", "name": "Khóa bảo mật vật lý", "match": "khóa bảo mật", "stock": 150, "weekly": 40, "install": false },
+    { "id": "cabinet", "name": "Tủ sạc máy tính", "match": "tủ sạc", "stock": 4, "weekly": 3, "install": false },
+    { "id": "switch", "name": "Bộ chuyển mạch", "match": "bộ chuyển mạch", "stock": 20, "weekly": 10, "install": false },
+    { "id": "INSTALL", "name": "Lắp đặt, cài máy tại nơi sử dụng", "match": "?", "stock": 0, "weekly": 150, "install": false }
+  ]
 }

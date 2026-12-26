@@ -35,6 +35,12 @@ def jobs(api):
     return {j["id"]: j for j in api.get("/api/work").json()["jobs"]}
 
 
+def approve_groups(api, tenders=("T1", "T2", "T3")):
+    view = api.post("/api/task-analysis", json={"tender_ids": list(tenders)}).json()
+    ok = {g["id"]: g["version"] for g in view["groups"] if not g["problem"]}
+    assert api.post("/api/reuse-groups/decide", json=NV1 | {"versions": ok}).status_code == 200
+
+
 def findings(api, tender_id):
     return {f["code"]: f["status"] for f in api.get(f"/api/bids/{tender_id}").json()["findings"]}
 
@@ -50,15 +56,19 @@ def test_main_plan_only_takes_qualified_tenders(api):
     assert all(c["ok"] for c in plan["main"]["shared"]["checks"])
     prepare(api, "qualified")
     main = api.post("/api/portfolio/plan", json={}).json()["main"]
+    assert main["shared"] == main["separate"] and len(main["shared"]["selected"]) == 2  # chưa duyệt nhóm thì chưa được tính tiết kiệm
+    approve_groups(api)
+    main = api.post("/api/portfolio/plan", json={}).json()["main"]
     assert (main["shared"]["selected"], main["shared"]["optimized_minutes"]) == (["T1", "T2", "T3"], 3990)
     assert len(main["separate"]["selected"]) == 2 and all(c["ok"] for p in main.values() for c in p["checks"])
 
 
 def test_reuse_types(api):
+    approve_groups(api)
     kinds = {t["id"]: t["reuse_type"] for t in api.post("/api/portfolio/plan", json={}).json()["tasks"]}
     assert (kinds["S1"], kinds["S4"], kinds["T1-U1"]) == ("FULL", "PARTIAL", "UNIQUE")
     state.requirement("T1-R01")["needs_review"] = True
-    assert {t["id"]: t["reuse_type"] for t in api.post("/api/portfolio/plan", json={}).json()["tasks"]}["S1"] == "UNVERIFIED"
+    assert {t["id"]: t["reuse_type"] for t in api.post("/api/portfolio/plan", json={}).json()["tasks"]}.get("S1") is None  # căn cứ đổi nên nhóm hết hiệu lực
 
 
 def test_checker_finds_each_problem():
@@ -218,6 +228,6 @@ def test_metrics_follow_the_demo(api):
     prepare(api, "drafted")
     m = api.get("/api/metrics").json()
     assert (m["recovered"], m["baseline_minutes"], m["optimized_minutes"]) == (["T2", "T3"], 5400, 3990)
-    assert m["logged_simulated"] and m["ready"] == m["submitted"] == [] and m["failed"] == 2
-    api.put("/api/work/S1/time", json={"minutes": 100})
-    assert jobs(api)["S1"]["actual"] == {"minutes": 100, "simulated": False}
+    assert m["measured"]["jobs"] == 0 and m["simulated"]["minutes"] == 3990 and m["ready"] == m["submitted"] == [] and m["failed"] == 2
+    api.put("/api/work/S1/time", json={"execution": 80, "rework": 20})
+    assert jobs(api)["S1"]["actual"] == {"execution": 80, "review": 0, "rework": 20, "minutes": 100, "simulated": False}

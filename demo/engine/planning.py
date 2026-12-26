@@ -6,7 +6,7 @@ Lịch là xếp tham lam theo thứ tự phụ thuộc, không phải lời gi�
 from datetime import date, timedelta
 
 from engine import remedy
-from engine.reuse import WORK_OF
+from engine.reuse import WORK_OF, work_key
 
 DAY_MINUTES = 240  # giả định mỗi người dành 4 giờ mỗi ngày làm việc cho hồ sơ thầu
 HOLIDAYS = {date(2027, 1, 1)}
@@ -16,13 +16,13 @@ WORKS = set(WORK_OF.values())
 def work_of(task_id: str) -> str | None:
     """`S4-T3-own`, `S4-P02` và `S4` cùng là việc S4."""
     head = task_id.split("-")[0]
-    return head if head in WORKS else None
+    return head if head in WORKS or head.startswith("N_") else None
 
 
 def classify(task: dict, rows_by_tender: dict[str, list[dict]]) -> dict:
     """FULL: cùng ngưỡng. PARTIAL: lõi chung, phải kiểm tra ngưỡng riêng. UNIQUE: một gói. UNVERIFIED: chưa đủ căn cứ."""
     work = work_of(task["id"])
-    rows = [r for t in task["tender_ids"] for r in rows_by_tender.get(t, []) if WORK_OF.get(r["requirement"]["attribute"]) == work] if work else []
+    rows = [r for t in task["tender_ids"] for r in rows_by_tender.get(t, []) if work_key(r["requirement"]) == work] if work else []
     needs = {}
     for r in rows:
         q = r["requirement"]
@@ -84,6 +84,16 @@ def schedule(jobs: list[dict], tenders: list[dict], today: date) -> list[dict]:
     return sorted(done.values(), key=lambda j: (j["start"], j["id"]))
 
 
+def required(tasks: list[dict], selected: list[str], jobs: list[dict]) -> set[str]:
+    """Mã mọi việc phải có của các gói được chọn: hoặc gói tự làm, hoặc có việc chung kèm phần kiểm tra riêng."""
+    ids, out = {j["id"] for j in jobs}, set()
+    for t in tasks:
+        for x in t["tender_ids"]:
+            if x in selected:
+                out |= {t["id"], f"{t['id']}-{x}-review"} if t["shared"] and t["id"] in ids else {f"{t['id']}-{x}" if t["shared"] else t["id"]}
+    return out
+
+
 def check(jobs: list[dict], required: set[str], tenders: list[dict], staff: list[dict], capacity: dict[str, int]) -> list[dict]:
     """Kiểm tra lại từ đầu, không dùng kết quả trung gian của bộ tối ưu hay bộ xếp lịch."""
     by_id, people, due = {j["id"]: j for j in jobs}, {s["id"]: s for s in staff}, {t["id"]: remedy.due_date(t).isoformat() for t in tenders}
@@ -93,6 +103,6 @@ def check(jobs: list[dict], required: set[str], tenders: list[dict], staff: list
                if a["staff_id"] == b["staff_id"] and a["start"] < b["end"] and b["start"] < a["end"]]
     order = [j["id"] for j in jobs if any(d not in by_id or by_id[d]["end"] > j["start"] for d in j["depends_on"])]
     late = [f"{j['name']} ({t})" for j in jobs for t in j["tender_ids"] if j["end_date"] > due[t]]
-    results = (("Đủ mọi việc bắt buộc", sorted(required - set(by_id))), ("Đúng kỹ năng", skill), ("Không ai vượt giờ", over),
+    results = (("Đủ mọi việc đã có giờ công", sorted(required - set(by_id))), ("Đúng kỹ năng", skill), ("Không ai vượt giờ", over),
                ("Không ai làm hai việc cùng lúc", overlap), ("Đúng thứ tự phụ thuộc", order), ("Xong trước mốc nội bộ", late))
     return [{"name": name, "ok": not bad, "problems": bad} for name, bad in results]

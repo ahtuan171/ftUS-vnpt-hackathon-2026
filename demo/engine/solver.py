@@ -5,27 +5,26 @@ from ortools.sat.python import cp_model
 TIME_LIMIT_SECONDS = 8
 
 
+def _job(task, job_id, kind, tenders, minutes) -> dict:
+    return {"id": job_id, "task_id": task["id"], "name": task["name"], "kind": kind, "skill": task["skill"], "tender_ids": tenders, "minutes": minutes}
+
+
+def _options(task: dict, tenders: list[str]) -> tuple[list[dict], list[dict]]:
+    """Hai cách làm một việc: mỗi gói tự làm, hoặc làm phần chung một lần rồi kiểm tra riêng. Cách sau rỗng nếu không dùng chung được."""
+    own = [_job(task, f"{task['id']}-{t}" if task["shared"] else task["id"], "own", [t], task["minutes"]) for t in tenders]
+    if not task["shared"] or len(tenders) < 2:  # một gói thì không có gì để dùng chung
+        return own, []
+    reviews = task.get("reviews", {})
+    return own, [_job(task, task["id"], "shared", tenders, task.get("core_minutes", task["minutes"]))] + [
+        _job(task, f"{task['id']}-{t}-review", "review", [t], reviews.get(t, task["review_minutes"])) for t in tenders]
+
+
 def expand_tasks(tasks: list, tender_ids: list, sharing: bool) -> list[dict]:
-    """Đổi tasks.json thành các đầu việc thực tế của những gói đang xét."""
-    jobs = []
-
-    def add(task, job_id, kind, tenders, minutes):
-        jobs.append(
-            {"id": job_id, "task_id": task["id"], "name": task["name"], "kind": kind,
-             "skill": task["skill"], "tender_ids": tenders, "minutes": minutes}
-        )
-
+    """Đổi danh sách việc thành các đầu việc thực tế của những gói đang xét. Làm chung mà không ít giờ hơn thì giữ làm riêng."""
+    jobs, cost = [], lambda option: sum(j["minutes"] for j in option)
     for task in tasks:
-        tenders = [t for t in task["tender_ids"] if t in tender_ids]
-        if not tenders:
-            continue
-        if task["shared"] and sharing and len(tenders) > 1:  # một gói thì không có gì để dùng chung
-            add(task, task["id"], "shared", tenders, task["minutes"])
-            for t in tenders:
-                add(task, f"{task['id']}-{t}-review", "review", [t], task["review_minutes"])
-        else:
-            for t in tenders:
-                add(task, f"{task['id']}-{t}" if task["shared"] else task["id"], "own", [t], task["minutes"])
+        own, shared = _options(task, [t for t in task["tender_ids"] if t in tender_ids])
+        jobs += shared if sharing and shared and cost(shared) < cost(own) else own
     return jobs
 
 
@@ -51,30 +50,47 @@ def _explain(tender_id, selected, tasks, staff, capacity, sharing) -> dict:
             "reason": f"Thiếu {hours(need - have)} giờ kỹ năng {skill} (cần {hours(need)}, có {hours(have)})"}
 
 
-def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing: bool) -> dict:
+def optimize(tenders: list, tasks: list, staff: list, staff_hours: dict, sharing: bool, value: dict | None = None) -> dict:
+    """value: điểm của từng gói khi muốn ưu tiên thứ khác số gói, ví dụ lợi nhuận nếu trúng (số nguyên)."""
     capacity = {s["id"]: round(staff_hours.get(s["id"], s["hours"]) * 60) for s in staff}
     ids = [t["id"] for t in tenders]
-    jobs = expand_tasks(tasks, ids, sharing)
-
     model = cp_model.CpModel()
     x = {t: model.new_bool_var(f"x_{t}") for t in ids}
-    active, owner = {}, {}
-    for job in jobs:
+    jobs, active, owner = [], {}, {}
+
+    def add(job, on):
+        """on: danh sách biến phải cùng bật thì việc này mới phải làm."""
         a = active[job["id"]] = model.new_bool_var(f"a_{job['id']}")
-        model.add_max_equality(a, [x[t] for t in job["tender_ids"]])
+        model.add_min_equality(a, on)
         for s in staff:
             if job["skill"] in s["skills"]:
                 owner[job["id"], s["id"]] = model.new_bool_var(f"z_{job['id']}_{s['id']}")
         model.add(sum(v for (j, _), v in owner.items() if j == job["id"]) == a)
+        jobs.append(job)
+
+    for task in tasks:
+        own, shared = _options(task, [t for t in task["tender_ids"] if t in ids])
+        if not sharing or not shared:
+            for job in own:
+                add(job, [x[job["tender_ids"][0]]])
+            continue
+        # Bộ tối ưu tự chọn làm chung hay làm riêng, vì còn ít gói thì làm riêng có thể rẻ hơn.
+        once = model.new_bool_var(f"once_{task['id']}")
+        model.add(sum(x[t] for t in shared[0]["tender_ids"]) >= 1).only_enforce_if(once)
+        add(shared[0], [once])
+        for job in shared[1:]:
+            add(job, [x[job["tender_ids"][0]], once])
+        for job in own:
+            add(job, [x[job["tender_ids"][0]], once.negated()])
     minutes = {j["id"]: j["minutes"] for j in jobs}
     for s in staff:
         model.add(sum(minutes[j] * v for (j, r), v in owner.items() if r == s["id"]) <= capacity[s["id"]])
 
-    # Trọng số đủ lớn để giữ đúng thứ tự: số gói, rồi số phút, rồi độ ưu tiên.
+    # Trọng số đủ lớn để giữ đúng thứ tự: số gói (hoặc value), rồi số phút, rồi độ ưu tiên.
     w_minutes = sum(t["priority"] for t in tenders) + 1
     w_count = (sum(minutes.values()) + 1) * w_minutes
     model.maximize(
-        sum((w_count + t["priority"]) * x[t["id"]] for t in tenders)
+        sum((w_count * (value[t["id"]] if value else 1) + t["priority"]) * x[t["id"]] for t in tenders)
         - w_minutes * sum(minutes[j] * a for j, a in active.items())
     )
 
