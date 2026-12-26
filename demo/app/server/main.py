@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from engine import rules, solver
 
-from . import feed, workflow
+from . import feed, gaps, workflow
 from .state import DEMO_DIR, state
 
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
@@ -23,6 +23,7 @@ SIGN = {"gte": "≥", "lte": "≤", "eq": "="}
 app = FastAPI(title="BidScale AI demo", lifespan=feed.lifespan)
 app.include_router(workflow.router)
 app.include_router(feed.router)
+app.include_router(gaps.router)
 
 
 @app.get("/api/tenders")

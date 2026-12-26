@@ -23,6 +23,7 @@ class State:
         self.matches = load("matches")
         self.norm = load("tasks")  # định mức giờ của các gói mẫu, gói mới dùng theo
         self.shared_by = {t["id"]: t["tender_ids"] for t in self.norm if t["shared"]}  # việc nào các gói nào làm chung
+        self.triage = {}  # tender_id -> {"gaps", "tasks", "by", "note"} của lần chia việc gần nhất
         self.reuse = None  # đề xuất việc trùng gần nhất
         self.company = load("company")
         self.package = {}  # tender_id -> {"status": READY | APPROVED, "approver": str | None}

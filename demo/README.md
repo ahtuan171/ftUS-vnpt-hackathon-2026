@@ -58,6 +58,7 @@ Giao diện gọi `POST /api/analyses/{id}/step` cho từng công đoạn trong 
 | Trích xuất yêu cầu | AI đọc, khi có khóa | Không có khóa: phát lại, mẫu câu, hoặc yêu cầu soạn sẵn của T1–T3 |
 | Tìm việc trùng | AI đề xuất, khi có khóa | Không có khóa: ghép theo loại yêu cầu. Trước khi bấm tìm: danh sách soạn sẵn |
 | Ghép minh chứng | Theo loại tài liệu với file tải lên | T1–T3 dùng kết quả ghép soạn sẵn |
+| Chia việc xử lý thiếu sót | AI đề xuất việc và viết nháp, luật chọn AI hay người làm | Không có khóa: mỗi thiếu sót thành một việc cho người |
 | Trợ lý AI | Tra dữ liệu thật | Chưa có mô hình ngôn ngữ |
 
 ## File giả lập để thử
@@ -86,7 +87,7 @@ Trang "Tìm gói" lưu tin mời thầu trong `data/discovery.db` (SQLite, khôn
 
 ## Nối AI
 
-AI làm hai việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`) và tìm việc trùng giữa các gói (`engine/reuse.py`). Cả hai gọi chung `engine/llm.py`, dùng API kiểu OpenAI nên đổi được giữa Gemini, Qwen và dịch vụ khác.
+AI làm ba việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`), tìm việc trùng giữa các gói (`engine/reuse.py`), chia việc xử lý thiếu sót và viết nháp (`engine/triage.py`). Tất cả gọi chung `engine/llm.py`, dùng API kiểu OpenAI nên đổi được giữa Gemini, Qwen và dịch vụ khác.
 
 1. Lấy khóa miễn phí ở https://aistudio.google.com/apikey.
 2. Chép `.env.example` thành `.env`, điền `AI_API_KEY`. Dùng Claude qua OpenRouter thì đặt `AI_PROVIDER=openrouter` và `OPENROUTER_API_KEY`. Không cần khởi động lại server.
