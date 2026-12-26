@@ -142,6 +142,9 @@ dialog.wide { width: min(1100px, calc(100vw - 32px)); max-width: none; }
 .reasons .tone { height: 22px; }
 .actions { display: flex; flex-direction: column; gap: 8px; }
 
+.attention li { display: grid; gap: 4px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.attention .text-link { justify-self: start; margin-top: 2px; }
+
 /* Bảng */
 .scroll { position: relative; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
