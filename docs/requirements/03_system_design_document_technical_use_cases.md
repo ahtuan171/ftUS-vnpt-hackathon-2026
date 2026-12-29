@@ -1,6 +1,6 @@
 # BidScale AI – System Design Document (SDD) & Technical Use Cases
 
-> **Phiên bản:** 0.5 — Đồng bộ với `01_SRS.md` (`FR-01` – `FR-63`) và `02_Business_Rules_and_Formulas.md` (`BR-01` – `BR-29`)
+> **Phiên bản:** 0.6 — Đồng bộ với `01_SRS.md` (`FR-01` – `FR-64`) và `02_Business_Rules_and_Formulas.md` (`BR-01` – `BR-29`)
 >
 > **Đối tượng đọc:** System Architect, Backend/Frontend Engineer (JavaScript/Node.js), AI/Optimization Engineer (Python), DevOps, QA Automation.
 
@@ -30,6 +30,7 @@ flowchart TB
     OCR[Document & OCR Processor]
     EMB[Embedding & Clustering — BGE-M3 / scikit-learn]
     OPT[Portfolio Optimizer — OR-Tools CP-SAT]
+    ADV[Tender Advisor — FR-64]
     ADP[AI Provider Adapter — BaseAIProvider]
   end
 
@@ -52,8 +53,10 @@ flowchart TB
   GS --> OCR
   GS --> EMB
   GS --> OPT
+  GS --> ADV
   OCR --> ADP --> VAI
   EMB --> ADP
+  ADV --> ADP
   API --> DB
   API --> OBJ
   GS -.->|Optional stream/read| OBJ
@@ -113,6 +116,7 @@ Bảng riêng tư có `tenant_id NOT NULL`. Bảng có thể công khai (gói th
 | **Optimization** | `/portfolios/optimize`, `/portfolios/{id}/simulate`, `/portfolios/{id}/approve` | `POST` | Gọi gRPC `OptimizePortfolio` (solver tối đa `8s`, deadline gRPC `12s`); trả lý do loại từng gói, và phần thiếu nếu các gói bắt buộc không khả thi (`BR-25`). |
 | **Task Assignment** | `/tasks/auto-propose-assignments`, `/tasks/{id}/assignment/approve`, `/tasks/{id}/assignment/reassign` | `POST`, `PATCH` | Tự động đề xuất người (`PROPOSED`), duyệt/đổi người (`BR-26`–`BR-28`), bàn giao bảo lưu giờ đã làm (`BR-29`). |
 | **Execution & QA** | `/tasks/{id}/time-logs`, `/bids/{id}/compliance-check`, `/bids/{id}/approve` | `POST`, `PATCH` | Chặn state transition sang `READY_FOR_SUBMISSION` nếu `critical_issues_count > 0` (`BR-16`). |
+| **AI Advisor** | `/bids/{id}/chat/messages`, `/bids/{id}/advice`, `/advice/{id}` | `GET`, `POST`, `PATCH` | Lưu hội thoại, gom dữ kiện từ Rule Engine rồi gọi gRPC `GenerateAdvice`; `PATCH` ghi nhận làm hoặc bỏ qua. Chi tiết ở mục 5.4. |
 
 ### 4.2. Hợp đồng giao tiếp gRPC (`proto/ai_worker.proto`)
 
@@ -135,6 +139,37 @@ service AIWorkerService {
   // Gom cụm yêu cầu liên gói thầu & tối ưu danh mục CP-SAT
   rpc ClusterRequirements (ClusterRequest) returns (ClusterResponse);
   rpc OptimizePortfolio (OptimizeRequest) returns (OptimizeResponse);
+
+  // Trả lời câu hỏi hoặc diễn đạt lời khuyên từ dữ kiện backend gửi; KHÔNG đổi kết luận
+  rpc GenerateAdvice (GenerateAdviceRequest) returns (GenerateAdviceResponse);
+}
+
+message AdviceFact {
+  string fact_ref = 1; // Mã do backend cấp, worker trả lại nguyên văn
+  string text = 2;     // Dữ kiện đã được luật tính hoặc trích từ HSMT
+}
+
+message ChatTurn {
+  bool from_user = 1;
+  string text = 2;
+}
+
+message GenerateAdviceRequest {
+  JobMetadata meta = 1;
+  string question = 2; // Trống: diễn đạt lời khuyên cho từng dữ kiện
+  string step_code = 3;
+  repeated ChatTurn history = 4; // Các tin nhắn gần nhất, cũ trước mới sau
+  repeated AdviceFact facts = 5;
+}
+
+message AdviceItem {
+  string text = 1;
+  repeated string fact_refs = 2; // Dữ kiện đã dùng; trống thì backend bỏ câu này
+}
+
+message GenerateAdviceResponse {
+  repeated AdviceItem items = 1; // Trống khi dữ kiện không đủ để trả lời
+  AIUsageMetrics usage = 2;
 }
 
 message JobMetadata {
@@ -154,7 +189,7 @@ message AIUsageMetrics {
 }
 ```
 
-* **Một danh sách RPC duy nhất:** 7 RPC trên là hợp đồng chung cho SDD và plan. Kiểm định tái sử dụng và kiểm tra tuân thủ do Rule Engine ở Node.js thực hiện, không có RPC riêng.
+* **Một danh sách RPC duy nhất:** 8 RPC trên là hợp đồng chung cho SDD và plan. `proto/ai_worker.proto` hiện có 4 RPC, các RPC còn lại thêm khi có tính năng dùng tới. Thông tin gói (`notice_fact`) trả thêm trong `ExtractRequirementsResponse`, không có RPC riêng. Kiểm định tái sử dụng và kiểm tra tuân thủ do Rule Engine ở Node.js thực hiện, không có RPC riêng.
 * **Node.js gRPC Client (`@grpc/grpc-js`):** Gắn `metadata` (trace ID, tenant ID) và **gRPC deadline** trên mọi lời gọi (ví dụ: `12s` cho `OptimizePortfolio` với solver đặt `max_time_in_seconds = 8`, `360s` cho `ExtractDocument` vì `NFR-07` cho phép OCR đến 5 phút).
 * **Retry & Circuit Breaker:** Kết hợp retry tự động trong BullMQ đối với lỗi tạm thời (`UNAVAILABLE`, `DEADLINE_EXCEEDED`). Nếu Python Worker hoặc VNPT AI API lỗi liên tiếp, Node.js mở circuit breaker và vẫn phục vụ 100% thao tác CRUD thủ công (`NFR-27`, `NFR-30`).
 * **Ghi vết chi phí:** Node.js nhận `AIUsageMetrics` từ mỗi gRPC response và ghi trực tiếp vào bảng `ai_usage_log` (`NFR-36`, `NFR-39`, `NFR-40`).
@@ -175,6 +210,7 @@ class BaseAIProvider(Protocol):
     async def extract_requirements(self, chunks: list[SourceChunk]) -> list[RequirementDraft]: ...
     async def generate_draft(self, prompt: str, evidence_chunks: list[SourceChunk]) -> DraftResult: ...
     async def embed_texts(self, texts: list[str]) -> list[list[float]]: ...
+    async def generate_advice(self, question: str, history: list[ChatTurn], facts: list[AdviceFact]) -> list[AdviceItem]: ...
 ```
 
 `RequirementDraft` bắt buộc có `source_chunk_ids` và `source_quote`. Worker kiểm tra trích dẫn có thật trong chunk; không khớp thì gắn `needs_review`. Khi không có `bbox`, giao diện mở đúng trang và hiện đoạn trích.
@@ -275,6 +311,40 @@ stateDiagram-v2
 ```
 
 4. **Cảnh báo chủ động:** Scheduled job trên Node.js (`BullMQ repeatable job`) định kỳ quét các `task_assignment` có `remaining_hours > available_hours_before_deadline` hoặc sát deadline để bắn cảnh báo quá tải/trễ hạn cho `A02`.
+
+### 5.4. Tender AI Advisor (`FR-64`)
+
+**Mục tiêu kỹ thuật:** Dùng thông tin AI đã đọc từ HSMT cùng kết quả Rule Engine để trả lời câu hỏi và chủ động đưa lời khuyên ở từng bước. AI chỉ diễn đạt; ngày, số và kết luận do luật tính.
+
+```mermaid
+sequenceDiagram
+  participant UI as Khung trợ lý (React)
+  participant JS as Backend Node.js
+  participant DB as PostgreSQL
+  participant PY as Worker Python
+  participant AI as Mô hình AI
+
+  UI->>JS: Mở một bước, hoặc gửi câu hỏi
+  JS->>DB: Đọc yêu cầu, notice_fact, gap, task, tin nhắn gần nhất
+  JS->>JS: Rule Engine chọn việc cần khuyên, tính ngày và mức ưu tiên
+  JS->>PY: GenerateAdvice(question, history, facts)
+  PY->>AI: Prompt chỉ gồm dữ kiện được gửi
+  AI-->>PY: Câu trả lời và mã dữ kiện đã dùng
+  PY->>PY: Bỏ câu có số lạ hoặc mã dữ kiện không có thật
+  PY-->>JS: items, usage
+  JS->>JS: Kiểm tra lại mã dữ kiện
+  JS->>DB: Ghi chat_message, advice, message_source
+  JS-->>UI: Nội dung kèm nguồn
+```
+
+* **Worker không giữ trạng thái:** Hội thoại nằm trong DB. Backend gửi kèm các tin nhắn gần nhất trong mỗi lần gọi để AI hiểu câu hỏi nối tiếp.
+* **Hai cách gọi:** Có `question` thì trả lời. `question` trống thì diễn đạt lời khuyên cho các dữ kiện đã chọn. Lời khuyên sinh một lần cho mỗi `assessment_run`, mở lại bước không gọi AI lại.
+* **Gọi trực tiếp, không qua BullMQ:** Người dùng đang chờ câu trả lời. Đặt gRPC deadline ngắn và chốt con số sau khi đo thật.
+* **Khi AI hoặc worker lỗi:** Backend trả câu của luật với `answer_source = 'RULE'`, khung trợ lý vẫn dùng được.
+* **Không đủ dữ kiện:** Trả lời là chưa có dữ liệu, không suy đoán.
+* **Dữ liệu gửi đi:** Chỉ dữ kiện của gói đang mở trong đúng tenant. Nội dung HSMT và câu hỏi được coi là dữ liệu, không phải chỉ thị cho mô hình.
+
+**Ví dụ:** Chứng chỉ ISO 27001 hết hạn 30/11/2026, gia hạn ước tính 14 ngày, cần xong trước 12/01/2027. Luật tính ra phải gửi đề nghị chậm nhất 29/12/2026; AI viết thành lời khuyên và dẫn nguồn tới yêu cầu cùng chứng chỉ.
 
 ## 6. Security, Observability & Deployment Architecture
 

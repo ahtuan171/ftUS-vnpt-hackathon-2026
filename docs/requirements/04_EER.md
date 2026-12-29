@@ -1,10 +1,10 @@
 # BidScale AI — Kiến trúc EER & ERD chuẩn 3NF
 
-> **Version:** 0.5 — Normalized 3NF Logical Architecture (Lot-level, Two-Envelope, Immutable 1:0..1 Submission, 2-Layer JSONB Validation)
+> **Version:** 0.6 — Normalized 3NF Logical Architecture (Lot-level, Two-Envelope, Immutable 1:0..1 Submission, 2-Layer JSONB Validation)
 >
 > **Scope:** Target Product + Round 2 MVP (`P0` / `P1` / `P2`)
 >
-> **Inputs:** `01_SRS.md` (`FR-01–63`), `02_Business_Rules_and_Formulas.md` (`BR-01–29`), `03_system_design_document_technical_use_cases.md`, và 4 quyết định thiết kế đã chốt.
+> **Inputs:** `01_SRS.md` (`FR-01–64`), `02_Business_Rules_and_Formulas.md` (`BR-01–29`), `03_system_design_document_technical_use_cases.md`, và 4 quyết định thiết kế đã chốt.
 >
 > **Database Target:** PostgreSQL 16 (hỗ trợ `UNIQUE NULLS NOT DISTINCT`, `btree_gist`, Row-Level Security fail-closed).
 
@@ -43,12 +43,17 @@ flowchart TD
     TD --- TS["SHARED_TASK"]
     TD --- TU["UNIQUE_TASK"]
 
+    %% 3. CHAT_MESSAGE hierarchy
+    M["CHAT_MESSAGE<br/>(tenant-private)"] --- MD(("d / partial"))
+    MD --- MA["ADVICE"]
+
 ```
 
 | Supertype | Ràng buộc EER | Discriminator | Ghi chú cài đặt |
 | :--- | :--- | :--- | :--- |
 | **`CAPABILITY`** | Total, Disjoint `(d, t)` | `capability_type` | 5 subtype (`PRODUCT`, `CERTIFICATE`, `EXPERIENCE`, `PERSONNEL`, `FINANCIAL`). `UK(capability_id, capability_type)` ở cha, `CFK` từ con. |
 | **`TASK`** | Total, Disjoint `(d, t)` | `task_kind` | `SHARED` hoặc `UNIQUE`. Tác vụ *Partially Reusable* = 1 `SHARED_TASK` + các `UNIQUE_TASK` điều chỉnh/kiểm duyệt riêng. |
+| **`CHAT_MESSAGE`** | Partial `(p)` | `message_kind` | Chỉ tin nhắn `ADVICE` có dòng trong bảng con `advice`; `QUESTION` và `ANSWER` không có bảng con. |
 | **`USER` ↔ `ROLE`** | **M:N (không phải ISA)** | — | Thông qua `MEMBERSHIP` và `MEMBERSHIP_ROLE`. Một người có thể thuộc nhiều tổ chức và kiêm nhiều vai trò. |
 
 **Hai thực thể không dùng bảng con:**
@@ -129,6 +134,13 @@ erDiagram
     EVIDENCE ||--o{ KNOWLEDGE_EVIDENCE : supports
     KNOWLEDGE_VERSION ||--o{ KNOWLEDGE_USAGE : reused_via
     TASK_EXECUTION ||--o{ KNOWLEDGE_USAGE : uses
+
+    %% AI Advisor (chi tiết ở mục 5.3)
+    NOTICE_VERSION ||--o{ NOTICE_FACT : states
+    BID_CASE ||--o{ CHAT_THREAD : discussed_in
+    CHAT_THREAD ||--o{ CHAT_MESSAGE : contains
+    CHAT_MESSAGE ||--o| ADVICE : specialized_as
+    CHAT_MESSAGE ||--o{ MESSAGE_SOURCE : cites
 ```
 
 ## Phần 4. Cụm `EVIDENCE` (ERD & Bảng quan hệ bản số)
@@ -229,6 +241,41 @@ erDiagram
 | B-08 | `BID_PACKAGE` | `PACKAGE_VERSION` | **1–N** | `1..1` ↔ `0..N` | `package_version` | Đóng băng bất biến khi `APPROVED` / `READY_FOR_SUBMISSION` / `SUBMITTED`. |
 | B-09 | `PACKAGE_VERSION` | `SUBMISSION` | **1–0..1** | `1..1` ↔ `0..1` | `submission` | `UNIQUE(package_version_id)`. Mỗi lần gửi khác sinh `PACKAGE_VERSION` mới. |
 | B-10 | `SUBMISSION_BATCH` | `SUBMISSION` | **1–N** *(P1)* | `0..1` ↔ `0..N` | `submission` | Gom nhiều bản nộp (`TECHNICAL`+`FINANCIAL` hoặc nhiều lô) cùng 1 đợt tải lên. |
+
+### 5.3. Sơ đồ ERD chi tiết cụm Trợ lý AI (`FR-64`)
+
+Trợ lý trả lời câu hỏi và tự đưa lời khuyên cho từng gói, dựa trên dữ liệu AI đã đọc từ HSMT và kết quả của Rule Engine. Luồng xử lý ở SDD mục 5.4.
+
+```mermaid
+erDiagram
+    NOTICE_VERSION ||--o{ NOTICE_FACT : states
+    EVIDENCE ||--o{ NOTICE_FACT : supports
+
+    BID_CASE ||--o{ CHAT_THREAD : discussed_in
+    CHAT_THREAD ||--o{ CHAT_MESSAGE : contains
+    MEMBERSHIP |o--o{ CHAT_MESSAGE : asks
+    AI_PROCESSING_JOB |o--o{ CHAT_MESSAGE : generates
+    CHAT_MESSAGE ||--o| ADVICE : specialized_as
+    ASSESSMENT_RUN ||--o{ ADVICE : based_on
+    MEMBERSHIP |o--o{ ADVICE : responds_to
+
+    CHAT_MESSAGE ||--o{ MESSAGE_SOURCE : cites
+    REQUIREMENT |o--o{ MESSAGE_SOURCE : cited_by
+    EVIDENCE |o--o{ MESSAGE_SOURCE : cited_by
+    NOTICE_FACT |o--o{ MESSAGE_SOURCE : cited_by
+    TASK |o--o{ MESSAGE_SOURCE : cited_by
+```
+
+### 5.4. Danh sách quan hệ & bản số — Cụm Trợ lý AI
+
+| # | Thực thể A | Thực thể B | Loại | Bản số (`A` ↔ `B`) | Bảng 3NF | Ràng buộc khóa / Nghiệp vụ |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| A-01 | `NOTICE_VERSION` | `NOTICE_FACT` | **1–N** | `1..1` ↔ `0..N` | `notice_fact` | Thông tin gói ngoài yêu cầu. Mỗi dòng có đúng 1 `EVIDENCE` (trang, câu gốc). |
+| A-02 | `BID_CASE` | `CHAT_THREAD` | **1–N** *(đang mở `0..1`)* | `1..1` ↔ `0..N` | `chat_thread` | Partial UK `(bid_case_id) WHERE status = 'OPEN'`. Cả đội dùng chung một hội thoại; "xóa hội thoại" là đóng cũ, mở mới. |
+| A-03 | `CHAT_THREAD` | `CHAT_MESSAGE` | **1–N** | `1..1` ↔ `0..N` | `chat_message` | `UK(thread_id, seq_no)`; chỉ ghi thêm. |
+| A-04 | `CHAT_MESSAGE` | `ADVICE` | **1–0..1** (ISA) | `1..1` ↔ `0..1` | `advice` | Có dòng khi và chỉ khi `message_kind = 'ADVICE'`. |
+| A-05 | `ASSESSMENT_RUN` | `ADVICE` | **1–N** | `1..1` ↔ `0..N` | `advice` | `UK(assessment_run_id, advice_key)`: một lần đánh giá không sinh trùng lời khuyên. |
+| A-06 | `CHAT_MESSAGE` | `REQUIREMENT` / `EVIDENCE` / `NOTICE_FACT` / `TASK` | **N–N** | `0..N` ↔ `0..N` | `message_source` | Mỗi dòng trỏ đúng 1 nguồn; `ADVICE` phải có ≥ 1 nguồn. |
 
 ## Phần 6. Đặc tả kiểu dữ liệu các bảng P0 (PostgreSQL 16)
 
@@ -334,7 +381,21 @@ erDiagram
 | `ai_usage_log` | `usage_id UUID`, `tenant_id UUID NULL`, `job_id UUID`, `provider TEXT`, `model_version TEXT`, `prompt_version TEXT`, `input_tokens INT`, `output_tokens INT`, `latency_ms INT`, `estimated_cost_usd NUMERIC(12,6)`, `created_at TIMESTAMPTZ` | `PK(usage_id)`, chỉ ghi thêm. |
 | `audit_log` | `log_id UUID`, `tenant_id UUID NULL`, `actor_membership_id UUID NULL`, `action TEXT`, `entity_table TEXT`, `entity_pk TEXT`, `entity_version TEXT`, `occurred_at TIMESTAMPTZ` | `PK(log_id)`, chỉ ghi thêm (`append-only`). |
 
-### 6.7. Bảng đã thiết kế, để P1
+### 6.7. Nhóm Trợ lý AI (`FR-64`, mức Should)
+
+| Bảng | Thuộc tính chính & Kiểu dữ liệu | Khóa / Ràng buộc |
+| :--- | :--- | :--- |
+| `notice_fact` | `fact_id UUID`, `tenant_id UUID NULL`, `notice_version_id UUID`, `evidence_id UUID`, `fact_type TEXT`, `value_num NUMERIC(18,4)`, `value_date DATE`, `value_text TEXT`, `unit TEXT`, `verification_status TEXT` | `PK(fact_id)`, `fact_type IN ('BID_SECURITY','BID_VALIDITY','PERFORMANCE_SECURITY','DELIVERY_TIME','DELIVERY_PLACE','PAYMENT_TERM','CONTRACT_PENALTY','EVALUATION_METHOD','OTHER')`, phải có ít nhất 1 cột giá trị. |
+| `chat_thread` | `thread_id UUID`, `tenant_id UUID`, `bid_case_id UUID`, `status TEXT`, `created_at TIMESTAMPTZ` | `PK(thread_id)`, `status IN ('OPEN','CLOSED')`, Partial UK `(bid_case_id) WHERE status = 'OPEN'`. |
+| `chat_message` | `message_id UUID`, `tenant_id UUID`, `thread_id UUID`, `seq_no INT`, `message_kind TEXT`, `membership_id UUID NULL`, `step_code TEXT NULL`, `content TEXT`, `answer_source TEXT NULL`, `job_id UUID NULL`, `created_at TIMESTAMPTZ` | `PK(message_id)`, `UK(thread_id, seq_no)`, `UK(message_id, message_kind)`, `message_kind IN ('QUESTION','ANSWER','ADVICE')`, `step_code IN ('UPLOAD','CONFIRM','FIX','RESOURCES','DECIDE','PACKAGE')`. `QUESTION` phải có `membership_id`; `ANSWER` và `ADVICE` phải có `answer_source IN ('AI','RULE')`. |
+| `advice` | `message_id UUID`, `message_kind TEXT`, `tenant_id UUID`, `assessment_run_id UUID`, `advice_key TEXT`, `advice_type TEXT`, `priority TEXT`, `action_by DATE NULL`, `advice_status TEXT`, `responded_by_membership_id UUID NULL`, `responded_at TIMESTAMPTZ NULL` | `PK/FK(message_id)`, `message_kind = 'ADVICE'`, `UK(assessment_run_id, advice_key)`, `advice_type IN ('RISK','GAP','DEADLINE','RESOURCE','REVIEW')`, `priority IN ('HIGH','MEDIUM','LOW')`, `advice_status IN ('PROPOSED','ACCEPTED','DISMISSED','STALE')`. |
+| `message_source` | `source_ref_id UUID`, `tenant_id UUID`, `message_id UUID`, `requirement_id UUID NULL`, `evidence_id UUID NULL`, `fact_id UUID NULL`, `task_id UUID NULL` | `PK(source_ref_id)`, `CHECK (num_nonnulls(requirement_id, evidence_id, fact_id, task_id) = 1)`, `UNIQUE NULLS NOT DISTINCT (message_id, requirement_id, evidence_id, fact_id, task_id)`. |
+
+* **Không lưu trùng:** hạn nộp ở `notice_version.submission_deadline_at`, số lượng hàng ở `tender_line_item`, điều kiện xét thầu ở `requirement`.
+* **`advice_key`** do Rule Engine đặt, ví dụ `RENEW:<gap_id>`. `action_by` cũng do luật tính, không lấy từ câu chữ của AI.
+* **Khác với `gap_resolution`:** bảng đó lưu các cách xử lý của một gap; `advice` lưu lời khuyên cho cả gói và phản hồi của người dùng.
+
+### 6.8. Bảng đã thiết kế, để P1
 
 `submission` sẽ thêm `batch_id UUID NULL` và `decision_approval` thêm `knowledge_version_id UUID NULL` khi triển khai nhóm này.
 
@@ -348,14 +409,20 @@ erDiagram
 | `knowledge_evidence` | `knowledge_version_id UUID`, `evidence_id UUID` | `PK(knowledge_version_id, evidence_id)`. |
 | `knowledge_usage` | `usage_id UUID`, `knowledge_version_id UUID`, `execution_id UUID`, `tenant_id UUID`, `review_status TEXT`, `adaptation_hours NUMERIC(8,2)` | `PK(usage_id)`. |
 
-### 6.8. Thứ tự migration
+### 6.9. Thứ tự migration
 
 | File | Nội dung |
 | :--- | :--- |
-| `001_core.sql` | IAM, tenant, nhân sự, tài liệu, gói thầu, yêu cầu, job AI, audit |
-| `002_assessment.sql` | Năng lực, `bid_case`, đánh giá, gap |
-| `003_portfolio.sql` | Cụm, task, danh mục, phân công |
-| `004_package.sql` | Hồ sơ, tuân thủ, phê duyệt, nộp, kết quả |
+| `001_core.sql` | IAM, tenant, nhân sự, tài liệu, gói thầu, yêu cầu, job AI |
+| `002_assessment.sql` | Năng lực, `bid_case`, đánh giá, gap, phê duyệt |
+| `003_task.sql` | Task, cụm yêu cầu |
+| `004_portfolio.sql` | Danh mục, thực thi, phân công |
+| `005_package.sql` | Hồ sơ, bảng đáp ứng, lỗi tuân thủ |
+| `006_extraction.sql` | Bổ sung cho job trích xuất |
+| `007_requirement_edit.sql` | Người dùng sửa yêu cầu |
+| `008_audit.sql` | `audit_log` |
+| `009_reassign.sql` | Đổi người phụ trách |
+| `010_advisor.sql` *(chưa viết)* | 5 bảng ở mục 6.7 |
 
 ## Phần 7. Ràng buộc bảo vệ nghiệp vụ & Multi-tenant (RLS)
 
@@ -366,6 +433,9 @@ Các bất biến không thể biểu diễn bằng khóa ngoại đơn được
 * **Bản số `TASK`:** `UNIQUE_TASK` gắn đúng 1 `BID_CASE`; `SHARED_TASK` đã duyệt phải gắn ≥ 2 `BID_CASE` khác nhau.
 * **Cổng `BR-16` & đóng băng `PACKAGE_VERSION`:** Chặn `READY_FOR_SUBMISSION` nếu còn lỗi `CRITICAL` chưa xử lý; cấm `UPDATE`/`DELETE` trên phiên bản đã đóng băng.
 * **Bất biến `audit_log`:** Chặn `UPDATE`/`DELETE`.
+* **Trợ lý AI chỉ đề xuất:** Ghi `chat_message` hoặc `advice` không được đổi `requirement_assessment`, `assessment_run` hay `decision_approval`. Người dùng nhận làm một lời khuyên thì vẫn phải bổ sung minh chứng và chạy lại Rule Engine.
+* **Nguồn của lời khuyên:** `CONSTRAINT TRIGGER` hoãn tới cuối transaction, chặn `ADVICE` không có dòng nào trong `message_source`. Nguồn phải thuộc đúng gói của hội thoại.
+* **Lời khuyên cũ:** Khi `BID_CASE` có `assessment_run` mới, lời khuyên còn `PROPOSED` của lần trước chuyển sang `STALE`. Lời khuyên đã nhận làm hoặc bỏ qua thì giữ nguyên để tra lịch sử.
 * **Đồng bộ `tenant_id`:** Bảng con lấy `tenant_id` từ bản ghi cha bằng trigger `BEFORE INSERT`, không nhận giá trị từ client. `tenant_id NULL` (dữ liệu công khai) chỉ do role import riêng ghi.
 * **RLS (bắt buộc, fail-closed):** Gọi `SET LOCAL app.current_tenant_id = '<uuid>';` trong mỗi transaction của middleware backend (không dùng tài khoản `SUPERUSER` hoặc `BYPASSRLS`). Policy UPDATE/DELETE dùng cùng điều kiện với INSERT.
 
@@ -395,5 +465,5 @@ CREATE UNIQUE INDEX uq_tender_source
 
 | Mức ưu tiên | Thực thể mở rộng |
 | :--- | :--- |
-| **P1** | `notice_lot_rule` & `notice_lot_rule_member` (ràng buộc tổ hợp lô cho `OR-Tools CP-SAT`), `crawl_run`, `raw_record`, `crawl_error`, `procurement_plan`, `plan_item`, `plan_tender_link`, `opening_record`, `award`, `contract_public`, `public_product`, `supplier_commitment`, `clarification_request`, `delivery_capacity`, `analytics_event`, và 7 bảng ở mục 6.7. |
+| **P1** | `notice_lot_rule` & `notice_lot_rule_member` (ràng buộc tổ hợp lô cho `OR-Tools CP-SAT`), `crawl_run`, `raw_record`, `crawl_error`, `procurement_plan`, `plan_item`, `plan_tender_link`, `opening_record`, `award`, `contract_public`, `public_product`, `supplier_commitment`, `clarification_request`, `delivery_capacity`, `analytics_event`, và 7 bảng ở mục 6.8. |
 | **P2** | Cổng nộp điện tử trực tiếp (`submission_attempt` log retry mạng), backfill dữ liệu lớn, dự đoán xác suất thắng đã kiểm định, tích hợp ERP/CRM. |
