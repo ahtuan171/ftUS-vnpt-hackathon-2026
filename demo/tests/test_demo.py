@@ -1,5 +1,6 @@
 """Nghiệm thu theo DEMO_FEATURES mục 2, 3 và 8."""
 
+from datetime import date
 from io import BytesIO
 
 import pytest
@@ -58,7 +59,9 @@ def test_shared_summary(api):
     assert (r["baseline_minutes"], r["shared_minutes"]) == (5400, 3990)
 
 
-def test_assessment_covers_all_statuses(api):
+def test_assessment_covers_all_statuses(api, monkeypatch):
+    # Cố định ngày: từ 30/12/2026 gia hạn ISO không còn kịp hạn của T2 nên kết quả đổi theo ngày chạy.
+    monkeypatch.setattr("app.server.state.State.today", lambda self: date(2026, 12, 26))
     results = [api.get("/api/assessment", params={"tender_id": t}).json() for t in ("T1", "T2", "T3")]
     assert [r["recommendation"] for r in results] == ["Bid", "Conditional Bid", "Conditional Bid"]
     assert {row["status"] for r in results for row in r["rows"]} == {"MET", "NOT_MET", "UNVERIFIED"}

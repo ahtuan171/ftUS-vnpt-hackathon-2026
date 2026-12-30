@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from engine import assist, copilot, llm, patterns, remedy, reuse, rules, solver, worklist
 from engine.extract.ocr import UnreadScan
 from engine.extract.pipeline import extract, quote_in_page, read_pages
+from engine.extract import locate
 from engine.extract.provider import ProviderNotReady, get_provider
 
 from .state import DATA_DIR, state
@@ -103,6 +104,34 @@ def get_file_page(file_id: str, number: int):
     if not 1 <= number <= len(pages):
         raise HTTPException(404, "Tài liệu không có trang này")
     return {"page": number, "total": len(pages), "text": " ".join(pages[number - 1].split())}
+
+
+@router.get("/files/{file_id}/pages/{number}/image")
+def get_page_image(file_id: str, number: int):
+    """Ảnh của trang gốc, để tô sáng đoạn trích ngay trên tài liệu."""
+    image = locate.render(_file(file_id)["data"], number)
+    if image is None:
+        raise HTTPException(404, "Tài liệu không có trang này")
+    return Response(image, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/requirements/{requirement_id}/passage")
+def get_requirement_passage(requirement_id: str):
+    r = state.requirement(requirement_id)
+    if not r["file_id"]:
+        raise HTTPException(404, "Yêu cầu này không kèm file gốc")
+    found = locate.find(_file(r["file_id"])["data"], [r["quote"]] if r["quote"] else [], r["page"] or 0)
+    return found | {"file_id": r["file_id"], "name": r["document"]}
+
+
+@router.get("/evidence/{evidence_id}/passage")
+def get_evidence_passage(evidence_id: str):
+    e = next((e for e in state.company["evidence"] if e["id"] == evidence_id), None)
+    if not e:
+        raise HTTPException(404, "Không có tài liệu này")
+    if not e["file_id"]:
+        raise HTTPException(404, "Tài liệu này không kèm file gốc")
+    return state.passage(e) | {"file_id": e["file_id"], "name": e["source"]}
 
 
 SAMPLES = {p.name: p for p in (DATA_DIR / "samples").iterdir() if p.is_file()}
@@ -587,3 +616,15 @@ def post_copilot(body: Question):
     answer = copilot.answer(body.question, context, body.requirement_id)
     # Luật kết luận trước, AI chỉ diễn đạt lại. Câu luật không hiểu thì không hỏi AI, để khỏi trả lời ngoài dữ liệu của gói.
     return answer | (assist.chat(body.tender_id, body.question, answer["lines"]) if answer["understood"] else {"by": "rules", "note": ""})
+
+
+class CompanyQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/copilot/company")
+def post_company_copilot(body: CompanyQuestion):
+    """Hỏi về cả kho tài liệu công ty. Cùng cách làm với câu hỏi theo gói: luật tính dữ kiện, AI chỉ diễn đạt."""
+    rows = [r for t in state.tenders for r in state.assess(t["id"])["rows"]]
+    answer = copilot.company_answer(body.question, state.tenders, rows, [e for e in state.company["evidence"] if e["confirmed"]], state.today())
+    return answer | (assist.chat(None, body.question, answer["lines"]) if answer["understood"] else {"by": "rules", "note": ""})

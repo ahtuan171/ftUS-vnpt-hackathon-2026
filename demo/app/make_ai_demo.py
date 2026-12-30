@@ -1,6 +1,6 @@
 """Câu trả lời AI soạn trước cho kịch bản quay demo: make ai-demo
 
-Nội dung dưới đây viết sẵn, không phải app gọi AI: API trả `by: preset`, giao diện không ghi là "AI viết". Script chạy đúng các thao tác của kịch bản
+Nội dung dưới đây viết sẵn, không phải app gọi AI: API trả `by: preset`, giao diện ghi rõ "Demo soạn sẵn". Script chạy đúng các thao tác của kịch bản
 để lấy đầu vào, rồi lưu mỗi câu trả lời theo mã băm của đầu vào đó. Dữ liệu khác kịch bản thì mã khác nên không bị trả lời nhầm.
 Sửa câu lệnh cho AI, dữ liệu mẫu hoặc câu trả lời của luật thì phải chạy lại.
 """

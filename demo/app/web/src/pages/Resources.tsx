@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { api, type Portfolio, type Reuse, type Task } from "../api";
+import { Origin } from "../InsightCard";
 import { OpenAssistContext, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import type { Opportunity } from "../decision";
@@ -139,7 +140,7 @@ export function ReusePanel() {
       {!reuse && <p className="muted small">{R.initial}</p>}
       {reuse && (
         <>
-          {reuse.by !== "preset" && <p className="by"><span className="who">{R.by[reuse.by]}</span><span className="muted small">{reuse.note}</span></p>}
+          <p className="by"><Origin by={reuse.by} />{reuse.note && <span className="muted small">{reuse.note}</span>}</p>
           {reuse.groups.length === 0 && <p>{R.none}</p>}
           <ul className="groups">
             {reuse.groups.map((g) => (
@@ -264,7 +265,7 @@ export default function Resources({ o }: { o: Opportunity }) {
         </details>
       )}
       <details className="panel"><summary>{T.sharedTitle}</summary>
-        <div className="inset"><button className="outline" onClick={openAssist}><Icon name="spark" />{T.reuse.open}</button></div>
+        <div className="inset"><button className="outline" onClick={() => openAssist()}><Icon name="spark" />{T.reuse.open}</button></div>
         <div className="scroll">
           <table>
             <thead><tr><th>{T.task}</th><th className="num">{T.doOnce}</th><th className="num">{T.check}</th><th className="num">{T.instead}</th><th className="num">{T.saves}</th></tr></thead>

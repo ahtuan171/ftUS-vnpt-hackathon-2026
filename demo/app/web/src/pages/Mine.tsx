@@ -5,6 +5,8 @@ import { byDeadline, nextAction, nextStep, stepHref, tenderHref } from "../steps
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { daysLeft } from "../decision";
+import { InsightSection } from "../InsightCard";
+import { matchInsights } from "../insights";
 import { FootBar, OppHead } from "../Hub";
 import { dmy, hours, Icon, Kpi, plain, QualificationBadge, threshold, Tid, useLoad, VIEW_TONE } from "../ui";
 
@@ -78,7 +80,8 @@ function Row({ o, jobs }: { o: Opportunity; jobs: WorkJob[] }) {
 }
 
 export default function Mine() {
-  const { opportunities } = useWorkspace();
+  const w = useWorkspace();
+  const { opportunities } = w;
   const work = useLoad(api.work, [opportunities]).data;
   const [query, setQuery] = useState("");
   const rows = opportunities.filter((o) => plain(`${o.tender.id} ${o.tender.name} ${o.tender.code ?? ""}`).includes(plain(query.trim()))).sort(byDeadline);
@@ -92,6 +95,7 @@ export default function Mine() {
         <Kpi label={T.kpi.ok} value={qualified} note={T.kpi.okNote} />
         <Kpi label={T.kpi.rest} value={opportunities.length - qualified} note={T.kpi.restNote} />
       </dl>
+      {read.length > 0 && <InsightSection title={TEXT.insight.matchTitle} items={matchInsights(w)} prompt={TEXT.assist.local.match} />}
       <section className="panel pad">
         <div className="line"><h2>{T.title}</h2><div className="toolbar find-add">
           {opportunities.length > 5 && <input type="search" className="narrow" placeholder={T.search} aria-label={T.search} value={query} onChange={(e) => setQuery(e.target.value)} />}

@@ -1,10 +1,12 @@
 import { api } from "../api";
 import { byDeadline, nextAction, nextStep, stepHref, STEPS, stepStates, tenderHref } from "../steps";
-import { daysLeft } from "../decision";
+import { daysLeft, viewOf } from "../decision";
 import { useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { dmy, hours, hue, Icon, QualificationBadge, Tid, useLoad } from "../ui";
 import { Sheets } from "../Sheets";
+import { BriefStrip, InsightSection } from "../InsightCard";
+import { companyInsights, executiveBrief } from "../insights";
 import { DemoStages, ImpactDetails } from "./Impact";
 
 const T = TEXT.todo;
@@ -12,7 +14,8 @@ interface Item { ids: string[]; title: string; note: string; button: string; hre
 
 /** Tổng quan: một việc nên làm ngay, các việc còn lại, rồi tới số liệu. */
 export default function Todo({ showImpact }: { showImpact: boolean }) {
-  const { opportunities } = useWorkspace();
+  const w = useWorkspace();
+  const { opportunities } = w;
   const analysis = useLoad(api.analysis, [opportunities]).data;
   const team = useLoad(api.next, [opportunities]).data ?? [];
   const work = useLoad(api.work, [opportunities]).data;
@@ -35,6 +38,15 @@ export default function Todo({ showImpact }: { showImpact: boolean }) {
   const picture = live.length > 0 && analysis
     ? { tenders: analysis.run.tender_ids, blocks: live.map((g) => ({ ids: g.tender_ids, on: g.status === "APPROVED" })), label: TEXT.shared.picture(live.filter((g) => g.status === "APPROVED").length, live.length) }
     : { tenders: byId.slice(0, 3), blocks: Array.from({ length: 5 }, () => ({ ids: byId, on: true })), plain: true };
+  const H = TEXT.home;
+  const all = opportunities.flatMap((o) => o.rows);
+  const nearest = opportunities.map((o) => o.tender.deadline).filter((d) => daysLeft(d) >= 0).sort()[0];
+  const metrics = [
+    { name: H.tenders, value: `${opportunities.length}`, href: "#/mine" },
+    { name: H.deadline, value: nearest ? TEXT.daysLeft(daysLeft(nearest)) : H.none, href: "#/mine" },
+    { name: H.met, value: `${all.filter((r) => viewOf(r) === "MET").length}/${all.length}`, href: "#/company" },
+    { name: H.capacity, value: `${Object.values(w.hours).reduce((n, h) => n + h, 0)} ${TEXT.hour}`, href: "#/staff" },
+  ];
   const card = (i: Item) => (
     <li key={i.title + i.href}>{i.ids.length === 1 ? <Tid big id={i.ids[0]} /> : <span className="tile-id shared"><Icon name="layers" /></span>}
       <div><b>{i.title}</b><p className="muted small">{i.ids.length > 1 && `${i.ids.join(", ")} · `}{i.note}</p></div><a className="button" href={i.href}>{i.button}</a></li>
@@ -46,8 +58,10 @@ export default function Todo({ showImpact }: { showImpact: boolean }) {
           <p>{T.next}</p><h1>{!first ? T.allDone : first.ids.length > 0 && first.ids.length < 4 && !first.ids.some((x) => first.title.includes(x)) ? T.about(first.ids.join(", "), first.title) : first.title}</h1><p>{first ? first.note : T.allDoneNote}</p>
           <div className="toolbar"><a className="button primary" href={first?.href ?? "#/discover"}>{first?.button ?? T.find}<Icon name="arrow" /></a><a className="button" href="#/portfolio/shared">{T.sharedWork}</a></div>
         </div>
-        <Sheets {...picture} />
+        <div className="home-side"><Sheets {...picture} />
+          <ul className="metrics" aria-label={H.metrics}>{metrics.map((x) => <li key={x.name}><a href={x.href}><span>{x.name}</span><b>{x.value}</b></a></li>)}</ul></div>
       </section>
+      <InsightSection title={TEXT.insight.overview} items={companyInsights(w)} limit={2} summary={<BriefStrip b={executiveBrief(w)} />} prompt={TEXT.assist.local.risk} />
       {rest.length > 0 && <section><h2>{T.waiting(rest.length)}</h2>
         <ul className="cards">{rest.slice(0, 4).map(card)}</ul>
         {rest.length > 4 && <details className="plain-details"><summary>{T.others(rest.length - 4)}</summary><ul className="cards">{rest.slice(4).map(card)}</ul></details>}</section>}

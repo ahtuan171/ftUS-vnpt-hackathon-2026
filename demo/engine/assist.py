@@ -26,6 +26,11 @@ CHAT_PROMPT = f"""Bạn là trợ lý phòng đấu thầu, trả lời câu h�
 Các dữ kiện đã do luật tính, không được đổi kết luận. Nói rõ việc nào nên làm trước nếu có. Trả lời dưới 120 từ, gạch đầu dòng khi liệt kê.
 Trả đúng một đối tượng JSON: {{"text": "..."}}."""
 
+COMPANY_PROMPT = f"""Bạn là trợ lý phòng đấu thầu, trả lời câu hỏi về năng lực và kho tài liệu của công ty.
+{GUARD}
+Các dữ kiện đã do luật tính, không được đổi kết luận. Chưa có tài liệu không có nghĩa là công ty không đáp ứng. Trả lời dưới 120 từ, câu đầu là ý chính, sau đó gạch đầu dòng.
+Trả đúng một đối tượng JSON: {{"text": "..."}}."""
+
 STYLES = {"formal": "Viết thành câu đầy đủ, văn phong trang trọng của hồ sơ dự thầu.", "short": "Rút gọn, bỏ phần lặp, giữ mọi ý chính."}
 REJECTED = "Bản AI viết có chi tiết không có trong dữ kiện hoặc thiếu nguồn nên đã bị bỏ"
 
@@ -93,8 +98,8 @@ def rewrite(title: str, text: str, style: str) -> dict:
     return {"by": "rules", "note": note, "current": text, "text": _by_rules(text, style)}
 
 
-def chat(tender_id: str, question: str, facts: list[str]) -> dict:
-    """Diễn đạt lại câu trả lời của luật cho dễ hiểu. Không có AI thì giữ nguyên câu của luật."""
-    user = f"Gói: {tender_id}\nCâu hỏi: {question.strip()}\nDữ kiện:\n" + "\n".join(facts)
-    data, by, note = _ask(CHAT_PROMPT, user, ("text",), lambda d: not _adds_facts(d["text"], user))
+def chat(tender_id: str | None, question: str, facts: list[str]) -> dict:
+    """Diễn đạt lại câu trả lời của luật cho dễ hiểu. Không có AI thì giữ nguyên câu của luật. tender_id None: hỏi về cả công ty."""
+    user = (f"Gói: {tender_id}\n" if tender_id else "") + f"Câu hỏi: {question.strip()}\nDữ kiện:\n" + "\n".join(facts)
+    data, by, note = _ask(CHAT_PROMPT if tender_id else COMPANY_PROMPT, user, ("text",), lambda d: not _adds_facts(d["text"], user))
     return {"by": by, "note": note, "lines": data["text"].splitlines() if data else facts}

@@ -60,7 +60,7 @@ export function TenderPanel({ o, tab, running, onClose, children }: { o: Opportu
     <Sheet title={TEXT.tenderTitle(t.id, t.name)} onClose={onClose} foot={foot} cover={
       <header className={`tender-cover c${hue(t.id)}`}>
         <div className="band thin" aria-hidden="true"><i /><i /></div>
-        <div className="cover-tools"><button className="ask-pop" onClick={openAssist}><Icon name="chat" />{TEXT.assist.ask}</button><button className="square" aria-label={TEXT.close} title={TEXT.close} onClick={onClose}><Icon name="close" /></button></div>
+        <div className="cover-tools"><button className="ask-pop" onClick={() => openAssist()}><Icon name="spark" />{TEXT.assist.ask}</button><button className="square" aria-label={TEXT.close} title={TEXT.close} onClick={onClose}><Icon name="close" /></button></div>
         <div className="cover-text"><span className="glass badge-tile">{t.id}</span><h2>{t.name}</h2>
           <p className="meta"><Deadline o={o} /><QualificationBadge value={o.qualification} />{finished && <Badge tone="ok">{TEXT.todo.finished}</Badge>}{t.is_synthetic && <span className="tag">{TEXT.synthetic}</span>}</p></div>
       </header>}>

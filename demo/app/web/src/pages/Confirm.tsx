@@ -3,9 +3,9 @@ import { api, type MatchRow } from "../api";
 import { isExpired, viewOf, type Opportunity } from "../decision";
 import { StepDone, StepHead } from "../StepBar";
 import { waitingOf } from "../steps";
-import { OpenAssistContext, useWorkspace } from "../store";
+import { OpenAssistContext, OpenSourceContext, useWorkspace } from "../store";
 import { TEXT } from "../text";
-import { dmy, ErrorNote, Icon, PdfDialog, threshold, useLoad, VIEW_TONE, ViewBadge } from "../ui";
+import { dmy, ErrorNote, Icon, threshold, useLoad, VIEW_TONE, ViewBadge } from "../ui";
 
 const T = TEXT.analysis;
 const C = TEXT.confirm;
@@ -54,7 +54,7 @@ function Check({ row, o, act, busy, onReviewed }: {
 }) {
   const r = row.requirement;
   const openAssist = useContext(OpenAssistContext);
-  const [pdf, setPdf] = useState(false);
+  const openSource = useContext(OpenSourceContext);
   const [draft, setDraft] = useState<{ text: string; value: number | null; mandatory: boolean } | null>(null);
   const review = async (d: "confirmed" | "rejected" | "none") => { if (await act(() => api.review(r.id, d), T.reviewDone) && d !== "none") onReviewed(); };
   const save = async () => { if (draft && await act(() => api.editRequirement(r.id, draft), T.editDone)) { setDraft(null); onReviewed(); } };
@@ -91,11 +91,10 @@ function Check({ row, o, act, busy, onReviewed }: {
       )}
       {r.file_id && r.page && r.quote && (
         <details><summary>{C.context}</summary><PageText fileId={r.file_id} page={r.page} quote={r.quote} />
-          <button onClick={() => setPdf(true)}><Icon name="document" />{T.openPdf(r.page)}</button></details>
+          <button onClick={() => openSource({ kind: "requirement", id: r.id })}><Icon name="document" />{T.openPdf(r.page)}</button></details>
       )}
       <details><summary>{C.verdict}</summary><Verdict row={row} deadline={o.tender.deadline} />
-        <button className="link" onClick={openAssist}>{T.askWhy}</button></details>
-      {pdf && r.file_id && <PdfDialog fileId={r.file_id} name={r.document} page={r.page} onClose={() => setPdf(false)} />}
+        <button className="link" onClick={() => openAssist()}>{T.askWhy}</button></details>
     </div>
   );
 }

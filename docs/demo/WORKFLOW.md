@@ -79,9 +79,11 @@ Hệ thống ghép nhóm theo loại yêu cầu và sản phẩm chào. Câu ch�
 
 Vai đang dùng chọn một lần ở góc dưới menu, áp dụng cho mọi trang. Nhấn Ctrl K để tìm nhanh gói, trang hoặc tài liệu.
 
-Trợ lý mở bằng nút "Hỏi trợ lý", có ở mọi trang; công cụ của bước đang làm nằm trên cùng. Trợ lý chỉ đề xuất, người dùng bấm áp dụng thì dữ liệu mới đổi.
+BidScale Copilot là cột bên phải ở mọi trang, mở sẵn khi vào web và thu gọn được; trên màn hẹp thì mở bằng nút "Hỏi Copilot". Copilot đổi phát hiện và câu gợi ý theo trang đang mở, còn hội thoại được giữ khi chuyển trang. Copilot chỉ đề xuất, người dùng bấm áp dụng thì dữ liệu mới đổi.
 
-**Trong bản quay demo chưa có khóa API.** Email, việc trùng, bản viết lại và câu trả lời gợi ý của T1–T3 là nội dung viết sẵn trong `demo/data/ai_demo.json`. Ngoài kịch bản đó, hệ thống dùng luật và mẫu.
+Mỗi phát hiện ghi nhóm (rủi ro, thiếu minh chứng, cần xác minh, cơ hội, đã xác minh), mức chắc chắn, nguồn kèm số trang và việc nên làm. Bấm vào nguồn để mở trang gốc với câu trích được tô sáng. Bấm vào ô số ở đầu Copilot để lọc theo nhóm. Trang Tổng quan có bốn ô tóm tắt: rủi ro lớn nhất, thiếu minh chứng, sẵn sàng dự thầu và việc nên xử lý trước.
+
+**Trong bản quay demo chưa có khóa API.** Email, việc trùng, bản viết lại và câu trả lời gợi ý của T1–T3 là nội dung viết sẵn trong `demo/data/ai_demo.json`, giao diện gắn nhãn "Demo soạn sẵn". Ngoài kịch bản đó, hệ thống dùng luật và mẫu.
 
 ## 4. Trạng thái hồ sơ
 

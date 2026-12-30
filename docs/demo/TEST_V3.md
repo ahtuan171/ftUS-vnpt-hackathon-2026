@@ -39,7 +39,7 @@ Cập nhật ngày 26/12/2026. Chạy lại bằng `make test`. Dữ liệu là 
 | T-29 | PASS | `test_missing_quote_and_placeholder_block`, `test_broken_quote_blocks_until_fixed` | |
 | T-30 | PASS | `test_ai_rewrite_must_keep_sources_and_numbers`, `test_rewrite_refuses_gaps_and_submitted_bids` | AI được giả lập trong test |
 | T-31 | PASS | `test_verified_output_is_reused_after_restart` | |
-| T-32 | PASS | `test_ai_failure_falls_back_and_says_why` | Câu viết sẵn cho demo không gắn nhãn trên giao diện, chỉ ghi trong tài liệu |
+| T-32 | PASS | `test_ai_failure_falls_back_and_says_why` | Câu viết sẵn cho demo có nhãn "Demo soạn sẵn" trên giao diện |
 | T-33 | PASS | `test_shared_output_is_made_once_and_checked_per_tender` | |
 | T-34 | PARTIAL | `test_only_managers_approve`, `test_only_managers_decide_and_rejection_needs_reason` | Có kiểm tra vai. Chưa có đăng nhập và tách dữ liệu giữa các công ty |
 | T-35 | PASS | `test_metrics_follow_the_demo`, `test_time_is_counted_once_per_kind` | |

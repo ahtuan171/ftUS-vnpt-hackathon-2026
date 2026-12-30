@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Analysis, type StepHint, type TaskGroup } from "../api";
 import { useWorkspace } from "../store";
+import { Origin } from "../InsightCard";
 import { TEXT } from "../text";
 import { Num, PageHead, Tid, Badge, dmy, ErrorNote, hours, Icon, useLoad, type Tone } from "../ui";
 import { Sheets } from "../Sheets";
@@ -103,7 +104,7 @@ function NewWork({ s, act }: { s: Analysis["single"][number]; act: Act }) {
   return (
     <li><div><b>{s.name}</b> <Tid id={s.tender_id} /> {!s.mandatory && <span className="tag">{TEXT.analysis.optional}</span>}
       <span className="muted small block">{s.requirements.map((r) => <span key={r.id}>{r.text} ({quote(s.tender_id, r)}) </span>)}</span>
-      {hint ? <div className="doc stack tight"><b>{T.hintSteps}</b><ol>{hint.steps.map((x) => <li key={x}>{x}</li>)}</ol><p><b>{T.hintOutput}:</b> {hint.output}</p><p className="muted small">{T.hintNote}</p></div>
+      {hint ? <div className="doc stack tight"><p className="by"><b>{T.hintSteps}</b><Origin by={hint.by} note={hint.note} /></p><ol>{hint.steps.map((x) => <li key={x}>{x}</li>)}</ol><p><b>{T.hintOutput}:</b> {hint.output}</p><p className="muted small">{T.hintNote}</p></div>
         : <button className="link small" disabled={busy} onClick={() => run(async () => setHint(await api.stepHint(s.work_id)))}><Icon name="spark" size={16} />{T.hint}</button>}</div>
       <span className="toolbar"><input inputMode="decimal" size={5} aria-label={T.hoursFor(s.name)} placeholder={s.minutes === null ? TEXT.hour : hours(s.minutes)} value={text} onChange={(e) => setText(e.target.value)} />
         <button disabled={busy || !(minutes >= 15 && minutes <= 12000)} onClick={() => { act(() => api.setEffort(s.work_id, minutes), T.edited); setText(""); }}>{T.saveHours}</button></span></li>

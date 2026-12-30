@@ -19,7 +19,7 @@ from .state import DEMO_DIR, state
 
 WEB_DIST = DEMO_DIR / "app" / "web" / "dist"
 STATUS_LABEL = {rules.MET: "Đạt", rules.NOT_MET: "Chưa đạt", rules.UNVERIFIED: "Chưa xác minh"}
-READ_ONLY = {"/api/optimize", "/api/portfolio/plan", "/api/copilot", "/api/assist/email", "/api/assist/section", "/api/discovery/sync", "/api/discovery/import", "/api/discovery/profile"}  # không đổi trạng thái gói
+READ_ONLY = {"/api/optimize", "/api/portfolio/plan", "/api/copilot", "/api/copilot/company", "/api/assist/email", "/api/assist/section", "/api/discovery/sync", "/api/discovery/import", "/api/discovery/profile"}  # không đổi trạng thái gói
 SIGN = {"gte": "≥", "lte": "≤", "eq": "="}
 
 
@@ -72,7 +72,7 @@ def get_staff():
 
 @app.get("/api/company")
 def get_company():
-    return {"name": state.company["name"], "evidence": state.company["evidence"]}
+    return {"name": state.company["name"], "evidence": [e | {"page": state.passage(e)["page"]} for e in state.company["evidence"]]}
 
 
 @app.get("/api/assessment")

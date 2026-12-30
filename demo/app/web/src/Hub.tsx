@@ -44,6 +44,6 @@ export function FootBar({ title, note, children }: { title: ReactNode; note?: Re
   const openAssist = useContext(OpenAssistContext);
   return (
     <section className="glass foot-bar"><div><b>{title}</b>{note && <p className="muted small">{note}</p>}</div>
-      <div className="toolbar">{children}<button className="foot-ask" title={TEXT.assist.name} aria-label={TEXT.assist.name} onClick={openAssist}><Icon name="chat" size={20} /></button></div></section>
+      <div className="toolbar">{children}<button className="foot-ask" title={TEXT.assist.name} aria-label={TEXT.assist.name} onClick={() => openAssist()}><Icon name="spark" size={20} /></button></div></section>
   );
 }

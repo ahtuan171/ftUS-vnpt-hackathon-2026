@@ -58,7 +58,7 @@ Vai đang dùng chọn một lần ở góc dưới menu, áp dụng cho mọi t
 
 Bấm vào một gói ở bất cứ đâu thì thông tin gói mở trong khung bên phải, trang đang xem ở phía sau giữ nguyên. Khung có bốn thẻ (Tổng quan, Yêu cầu và minh chứng, HSMT và tài liệu, Quyết định và báo cáo) và một nút cho việc tiếp theo ở cuối. Nhóm việc, công việc, tin thầu và tài liệu công ty cũng mở trong khung này. Bấm ra ngoài, nhấn Esc hoặc nút quay lại để đóng.
 
-Trợ lý mở bằng nút "Hỏi trợ lý", có ở mọi trang. Mỗi gói đi qua 6 bước:
+BidScale Copilot là cột bên phải ở mọi trang, thu gọn được. Mỗi gói đi qua 6 bước:
 
 | Bước | Đường dẫn | Xong khi |
 |---|---|---|
@@ -165,8 +165,10 @@ AI làm năm việc: đọc HSMT thành yêu cầu (`engine/extract/provider.py`
 - **Dự phòng:** không có khóa và không có bản lưu thì dùng dữ liệu soạn sẵn hoặc mẫu câu. Giao diện ghi rõ lý do.
 - **Dữ liệu gửi đi:** văn bản HSMT, và khi bấm soạn email hoặc viết lại thì cả tên công ty, tên tài liệu và nội dung mục đó, được gửi tới nhà cung cấp AI. Gói miễn phí của Gemini có thể dùng nội dung này để cải thiện sản phẩm, nên chỉ dùng hồ sơ giả lập hoặc công khai.
 - **VNPT AI:** viết `VNPTProvider` trong `engine/extract/provider.py`, rồi đặt `AI_PROVIDER=vnpt`.
-- **Trợ lý:** `engine/copilot.py` nhận câu hỏi theo từ khóa và kết luận bằng luật, AI chỉ diễn đạt lại.
-- **Câu trả lời viết sẵn cho demo:** `data/ai_demo.json`, dùng khi không gọi được AI và chưa có bản lưu. Đây không phải kết quả app gọi AI; API trả `by: preset` và giao diện không gắn nhãn cho phần này. Chỉ khớp khi dữ liệu đúng như kịch bản T1–T3, còn lại dùng luật và mẫu. Nội dung nằm ở `app/make_ai_demo.py`.
+- **Copilot:** `engine/copilot.py` nhận câu hỏi theo từ khóa và kết luận bằng luật, AI chỉ diễn đạt lại. Hỏi theo gói dùng `/api/copilot`, hỏi về cả kho tài liệu dùng `/api/copilot/company`.
+- **Đoạn trích trong file gốc:** `engine/extract/locate.py` tìm câu trích và trả vị trí trên trang. Bấm vào nguồn ở thẻ hoặc trong Copilot sẽ mở đúng trang và tô sáng câu đó. Không tìm thấy thì giao diện báo rõ, không tô chỗ khác.
+- **Phát hiện trên trang:** `app/web/src/insights.ts` suy ra từ kết quả của luật, không gọi AI, và mang nhãn "Tính bằng luật".
+- **Câu trả lời viết sẵn cho demo:** `data/ai_demo.json`, dùng khi không gọi được AI và chưa có bản lưu. Đây không phải kết quả app gọi AI; API trả `by: preset` và giao diện gắn nhãn "Demo soạn sẵn". Chỉ khớp khi dữ liệu đúng như kịch bản T1–T3, còn lại dùng luật và mẫu. Nội dung nằm ở `app/make_ai_demo.py`.
 
 ## Đưa lên mạng
 

@@ -5,6 +5,7 @@ Khi có LLM, thay `answer` bằng lời gọi mô hình với cùng `context` v�
 """
 
 import re
+from datetime import date, timedelta
 
 from .patterns import ATTRIBUTES
 
@@ -207,3 +208,73 @@ def answer(question: str, context: dict, requirement_id: str | None = None) -> d
         return _reply(lines, blocking, ["Yêu cầu nào chưa đạt?", "Ai phù hợp để làm gói này?"])
     return _reply(["Tôi chưa trả lời được câu này. Bản demo chưa nối mô hình ngôn ngữ, nên chỉ hiểu các câu về yêu cầu, "
                    "minh chứng, rủi ro, nhân sự và việc cần làm của gói đang chọn."], followups=SUGGESTIONS, understood=False)
+
+
+# ---------- Năng lực công ty: hỏi trên cả kho tài liệu, không theo một gói ----------
+
+SOON_DAYS = 90
+COMPANY_SUGGESTIONS = ["Tóm tắt năng lực công ty", "Chứng chỉ nào hết hạn hoặc sắp hết hạn?", "Yêu cầu nào còn thiếu tài liệu?", "Nên cập nhật tài liệu nào trước?"]
+
+
+def _company_sources(evidence: list[dict], rows: list[dict]) -> list[dict]:
+    found = [{"kind": "evidence", "id": e["id"], "label": e["source"]} for e in evidence]
+    found += [{"kind": "requirement", "id": r["requirement"]["id"], "label": f"{r['requirement']['document']}, trang {r['requirement']['page']}"} for r in rows]
+    return list({s["kind"] + s["id"]: s for s in found}.values())
+
+
+def company_answer(question: str, tenders: list[dict], rows: list[dict], evidence: list[dict], today: date) -> dict:
+    """rows: kết quả đối chiếu của mọi gói. Hiệu lực xét theo hôm nay và theo hạn nộp của gói đang dùng tài liệu."""
+    q = question.lower()
+    deadline_of = {t["id"]: t["deadline"] for t in tenders}
+    need = lambda r: f"{r['requirement']['text']} ({r['requirement']['tender_id']}, {'bắt buộc' if r['requirement']['mandatory'] else 'không bắt buộc'})"
+    first = lambda items: sorted(items, key=lambda r: not r["requirement"]["mandatory"])
+    waiting = [r for r in rows if r["requirement"]["needs_review"]]
+    settled = [r for r in rows if not r["requirement"]["needs_review"]]
+    users = lambda e: [r for r in rows if r["evidence"] and r["evidence"]["id"] == e["id"]]
+    dated = [e for e in evidence if e["valid_until"]]
+    invalid = [e for e in dated if e["valid_until"] < today.isoformat() or any(e["valid_until"] < deadline_of[r["requirement"]["tender_id"]] for r in users(e))]
+    soon = [e for e in dated if e not in invalid and e["valid_until"] <= (today + timedelta(days=SOON_DAYS)).isoformat()]
+    missing = first(r for r in settled if r["evidence"] is None and r["status"] == "UNVERIFIED")
+    weak = first(r for r in settled if r["evidence"] and r["evidence"] not in invalid and r["status"] == "NOT_MET")
+
+    def reply(lines, docs=(), used=(), understood=True):
+        followups = [s for s in COMPANY_SUGGESTIONS if s.lower() != q.strip()][:3]
+        return {"lines": lines, "sources": _company_sources(docs, used), "followups": followups, "understood": understood}
+
+    def doc_line(e):
+        used_by = sorted({r["requirement"]["tender_id"] for r in users(e)})
+        return f"- {e['name']}: hiệu lực đến {_dmy(e['valid_until'])}" + (f", đang dùng cho {', '.join(used_by)}" if used_by else ", chưa gói nào dùng")
+
+    if re.search(r"cập nhật|nên làm|ưu tiên|cải thiện|làm gì", q):
+        steps = [f"Cập nhật {e['name']}, hiệu lực chỉ đến {_dmy(e['valid_until'])}" for e in invalid]
+        steps += [f"Bổ sung tài liệu cho: {need(r)}" for r in missing] + [f"Xử lý mục chưa đạt: {need(r)}, {_low(r['reason'])}" for r in weak]
+        if waiting:
+            steps.append(f"Xác nhận {len(waiting)} yêu cầu do máy đọc")
+        if not steps:
+            return reply(["Chưa có tài liệu nào cần cập nhật."])
+        return reply(["Thứ tự nên xử lý:"] + [f"{n}. {s}." for n, s in enumerate(steps, 1)], invalid, missing + weak)
+    if re.search(r"hết hạn|hiệu lực|gia hạn|chứng chỉ", q):
+        if not invalid and not soon:
+            return reply([f"Không có tài liệu nào hết hạn hoặc sẽ hết hạn trong {SOON_DAYS} ngày tới."])
+        lines = [f"Có {len(invalid)} tài liệu hết hiệu lực trước hạn nộp và {len(soon)} tài liệu sẽ hết hạn trong {SOON_DAYS} ngày tới."]
+        return reply(lines + [doc_line(e) for e in invalid + soon], invalid + soon)
+    if re.search(r"thiếu|bổ sung|minh chứng", q):
+        if not missing:
+            return reply(["Mọi yêu cầu đã xác nhận đều có tài liệu." if rows else "Chưa có yêu cầu nào để đối chiếu."])
+        return reply([f"Có {len(missing)} yêu cầu chưa có tài liệu. Kho chưa có không có nghĩa là công ty không đáp ứng."]
+                     + [f"- {need(r)}" for r in missing], (), missing)
+    if re.search(r"chưa đạt|không đạt|khoảng trống|điểm yếu", q):
+        if not weak:
+            return reply(["Không có năng lực nào thấp hơn mức các HSMT yêu cầu."])
+        return reply([f"Có {len(weak)} mục đã có tài liệu nhưng thấp hơn mức yêu cầu."] + [f"- {need(r)}: {_low(r['reason'])}" for r in weak], (), weak)
+    if re.search(r"tóm tắt|phân tích|tổng quan|đánh giá|năng lực", q):
+        met = sum(r["status"] == "MET" for r in rows)
+        have = sum(r["evidence"] is not None for r in rows)
+        lines = [f"Kho có {len(evidence)} tài liệu. {have}/{len(rows)} yêu cầu của {len(tenders)} gói đã có tài liệu, {met} yêu cầu đạt."]
+        lines.append(f"- Hết hiệu lực trước hạn nộp: {', '.join(e['name'] for e in invalid) or 'không có'}")
+        lines.append(f"- Chưa có tài liệu: {'; '.join(need(r) for r in missing) or 'không có'}")
+        lines.append(f"- Có tài liệu nhưng chưa đạt mức yêu cầu: {'; '.join(need(r) for r in weak) or 'không có'}")
+        if waiting:
+            lines.append(f"- Chờ bạn xác nhận: {len(waiting)} yêu cầu")
+        return reply(lines, invalid, missing + weak)
+    return reply(["Tôi chưa trả lời được câu này. Ở trang năng lực công ty, tôi trả lời được về hiệu lực tài liệu, tài liệu còn thiếu, mục chưa đạt và việc nên cập nhật trước."], understood=False)

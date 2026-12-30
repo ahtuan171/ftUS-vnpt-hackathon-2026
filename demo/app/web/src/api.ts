@@ -15,8 +15,10 @@ export interface Requirement {
 export interface Evidence {
   id: string; type: string; attribute: string | null; name: string; value: number | null; unit: string | null;
   valid_until: string | null; source: string; file_id: string | null; confirmed: boolean; origin: "sample" | "user";
-  product_id: string | null; version: number;
+  product_id: string | null; version: number; page?: number | null; // trang chứa thời hạn hoặc giá trị trong file gốc
 }
+/** Vị trí đoạn trích trên trang gốc. Ô [trái, trên, rộng, cao] theo tỉ lệ trang; rỗng nghĩa là không tìm thấy. */
+export interface Passage { file_id: string; name: string; page: number | null; total: number; text: string | null; boxes: [number, number, number, number][] }
 export type EvidenceInput = Pick<Evidence, "name" | "type" | "attribute" | "value" | "unit" | "valid_until"> & { product_id?: string | null };
 export interface MatchRow {
   requirement: Requirement; evidence: Evidence | null; status: Status; reason: string; review: "confirmed" | "rejected" | null;
@@ -78,7 +80,7 @@ export interface Worklist {
   shared: { id: string; name: string; skill: string; minutes: number; on: boolean; requirement_ids: string[]; with: string[] }[];
 }
 export interface Activity { kind: string; tender_id: string | null; text: string; at: string }
-/** preset: câu trả lời viết sẵn cho kịch bản demo, không gắn nhãn AI; rules: luật hoặc mẫu. */
+/** preset: câu trả lời viết sẵn cho kịch bản demo, giao diện ghi rõ là soạn sẵn; rules: luật hoặc mẫu. */
 export type Author = "ai" | "preset" | "rules";
 /** Bản đề xuất của trợ lý. `rules`: soạn theo mẫu, `note` nêu vì sao AI không được dùng. */
 export interface EmailDraft { by: Author; note: string; subject: string; body: string }
@@ -243,6 +245,8 @@ export const api = {
   files: () => request<StoredFile[]>("/files"),
   fileUrl: (id: string, page?: number | null) => `/api/files/${id}/content${page ? `#page=${page}` : ""}`,
   filePage: (id: string, page: number) => request<{ page: number; total: number; text: string }>(`/files/${id}/pages/${page}`),
+  pageImage: (id: string, page: number) => `/api/files/${id}/pages/${page}/image`,
+  passage: (kind: "requirement" | "evidence", id: string) => request<Passage>(`/${kind === "requirement" ? "requirements" : "evidence"}/${id}/passage`),
   removeFile: (id: string) => post(`/files/${id}`, {}, "DELETE"),
   /** fetch không báo tiến độ gửi, nên dùng XMLHttpRequest. */
   upload: (file: File, onProgress: (percent: number) => void) =>
@@ -294,4 +298,5 @@ export const api = {
   decideGroups: (staff_id: string, versions: Record<string, number>, approve: boolean, reason = "") => post<Analysis>("/reuse-groups/decide", { staff_id, versions, approve, reason }),
   setEffort: (work_id: string, minutes: number) => post<Analysis>(`/task-analysis/works/${work_id}`, { minutes }, "PUT"),
   ask: (body: { tender_id: string; question: string; requirement_id?: string }) => post<Answer>("/copilot", body),
+  askCompany: (question: string) => post<Answer>("/copilot/company", { question }),
 };
