@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, type Evidence } from "../api";
-import { daysLeft, viewOf } from "../decision";
+import { viewOf } from "../decision";
+import { InsightSection } from "../InsightCard";
+import { companyInsights, documentState, isInvalid } from "../insights";
+import { waitingOf } from "../steps";
 import { RENEWED_UNTIL, useWorkspace } from "../store";
 import { TEXT } from "../text";
 import { Tid, Badge, Dialog, dmy, ErrorNote, Icon, Kpi, PageHead, PdfDialog, plain, ViewBadge, type Tone } from "../ui";
@@ -21,7 +24,8 @@ export const CompanyTabs = ({ page }: { page: "company" | "products" | "staff" |
 );
 
 export default function Company({ id }: { id?: string }) {
-  const { company, tenders, opportunities, busy, run } = useWorkspace();
+  const w = useWorkspace();
+  const { company, opportunities, busy, run } = w;
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
@@ -34,13 +38,12 @@ export default function Company({ id }: { id?: string }) {
 
   const rows = opportunities.flatMap((o) => o.rows);
   const uses = (e: Evidence) => rows.filter((r) => r.evidence?.id === e.id);
-  const deadlineOf = Object.fromEntries(tenders.map((t) => [t.id, t.deadline]));
-  // Hiệu lực xét theo hạn nộp của những gói đang dùng tài liệu, không chỉ theo hôm nay.
-  const stateOf = (e: Evidence): State =>
-    !e.valid_until ? "none" : daysLeft(e.valid_until) < 0 ? "expired"
-      : uses(e).some((r) => e.valid_until! < deadlineOf[r.requirement.tender_id]) ? "early" : "ok";
-  const invalid = company.evidence.filter((e) => TONE[stateOf(e)] === "bad");
-  const gaps = rows.filter((r) => viewOf(r) === "MISSING").sort((a, b) => Number(b.requirement.mandatory) - Number(a.requirement.mandatory));
+  const stateOf = (e: Evidence): State => documentState(e, opportunities);
+  const invalid = company.evidence.filter((e) => isInvalid(e, opportunities));
+  const missing = rows.filter((r) => viewOf(r) === "MISSING").length;
+  const have = rows.filter((r) => r.evidence).length;
+  const met = rows.filter((r) => viewOf(r) === "MET").length;
+  const waiting = opportunities.reduce((n, o) => n + waitingOf(o).length, 0) + company.evidence.filter((e) => !e.confirmed).length;
   const docs = company.evidence.filter((e) => plain(`${e.name} ${e.source}`).includes(plain(query.trim()))
     && (!type || e.type === type) && (!validity || (validity === "action" ? invalid.includes(e) : stateOf(e) === validity)));
   const selected = company.evidence.find((e) => e.id === picked);
@@ -58,14 +61,16 @@ export default function Company({ id }: { id?: string }) {
       <CompanyTabs page="company" />
       <ErrorNote message={error} />
       <dl className="kpis">
-        <Kpi label={T.kpi.docs} value={company.evidence.length} icon="vault" pressed={!validity && !type} onClick={() => { setValidity(""); setType(""); setQuery(""); }} />
-        <Kpi label={T.kpi.uses} value={rows.filter((r) => r.evidence).length} unit={T.kpi.of(rows.length)} icon="document" />
-        <Kpi label={T.kpi.invalid} value={invalid.length} icon="risk" tone={invalid.length ? "bad" : undefined}
+        <Kpi label={T.kpi.docs} value={company.evidence.length - invalid.length} unit={T.kpi.of(company.evidence.length)} icon="vault" note={T.kpi.docsNote} share={company.evidence.length ? 1 - invalid.length / company.evidence.length : 0} />
+        <Kpi label={T.kpi.uses} value={have} unit={T.kpi.of(rows.length)} icon="document" note={T.kpi.usesNote} share={rows.length ? have / rows.length : 0} />
+        <Kpi label={T.kpi.invalid} value={invalid.length} icon="risk" tone={invalid.length ? "bad" : undefined} note={T.kpi.invalidNote}
           pressed={validity === "action"} onClick={() => { setType(""); setQuery(""); setValidity(validity === "action" ? "" : "action"); }} />
-        <Kpi label={T.kpi.gaps} value={gaps.length} icon="warn" tone={gaps.length ? "warn" : undefined} />
+        <Kpi label={T.kpi.waiting} value={waiting} icon="wait" tone={waiting ? "warn" : undefined} note={T.kpi.waitingNote} />
       </dl>
-      <div className="main-aside">
-        <section className="panel">
+      <InsightSection title={T.analysis} items={companyInsights(w)} limit={4} prompt={T.analysisPrompt} label={TEXT.insight.deeper}
+        summary={T.summary(company.evidence.length, have, rows.length, opportunities.length, met) + T.summaryRisk(invalid.length, missing)} />
+      <section className="panel">
+          <h2 className="panel-title">{T.library}</h2>
           <div className="filters three">
             <label>{T.search}<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
             <label>{T.filterType}<select value={type} onChange={(e) => setType(e.target.value)}>
@@ -96,7 +101,6 @@ export default function Company({ id }: { id?: string }) {
           <p className="note small">{T.missing}</p>
         </section>
 
-        <div className="stack">
           {selected && (
             <Sheet title={selected.name} onClose={shut}>
               <dl className="facts">
@@ -124,21 +128,6 @@ export default function Company({ id }: { id?: string }) {
               </ul>
             </Sheet>
           )}
-          <section className="panel attention">
-            <h2 className="panel-title">{T.gaps}</h2>
-            {gaps.length === 0 && <p className="pad">{T.gapsNone}</p>}
-            <ul>
-              {gaps.map(({ requirement: r }) => (
-                <li key={r.id} className="warn">
-                  <div className="line"><span className="muted small">{r.mandatory ? TEXT.analysis.mandatory : TEXT.analysis.optional}, {TEXT.analysis.page(r.page).toLowerCase()}</span><Tid id={r.tender_id} /></div>
-                  <b>{r.text}</b>
-                  <a className="text-link" href={`#/confirm/${r.tender_id}/${r.id}`}>{TEXT.analysis.seeEvidence}<Icon name="arrow" size={15} /></a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </div>
       <p className="muted small">{T.samples} {["giay-uy-quyen_gia-lap.pdf", "iso27001-moi_gia-lap.pdf"].map((f) => <a key={f} className="inline-link" href={api.sampleUrl(f)} download>{f}</a>)}</p>
       {adding && <AddDocument onClose={() => setAdding(false)} onAdded={(e) => setPicked(e.id)} />}
       {viewing?.file_id && <PdfDialog fileId={viewing.file_id} name={viewing.name} onClose={() => setViewing(null)} />}

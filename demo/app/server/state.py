@@ -7,7 +7,8 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from engine import remedy, reuse, rules
+from engine import patterns, remedy, reuse, rules
+from engine.extract import locate
 
 DEMO_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = DEMO_DIR / "data"
@@ -15,6 +16,7 @@ DATA_DIR = DEMO_DIR / "data"
 
 class State:
     def __init__(self):
+        self._passages = {}  # nhớ vị trí đã tìm, không lưu xuống đĩa
         self.reset()
 
     def reset(self):
@@ -75,6 +77,26 @@ class State:
 
     def file_hash(self, file_id: str | None) -> str | None:
         return hashlib.sha256(self.files[file_id]["data"]).hexdigest() if file_id in self.files else None
+
+    def passage(self, evidence: dict) -> dict:
+        """Đoạn trong file gốc chứng minh thời hạn hoặc giá trị đã lưu. Không thấy thì page là None."""
+        if evidence["file_id"] not in self.files:
+            return {"page": None, "total": 0, "text": None, "boxes": []}
+        needles, value, unit = [], evidence["value"], evidence["unit"]
+        if evidence["valid_until"]:
+            y, m, d = evidence["valid_until"].split("-")
+            needles += [f"hiệu lực đến ngày {d}/{m}/{y}", f"{d}/{m}/{y}", f"ngày {d} tháng {m} năm {y}"]
+        if value is not None:
+            shown = [f"{value} {unit or ''}".strip(), f"{value} tỷ đồng" if unit == "tỷ VND" else None]
+            label = {"ram": "RAM", "ssd": "SSD", "warranty": "bảo hành"}.get(evidence["attribute"])
+            needles += [f"{label} {s}" for s in shown if s and label] + [s for s in shown if s]
+        elif not needles:
+            text = patterns.ATTRIBUTES.get(evidence["attribute"])
+            needles += [evidence["name"]] + ([{"business_registration": "đăng ký doanh nghiệp", "manufacturer_authorization": "ủy quyền", "financial_report": "báo cáo tài chính"}.get(evidence["attribute"], evidence["name"])] if text else [])
+        key = (evidence["file_id"], evidence["file_hash"] if "file_hash" in evidence else None, tuple(needles))
+        if key not in self._passages:
+            self._passages[key] = locate.find(self.files[evidence["file_id"]]["data"], needles)
+        return self._passages[key]
 
     def new_version(self, evidence: dict):
         """Giữ bản cũ trước khi sửa, để biết một kết luận trước đây dựa trên bản nào."""

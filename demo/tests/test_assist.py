@@ -141,3 +141,32 @@ def test_demo_answers_do_not_leak_into_changed_data(api, preset):
 def test_real_ai_wins_over_demo_answers(api, ai, preset):
     ai[0]["text"] = "Câu trả lời thật."
     assert ask(api, "T1", "Tóm tắt HSMT") | {"by": "ai", "lines": ["Câu trả lời thật."]} == ask(api, "T1", "Tóm tắt HSMT")
+
+
+def ask_company(api, question):
+    return api.post("/api/copilot/company", json={"question": question}).json()
+
+
+@pytest.mark.parametrize("question, expected, source", [
+    ("Tóm tắt năng lực công ty", "25/27 yêu cầu", "E07"), ("Chứng chỉ nào hết hạn hoặc sắp hết hạn?", "ISO 27001: hiệu lực đến 30/11/2026, đang dùng cho T2", "E07"),
+    ("Yêu cầu nào còn thiếu tài liệu?", "(T3, bắt buộc)", "T3-R09"), ("Năng lực nào chưa đạt?", "SSD", "T3-R07"), ("Nên cập nhật tài liệu nào trước?", "1. Cập nhật ISO 27001", "E07"),
+])
+def test_company_questions_are_answered_from_data(api, question, expected, source):
+    r = ask_company(api, question)
+    assert r["understood"] and r["by"] == "rules" and expected in "\n".join(r["lines"])
+    assert source in [s["id"] for s in r["sources"]]
+
+
+def test_company_answer_follows_the_data(api):
+    api.post("/api/evidence/E07/renew", json={"valid_until": "2027-11-30"})
+    assert "Không có tài liệu nào hết hạn" in ask_company(api, "Chứng chỉ nào hết hạn?")["lines"][0]
+    assert not ask_company(api, "Thời tiết Hà Nội thế nào?")["understood"]
+
+
+def test_company_answer_drops_ai_text_that_adds_facts(api, ai):
+    reply, sent = ai
+    reply["text"] = "Công ty có 99 chứng chỉ."
+    assert ask_company(api, "Tóm tắt năng lực công ty")["by"] == "rules"
+    reply["text"] = "Kho tài liệu khá đủ, cần gia hạn ISO 27001."
+    r = ask_company(api, "Tóm tắt năng lực công ty")
+    assert r["by"] == "ai" and r["lines"] == [reply["text"]] and "Gói:" not in sent[-1]

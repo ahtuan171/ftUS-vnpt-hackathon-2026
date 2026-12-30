@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { api, type Activity, type AiStatus, type Answer, type Catalog, type Company, type Portfolio, type Reuse, type Run, type Staff, type StoredFile, type TaskSummary, type Tender } from "./api";
+import { api, type Activity, type AiStatus, type Answer, type Catalog, type Company, type Portfolio, type Reuse, type Run, type Staff, type StoredFile, type TaskSummary, type Author, type Tender } from "./api";
 import { byPriority, toOpportunity, type Opportunity } from "./decision";
+import type { Insight } from "./insights";
 import { TEXT } from "./text";
 import { useLoad } from "./ui";
 
@@ -17,12 +18,13 @@ async function loadAll() {
   return { tenders, staff, tasks, company, files, runs, activity, ai, reuse, catalog, checks };
 }
 
-export interface Message { from: "user" | "bot"; text: string; answer?: Answer; tenderId?: string }
+/** `about`: trang hoặc gói đang mở lúc hỏi, để hội thoại đọc lại vẫn rõ khi đã sang trang khác. */
+export interface Message { from: "user" | "bot"; text: string; about?: string; by?: Author; answer?: Answer; insights?: Insight[]; requirementId?: string }
 
 export interface Workspace {
-  chats: Record<string, Message[]>; // theo gói, còn nguyên khi chuyển trang
-  addMessage: (tenderId: string, m: Message) => void;
-  clearChat: (tenderId: string) => void;
+  chat: Message[]; // một hội thoại cho cả phiên, còn nguyên khi chuyển trang
+  addMessage: (m: Message) => void;
+  clearChat: () => void;
   notify: (text: string) => void;
   tenders: Tender[];
   staff: Staff[];
@@ -61,7 +63,7 @@ export function useWorkspaceState() {
   const [planError, setPlanError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [who, setWho] = useState("NV1");
-  const [chats, setChats] = useState<Record<string, Message[]>>({});
+  const [chat, setChat] = useState<Message[]>([]);
   const [toast, setToast] = useState<{ text: string } | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -106,12 +108,12 @@ export function useWorkspaceState() {
     }
   }
 
-  const reset = () => run(async () => { await api.reset(); setEdited({}); setSharing(true); setChats({}); setWho("NV1"); }, TEXT.resetDone);
+  const reset = () => run(async () => { await api.reset(); setEdited({}); setSharing(true); setChat([]); setWho("NV1"); }, TEXT.resetDone);
 
   const workspace: Workspace | null = data && hours && {
-    ...data, who, setWho, chats, notify: (text) => setToast({ text }),
-    addMessage: (id, m) => setChats((c) => ({ ...c, [id]: [...(c[id] ?? []), m] })),
-    clearChat: (id) => setChats((c) => ({ ...c, [id]: [] })),
+    ...data, who, setWho, chat, notify: (text) => setToast({ text }),
+    addMessage: (m) => setChat((c) => [...c, m]),
+    clearChat: () => setChat([]),
     reload, planned: data.tenders.filter((t) => hasTasks(data.tasks, t)), opportunities, hours, sharing, setSharing, plans, plan, planError, busy, run,
     setHours: (id, h) => setEdited((e) => ({ ...e, [id]: h })),
     restoreHours: () => setEdited({}),
@@ -120,8 +122,12 @@ export function useWorkspaceState() {
   return { workspace, error, reload, reset, toast };
 }
 
-/** Mở khung trợ lý từ trong một trang. */
-export const OpenAssistContext = createContext<() => void>(() => {});
+/** Mở Copilot từ trong một trang; có câu hỏi thì hỏi luôn. */
+export const OpenAssistContext = createContext<(question?: string) => void>(() => {});
+
+/** Mở đoạn trích trong tài liệu gốc, tô sáng đúng chỗ. */
+export interface SourceRef { kind: "requirement" | "evidence"; id: string }
+export const OpenSourceContext = createContext<(ref: SourceRef) => void>(() => {});
 
 export const WorkspaceContext = createContext<Workspace | null>(null);
 export function useWorkspace() {

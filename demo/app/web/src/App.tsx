@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { OpenAssistContext, useWorkspaceState, WorkspaceContext } from "./store";
+import { OpenAssistContext, OpenSourceContext, useWorkspaceState, WorkspaceContext, type SourceRef } from "./store";
+import SourceView from "./SourceView";
 import { TEXT } from "./text";
 import { Confirm, Dialog, ErrorNote, hue, Icon, shortCompany, type IconName } from "./ui";
 import { Sheet, TenderPanel, type TenderTab } from "./Panel";
@@ -22,7 +23,7 @@ import Products from "./pages/Products";
 import Staff from "./pages/Staff";
 import Portfolio from "./pages/Portfolio";
 import Bid, { bidTender } from "./pages/Bid";
-import Assist, { type AssistStep } from "./Assist";
+import Assist, { type AssistContext, type AssistStep, type Scope } from "./Assist";
 import Knowledge from "./pages/Knowledge";
 
 type Menu = keyof typeof TEXT.nav;
@@ -40,6 +41,12 @@ const PAGES = {
 type Page = keyof typeof PAGES;
 const info = (page: Page): { menu: Menu; step?: StepKey; drawer?: TenderTab } => PAGES[page];
 const OLD: Record<string, Page> = { overview: "todo", opportunities: "mine", analysis: "confirm", copilot: "decide" }; // liên kết cũ vẫn mở được
+
+const SCOPE: Partial<Record<Page, Scope>> = { todo: "home", impact: "home", mine: "opps", discover: "discover", portfolio: "work", company: "company", staff: "company", products: "company", knowledge: "company" };
+const PAGE_NAME: Partial<Record<Page, string>> = { company: TEXT.company.title, staff: TEXT.company.staffTitle, products: TEXT.company.productsTitle, knowledge: TEXT.knowledge.title, discover: TEXT.opps.find };
+
+/** Mỗi lần mở web, Copilot mở sẵn trên màn rộng. Màn hẹp chỉ mở khi bấm vì khung sẽ che nội dung. */
+const WIDE = "(min-width: 1101px)";
 
 interface Route { page: Page; id?: string; sub?: string; hash: string }
 
@@ -70,7 +77,10 @@ export default function App() {
   const [asking, setAsking] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [assist, setAssist] = useState(false);
+  const [assist, setAssist] = useState(() => matchMedia(WIDE).matches);
+  const [question, setQuestion] = useState<string | null>(null);
+  const [source, setSource] = useState<SourceRef | null>(null);
+  const openAssist = (q?: string) => { setAssist(true); if (q) setQuestion(q); };
   const [finding, setFinding] = useState(false);
   const [explaining, setExplaining] = useState(false);
   const [lastTender, setLastTender] = useState<string | undefined>();
@@ -86,7 +96,7 @@ export default function App() {
   const tenderId = route.page === "run" ? workspace?.runs.find((r) => r.id === route.id)?.tender_id : step ? route.id : undefined;
   useEffect(() => { if (tenderId) setLastTender(tenderId); }, [tenderId]);
   useEffect(() => { scrollTo(0, 0); }, [page, id, sub]); // mở hay đóng khung gói thầu thì trang phía sau đứng yên
-  useEffect(() => { setMenuOpen(false); setFinding(false); document.title = `${tenderId ? `${tenderId} · ` : ""}${TEXT.nav[menu]} · ${TEXT.brand}`; }, [route.hash, tenderId]);
+  useEffect(() => { setMenuOpen(false); setFinding(false); setSource(null); document.title = `${tenderId ? `${tenderId} · ` : ""}${TEXT.nav[menu]} · ${TEXT.brand}`; }, [route.hash, tenderId]);
   const close = () => location.replace(base.hash || "#/todo");
   // Mở trang của gói mà không kèm mã thì dùng gói vừa xem.
   const wanted = tenderId || lastTender;
@@ -97,9 +107,19 @@ export default function App() {
   const openId = o?.tender.id ?? (page === "bid" ? bidTender(list, id)?.tender.id : undefined);
   const assistStep: AssistStep = route.page !== "report" && o && step ? step : page === "discover" ? "find" : page === "bid" ? "bid" : "general";
   const assistFor = o ?? (page === "bid" ? bidTender(list, id) : undefined);
+  const inTender = Boolean(o && step);
+  const context: AssistContext = {
+    step: assistStep, o: assistFor, requirementId: route.page === "confirm" ? route.sub : undefined,
+    scope: inTender ? "tender" : page === "bid" && assistFor ? "bid" : page === "portfolio" && id === "plan" ? "opps" : SCOPE[page] ?? "home",
+    page: inTender ? (drawer ? TEXT.panel.tabs[drawer] : page === "report" ? TEXT.report.title : TEXT.panel.resources)
+      : page === "bid" ? TEXT.space.steps.bid : page === "portfolio" ? (id === "plan" ? TEXT.opps.tabs.plan : id === "work" ? TEXT.space.steps.work : TEXT.space.steps.shared) : PAGE_NAME[page] ?? TEXT.nav[menu],
+  };
+  // Khung chi tiết nằm ở body nên cần biết Copilot chiếm bao nhiêu bên phải.
+  const docked = workspace ? (assist ? "open" : "rail") : "none";
+  useEffect(() => { document.body.dataset.copilot = docked; }, [docked]);
 
   return (
-    <div className={`shell ${collapsed ? "collapsed" : ""} ${menuOpen ? "menu-open" : ""}`}>
+    <div className={`shell copilot-${docked} ${collapsed ? "collapsed" : ""} ${menuOpen ? "menu-open" : ""}`}>
       <aside className="side no-print">
         <a className="brand" href="#/todo"><Icon name="layers" size={24} /><strong>{TEXT.brand}</strong></a>
         <button className="ghost menu" aria-expanded={menuOpen} aria-label={TEXT.menu} onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? "close" : "menu"} size={22} /></button>
@@ -128,7 +148,7 @@ export default function App() {
         <main>
           <ErrorNote message={(workspace && error) || resetError || workspace?.planError || null} />
           {workspace ? (
-            <WorkspaceContext value={workspace}><OpenAssistContext value={() => setAssist(true)}>
+            <WorkspaceContext value={workspace}><OpenAssistContext value={openAssist}><OpenSourceContext value={setSource}>
               {o && !drawer && <TenderBar o={o} />}
               <div className="stack">
               {(page === "todo" || page === "impact") && <Todo key={page} showImpact={page === "impact"} />}
@@ -153,10 +173,9 @@ export default function App() {
                     {route.page === "decide" && <Decide o={o} />}
                   </TenderPanel>
                 ) : <Sheet title={TEXT.panel.label} onClose={close}><p>{TEXT.noTender}</p></Sheet>)}
-              {assist && <Assist key={`${assistStep}-${assistFor?.tender.id}`} step={assistStep} o={assistStep === "general" ? undefined : assistFor} requirementId={route.page === "confirm" ? route.sub : undefined} onClose={() => setAssist(false)} />}
-              <button className="chat-launch glass no-print" aria-label={TEXT.assist.name} aria-expanded={assist} aria-controls="assist" onClick={() => setAssist(!assist)}><Icon name={assist ? "close" : "chat"} size={20} /><span>{TEXT.assist.ask}</span></button>
+              {source && <SourceView key={source.kind + source.id} source={source} onClose={() => setSource(null)} />}
               {finding && <Find onClose={() => setFinding(false)} />}
-            </OpenAssistContext></WorkspaceContext>
+            </OpenSourceContext></OpenAssistContext></WorkspaceContext>
           ) : error ? (
             <section className="panel state" role="alert">
               <Icon name="bad" size={36} /><h2>{TEXT.loadFailed}</h2><p>{error}</p>
@@ -170,6 +189,10 @@ export default function App() {
           )}
         </main>
       </div>
+      {workspace && <WorkspaceContext value={workspace}><OpenAssistContext value={openAssist}><OpenSourceContext value={setSource}>
+        {assist ? <Assist context={context} pending={question} onTaken={() => setQuestion(null)} onClose={() => setAssist(false)} />
+          : <button className="copilot-launch no-print" aria-label={TEXT.assist.open} title={TEXT.assist.open} aria-expanded={false} onClick={() => openAssist()}><Icon name="spark" size={20} /><span>{TEXT.assist.ask}</span></button>}
+      </OpenSourceContext></OpenAssistContext></WorkspaceContext>}
       <div role="status" className={toast ? "toast on" : "toast"}>{toast && <><Icon name="ok" />{toast.text}</>}</div>
       {explaining && (
         <Dialog title={TEXT.how.open} onClose={() => setExplaining(false)}>

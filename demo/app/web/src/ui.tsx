@@ -1,6 +1,6 @@
 import {
   ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, BriefcaseBusiness, Building2, ChartNoAxesCombined, ChevronLeft, ChevronRight,
-  CircleCheck, CircleX, Clock, Download, FileCheck, FileSearch, House, Layers, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, RotateCcw,
+  CircleCheck, CircleX, Clock, Download, FileCheck, FileSearch, House, Layers, Lightbulb, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, RotateCcw,
   Search, Send, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Upload, Users, Workflow, X,
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type DependencyList, type ReactNode } from "react";
@@ -25,7 +25,7 @@ const ICONS = {
   vault: FileCheck, people: Users, company: Building2, risk: ShieldAlert, verified: ShieldCheck, reset: RotateCcw,
   arrow: ArrowRight, back: ChevronLeft, next: ChevronRight, up: ArrowUp, down: ArrowDown, sort: ArrowUpDown,
   spark: Sparkles, send: Send, close: X, search: Search, upload: Upload, download: Download, menu: Menu, collapse: PanelLeftClose, expand: PanelLeftOpen,
-  chat: MessageCircle, share: ArrowLeftRight, flow: Workflow,
+  chat: MessageCircle, idea: Lightbulb, share: ArrowLeftRight, flow: Workflow,
   ok: CircleCheck, bad: CircleX, warn: TriangleAlert, wait: Clock,
 };
 export type IconName = keyof typeof ICONS;
@@ -44,8 +44,9 @@ export function PageHead({ title, sub, children }: { title: string; sub: ReactNo
   );
 }
 
-export function Kpi({ label, value, unit, note, icon, tone, onClick, pressed }: {
-  label: string; value: string | number; unit?: string; note?: string; icon?: IconName; tone?: Tone;
+export function Kpi({ label, value, unit, note, icon, tone, onClick, pressed, share }: {
+  label: string; value: string | number; unit?: string; note?: string; share?: number; // 0 tới 1, vẽ thành thanh
+  icon?: IconName; tone?: Tone;
   onClick?: () => void; pressed?: boolean; // có onClick thì cả ô là nút lọc nhanh
 }) {
   return (
@@ -53,6 +54,7 @@ export function Kpi({ label, value, unit, note, icon, tone, onClick, pressed }: 
       {onClick && <button className="cover" aria-label={label} aria-pressed={pressed} onClick={onClick} />}
       <dt>{label}{icon && <span className={tone ? `tone ${tone}` : "muted"}><Icon name={icon} /></span>}</dt>
       <dd><Num>{value}</Num>{unit && <small> {unit}</small>}</dd>
+      {share !== undefined && <progress aria-hidden="true" max={1} value={share} />}
       {note && <p className="muted small">{note}</p>}
     </div>
   );
